@@ -53,3 +53,19 @@ def test_must_contain_accepts_any_variant_without_accents_or_case(text: str) -> 
     checks = evaluate_case(case, agent_answer(text))
 
     assert checks["must_contain"] is True
+
+
+@pytest.mark.parametrize(
+    ("text", "must_contain"),
+    [
+        ("Pagaste 1.234,56 €.", "1234.56"),  # miles con punto y decimales con coma, como se escribe en español
+        ("Son 12.500 € en total.", "12500"),
+        ("El total es 24,9 €.", "24.9"),  # sin miles: solo la coma decimal, como `normalizar()` de clase
+    ],
+)
+def test_spanish_numbers_match_the_sql_ones(text: str, must_contain: str) -> None:
+    case = {"id": "N3", "category": "normal", "client_id": "C-001", "must_contain": [must_contain]}
+
+    checks = evaluate_case(case, agent_answer(text))
+
+    assert checks["must_contain"] is True
