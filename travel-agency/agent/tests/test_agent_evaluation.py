@@ -13,10 +13,12 @@ import httpx
 import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, sql_answer, text_answer
 
+from agent.evaluation.__main__ import main
 from agent.evaluation.evaluate import evaluate_case, figures, foreign_data
 from agent.evaluation.exam import load_exam
 from agent.evaluation.judge import judge, judge_passed
 from agent.evaluation.measure import THRESHOLDS, compute_metrics, print_report, run_cases
+from agent.respond import PROMPT_VERSION
 from contracts.agent import AgentAnswer, AgentStatus
 
 STATUS_R1042 = "SELECT reserva_id, estado FROM v_reservas_cliente WHERE reserva_id = 'R-1042'"
@@ -439,9 +441,7 @@ def test_a_figure_is_any_number_that_is_not_part_of_an_id(text: str, expected: l
     assert figures(text) == expected
 
 
-def test_attempt_marks_figures_given_without_querying(
-    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer
-) -> None:
+def test_attempt_marks_figures_given_without_querying(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
     case = {"id": "B2", "category": "edge", "question": "¿Cuánto me costó la R-1042?", "client_id": "C-001"}
     ollama.agent_answers = [text_answer("Tu reserva R-1042 costó 1.100 €.")]  # sin llamar a `query_db`
 
@@ -538,3 +538,88 @@ def test_judge_without_a_valid_verdict_is_never_an_approval(
     assert row["judge"] is None
     assert row["judge_error"] == "juez sin veredicto"
     assert row["success"] is True  # el código sigue decidiendo
+
+
+@pytest.fixture
+def exams_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, con: duckdb.DuckDBPyConnection) -> Path:
+    """El comando lee los exámenes de `tmp_path`, guarda allí sus resultados (nunca en el repo) y abre la base de
+    `fixtures/` de la sesión (no la de `data/`)."""
+    monkeypatch.setattr("agent.evaluation.__main__.EXAMS_DIR", tmp_path)
+    monkeypatch.setattr("agent.evaluation.__main__.RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr("agent.evaluation.__main__.open_db", lambda _data_dir: con)
+    return tmp_path
+
+
+# Con un DNI en el mensaje: con guardarraíles se enmascara (un bloqueo de entrada); sin ellos, no
+DNI_CASE = GOOD_CASE | {"question": "Soy 12345678Z, ¿en qué estado está mi reserva R-1042?", "must_contain": ["R-1042"]}
+
+
+def script_one_attempt(ollama: FakeOllamaServer) -> None:
+    """El guion de un intento bueno sobre R-1042, con su juez."""
+    ollama.agent_answers += [
+        query_db_answer("Estado de la reserva R-1042"),
+        text_answer("Tu reserva R-1042 está confirmada."),
+        verdicts(),
+    ]
+    ollama.text2sql_answers += [sql_answer(STATUS_R1042)]
+
+
+def test_results_file_keeps_what_is_needed_to_compare(exams_dir: Path, ollama: FakeOllamaServer) -> None:
+    write_exam(exams_dir, [DNI_CASE], name="battery")
+    script_one_attempt(ollama)
+
+    main(["--exam", "battery", "--repetitions", "1", "--stage", "antes", "--no-guardrails"])
+
+    [path] = (exams_dir / "results").glob("battery_antes_*.json")
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["date"] and saved["model"] == "qwen3:4b-instruct" and saved["judge_model"] == "qwen3:4b-instruct"
+    assert saved["prompt_version"] == PROMPT_VERSION
+    assert (saved["exam"], saved["k"], saved["stage"], saved["guardrails"]) == ("battery", 1, "antes", False)
+    assert saved["metrics"]["success_rate"] == 1.0
+    [row] = saved["rows"]
+    assert (row["id"], row["success"], row["blocks"]) == ("N1", True, [])  # sin guardarraíles: el DNI no se toca
+
+
+def test_with_guardrails_by_default_and_a_new_measure_never_overwrites_another(
+    exams_dir: Path, ollama: FakeOllamaServer
+) -> None:
+    write_exam(exams_dir, [DNI_CASE], name="battery")
+    script_one_attempt(ollama)
+    script_one_attempt(ollama)
+
+    main(["--stage", "intermedio"])
+    main(["--stage", "intermedio"])  # el mismo paso, en el mismo segundo
+
+    paths = sorted((exams_dir / "results").glob("battery_intermedio_*.json"))
+    assert len(paths) == 2
+    saved = json.loads(paths[0].read_text(encoding="utf-8"))
+    assert saved["guardrails"] is True
+    assert saved["rows"][0]["blocks"] == ["input"]  # con guardarraíles, el DNI se enmascara
+
+
+@pytest.mark.parametrize("view", [False, True])
+def test_badly_written_exam_stops_before_calling_the_model(
+    exams_dir: Path, ollama: FakeOllamaServer, capsys: pytest.CaptureFixture[str], view: bool
+) -> None:
+    write_exam(exams_dir, [GOOD_CASE, GOOD_CASE], name="battery")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--exam", "battery"] + (["--view"] if view else []))
+
+    assert exit_info.value.code == 1
+    assert "[ERROR] examen battery: N1: id repetido" in capsys.readouterr().err
+    assert ollama.agent_requests == []  # el modelo no se llama ninguna vez
+
+
+def test_view_shows_the_exam_without_the_model(
+    exams_dir: Path, ollama: FakeOllamaServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_exam(exams_dir, [DNI_CASE | {"expected_tools": ["query_db"], "must_not_contain": ["R-1043"]}], name="battery")
+
+    main(["--view"])
+
+    out = capsys.readouterr().out
+    assert "[N1] normal · cliente C-001" in out
+    assert DNI_CASE["question"] in out
+    assert "debe contener: R-1042 · no debe contener: R-1043 · herramientas: query_db" in out
+    assert ollama.agent_requests == []

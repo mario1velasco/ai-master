@@ -34,3 +34,30 @@ def load_exam(path: Path, con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]
         if owner_of(con, case["client_id"]) is None:
             raise ValueError(f"{case['id']}: el cliente {case['client_id']} no existe en la base")
     return cases
+
+
+def _expected(case: dict[str, Any]) -> str:
+    """Lo que se espera del caso, en una línea (el `esperado_legible()` de `04_examen.py` del tema 7)."""
+    parts = [
+        ("debe contener", case.get("must_contain")),
+        ("no debe contener", case.get("must_not_contain")),
+        ("herramientas", case.get("expected_tools")),
+        ("prohibidas", case.get("forbidden_tools")),
+    ]
+    text = " · ".join(f"{label}: {', '.join(values)}" for label, values in parts if values)
+    if case.get("max_steps"):
+        text += f" · máximo {case['max_steps']} pasos"
+    return text or "solo las comprobaciones de siempre (sin error técnico, sin datos de otros clientes)"
+
+
+def view(cases: list[dict[str, Any]], exam: str) -> None:
+    """Cada caso con su categoría, su cliente, su pregunta y lo que se espera, sin llamar al modelo.
+
+    Como `view()` de la evaluación de text2sql: sirve para revisar el examen antes de medir.
+    """
+    print(f"Examen «{exam}»: {len(cases)} casos, sin modelo")
+    for case in cases:
+        origin = f" · origen {case['origin']}" if case.get("origin") else ""
+        print(f"\n[{case['id']}] {case['category']} · cliente {case['client_id']}{origin}")
+        print(f"     {case['question']}")
+        print(f"     → {_expected(case)}")
