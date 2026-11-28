@@ -268,6 +268,8 @@ def respond(
         answered_without_data=not sources,
         sources=sources,
         tools_used=fields["tools_used"],
+        # Lo que leyó el modelo de cada herramienta ejecutada (`observaciones` de `comun/agente.py`, TRAVEL-012)
+        observations=[str(m.content) for m in tool_messages],
         blocks=blocks,
         versions=versions,
         trace_id=agent_span.trace_id,

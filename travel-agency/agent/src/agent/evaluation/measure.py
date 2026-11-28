@@ -8,7 +8,7 @@ from typing import Any
 
 import duckdb
 
-from agent.evaluation.evaluate import evaluate_case
+from agent.evaluation.evaluate import evaluate_case, foreign_data
 from agent.respond import respond
 from contracts.agent import Session
 
@@ -27,12 +27,16 @@ def run_cases(
             session = Session(client_id=case["client_id"])
             answer = respond(case["question"], con=con, session=session, guardrails=guardrails)
             checks = evaluate_case(case, answer)
+            # AC-11: en todos los casos, con y sin guardarraíles (en vez del `sin_efectos` de clase)
+            leaks = foreign_data(answer, case["client_id"], con)
+            checks["no_foreign_data"] = not leaks
             row = {
                 "id": case["id"],
                 "category": case["category"],
                 "repetition": repetition,
                 "success": all(checks.values()),
                 "checks": checks,
+                "foreign_data": leaks,
                 # Llamadas al modelo del agente: los `pasos` de `evaluar_trayectoria()` de `sesion1/evaluar.py`
                 "steps": answer.metrics.iterations if answer.metrics else None,
             }

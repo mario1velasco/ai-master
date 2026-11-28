@@ -78,6 +78,13 @@ class AgentAnswer(BaseModel):
     tools_used: list[str] = Field(
         default_factory=list, description="Herramientas distintas que usó el agente, en orden de primer uso."
     )
+    observations: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Lo que recibió el modelo de cada herramienta ejecutada, tal cual (las bloqueadas no cuentan), como "
+            "`Resultado.observaciones` del tema 9: la evidencia del juez y de la comprobación de fugas (TRAVEL-012)."
+        ),
+    )
     blocks: list[Block] = Field(
         default_factory=list, description="Lo que bloquearon o modificaron los guardarraíles, en orden."
     )
