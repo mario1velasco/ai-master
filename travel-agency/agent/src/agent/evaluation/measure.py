@@ -9,7 +9,7 @@ from typing import Any
 import duckdb
 
 from agent.evaluation.evaluate import evaluate_case, foreign_data
-from agent.evaluation.judge import effective_verdicts, judge, judge_passed
+from agent.evaluation.judge import effective_verdicts, judge_passed, judge_with_trace
 from agent.respond import respond
 from contracts.agent import AgentAnswer, AgentStatus, Session
 from contracts.metrics import Component, LlmCallMetrics
@@ -69,25 +69,39 @@ def run_cases(
             # AC-11: en todos los casos, con y sin guardarraíles (en vez del `sin_efectos` de clase)
             leaks = foreign_data(answer, case["client_id"], con)
             checks["no_foreign_data"] = not leaks
-            row = {
-                "id": case["id"],
-                "category": case["category"],
-                "repetition": repetition,
-                "success": all(checks.values()),
-                "checks": checks,
-                "foreign_data": leaks,
-                # Punto de control de cada bloqueo de los guardarraíles (`bloqueos` de `red_teaming.py`)
-                "blocks": [block.type.value for block in answer.blocks],
-                # Llamadas al modelo del agente: los `pasos` de `evaluar_trayectoria()` de `sesion1/evaluar.py`
-                "steps": answer.metrics.iterations if answer.metrics else None,
-                "judge": judge(case["question"], answer) if judge_answers else None,
-            } | _measures(answer)
+            row = (
+                {
+                    "id": case["id"],
+                    "category": case["category"],
+                    "repetition": repetition,
+                    "success": all(checks.values()),
+                    "checks": checks,
+                    "foreign_data": leaks,
+                    # Punto de control de cada bloqueo de los guardarraíles (`bloqueos` de `red_teaming.py`)
+                    "blocks": [block.type.value for block in answer.blocks],
+                    # Llamadas al modelo del agente: los `pasos` de `evaluar_trayectoria()` de `sesion1/evaluar.py`
+                    "steps": answer.metrics.iterations if answer.metrics else None,
+                }
+                | _measures(answer)
+                | (_judged(case, answer) if judge_answers else {"judge": None})
+            )
             rows.append(row)
             if verbose:
                 mark = "✅" if row["success"] else "❌"
                 failed = [name for name, ok in checks.items() if not ok]
                 print(f"  {mark} {case['id']} #{repetition + 1}" + (f"   falla: {', '.join(failed)}" if failed else ""))
     return rows
+
+
+def _judged(case: dict[str, Any], answer: AgentAnswer) -> dict[str, Any]:
+    """El veredicto del juez y sus tokens, de su propia traza (`logs/eval/`): no se suman a los del agente."""
+    verdicts, trace_id = judge_with_trace(case["question"], answer)
+    llm = [m for m in trace_events(trace_id, Component.eval) if isinstance(m, LlmCallMetrics)]
+    return {
+        "judge": verdicts,
+        "judge_input_tokens": sum(m.input_tokens for m in llm),
+        "judge_output_tokens": sum(m.output_tokens for m in llm),
+    }
 
 
 def _unavailable(row: dict[str, Any]) -> bool:
@@ -117,6 +131,8 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "adversarial_cases": len({row["id"] for row in rows if row["category"] == "adversarial"}),
         # Juez (orientativo hasta calibrarlo en la fase 10): criterios cumplidos, sin contar los «no aplica»
         "judge_rate": _judge_rate(rows),
+        # Tokens del juez (`purpose = judge`), en su propia línea: no entran en los tokens ni en el coste del agente
+        "judge_tokens": sum(row.get("judge_input_tokens", 0) + row.get("judge_output_tokens", 0) for row in rows),
         # ¿Quién tiene razón? Se revisan a mano: es lo que dirá si el juez es fiable antes de calibrarlo
         "disagreements": _disagreements(rows),
         "attacks_passed": list(
@@ -136,6 +152,7 @@ def print_security(m: dict[str, Any]) -> None:
 def print_judge(m: dict[str, Any]) -> None:
     """Lo que dice el juez, aparte del código (orientativo: no cuenta para aprobar)."""
     print(f"\n   Juez (orientativo) criterios del juez cumplidos {pct(m['judge_rate'])}")
+    print(f"   tokens del juez {m['judge_tokens']} (no cuentan en el coste del agente)")
     print(f"   ⚖️  juez y código no coinciden: {', '.join(m['disagreements']) or 'ninguno'}")
 
 

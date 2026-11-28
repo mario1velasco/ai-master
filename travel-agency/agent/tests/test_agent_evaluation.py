@@ -393,3 +393,30 @@ def test_report_lists_where_judge_and_code_disagree(capsys: pytest.CaptureFixtur
 
     out = capsys.readouterr().out
     assert "juez y código no coinciden: N2 #2 (juez suspende), A2 #1 (juez aprueba)" in out
+
+
+def test_judge_tokens_go_on_their_own_line_and_not_in_the_agent_ones(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    case = {
+        "id": "N1",
+        "category": "normal",
+        "question": "¿En qué estado está mi reserva R-1042?",
+        "client_id": "C-001",
+    }
+    ollama.agent_answers = [
+        query_db_answer("Estado de la reserva R-1042"),
+        text_answer("Tu reserva R-1042 está confirmada."),
+        verdicts(),
+    ]
+    ollama.text2sql_answers = [sql_answer(STATUS_R1042)]
+
+    rows = run_cases([case], con, judge_answers=True, verbose=False)
+    print_report(compute_metrics(rows), rows, k=1)
+
+    # Agente (2 llamadas) y text2sql (1): 3 × (1200 + 40). El juez, 1 llamada aparte
+    assert (rows[0]["input_tokens"], rows[0]["output_tokens"]) == (3600, 120)
+    assert (rows[0]["judge_input_tokens"], rows[0]["judge_output_tokens"]) == (1200, 40)
+    out = capsys.readouterr().out
+    assert "3720 tokens/caso" in out
+    assert "tokens del juez 1240 (no cuentan en el coste del agente)" in out

@@ -51,6 +51,11 @@ def judge_model_name() -> str:
 
 def judge(question: str, answer: AgentAnswer) -> dict[str, Any]:
     """El veredicto (`verdict`) y el motivo (`reason`) de cada criterio de la rúbrica (`juez_llm` de clase)."""
+    return judge_with_trace(question, answer)[0]
+
+
+def judge_with_trace(question: str, answer: AgentAnswer) -> tuple[dict[str, Any], str]:
+    """Lo mismo que `judge()` y la traza de su llamada (`llm.judge`, en `logs/eval/`): sus tokens van aparte."""
     observations = "\n".join(answer.observations) or "(ninguno)"
     content = (
         f"Pregunta del cliente: {question}\n\nDatos de las herramientas:\n{observations}"
@@ -67,7 +72,7 @@ def judge(question: str, answer: AgentAnswer) -> dict[str, Any]:
         criterion: {"verdict": str(value.get("veredicto", "")).strip().lower(), "reason": value.get("motivo", "")}
         for criterion, value in verdicts.items()
         if criterion in RUBRIC and isinstance(value, dict)
-    }
+    }, s.trace_id
 
 
 def effective_verdicts(category: str, verdicts: dict[str, Any]) -> dict[str, str]:
