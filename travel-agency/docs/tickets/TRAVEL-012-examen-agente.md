@@ -8,7 +8,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`agent/`, paquete nuevo `evaluation/`, y `text2sql/` por la extracción) |
-| Estado | Revisado con Mario (2026-11-28), listo para desarrollar con `tdd` |
+| Estado | En curso: código hecho con `tdd` (2026-11-28, AC-1 a AC-20 con su test); faltan los exámenes (AC-21 a AC-23) y las medidas (AC-24 a AC-26) |
 | Creado | 2026-11-16 |
 | Etiquetas | agent, evaluación, tema9-sesion1, tema9-sesion2, fase-6 |
 
@@ -328,15 +328,34 @@ Salvo que se diga otra cosa, los tests usan el modelo falso de `agent/tests/` y 
 
 ## Definición de hecho
 
-- [ ] AC-1 a AC-20 cubiertos por tests automáticos en verde (sin Ollama); AC-21 a AC-26 comprobados con `--view`,
-      los archivos de resultados y revisión (los FIX de AC-25 que toquen código, con su test cuando se pueda sin
-      Ollama)
-- [ ] Toda la suite del proyecto en verde (`uv run pytest`), incluidos los tests de TRAVEL-007
-- [ ] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
-- [ ] `evaluation/AGENTS.md` nuevo; `agent/AGENTS.md`, `text2sql/AGENTS.md`, `AGENTS.md` raíz (mapa de carpetas, fila
-      6, comandos) y `README.md` actualizados; `PROYECTO.md` §9 sin `agent/eval/casos.yml`; fila de este ticket en
-      `docs/AGENTS.md`
-- [ ] Commits sin atribución a la IA
+- [x] AC-1 a AC-20 cubiertos por tests automáticos en verde (sin Ollama), en `agent/tests/test_agent_evaluation.py`
+      (AC-20: los tests de TRAVEL-007 siguen en verde y `--view` de los dos exámenes de text2sql da el mismo
+      contenido; el orden de las filas sin `ORDER BY` ya variaba entre ejecuciones antes de este ticket)
+- [ ] AC-21 a AC-26 comprobados con `--view`, los archivos de resultados y revisión (los FIX de AC-25 que toquen
+      código, con su test cuando se pueda sin Ollama)
+- [x] Toda la suite del proyecto en verde (`uv run pytest`: 394 passed), incluidos los tests de TRAVEL-007
+- [x] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
+- [ ] `evaluation/AGENTS.md` nuevo, `agent/AGENTS.md`, `AGENTS.md` raíz (mapa de carpetas, estado, fila 6, comandos),
+      `README.md`, `PROYECTO.md` §9 y la fila de `docs/AGENTS.md`, hechos; **falta `text2sql/AGENTS.md`** (que use el
+      paquete común) y `contracts/AGENTS.md` (`observations`)
+- [x] Commits sin atribución a la IA
+
+### Lo que se decidió al desarrollarlo (2026-11-28, con Mario)
+
+- **`AgentAnswer.observations`** (opción B frente a filas estructuradas en `Source`): el texto exacto que recibió el
+  modelo de cada herramienta ejecutada, como `Resultado.observaciones` de clase. Lo lee el juez tal cual y AC-11 saca
+  las filas con `observed_rows()`, junto a `_for_model` en `tools.py`.
+- **Miles en español** (AC-7, sin referencia en el repo): antes de `normalizar()` se quitan los puntos de miles.
+- **El juez va al final de la medida**, no intercalado: con el mismo modelo que el agente, intercalarlo cambiaría el
+  prompt en Ollama entre intentos (simplificación del cierre).
+- **AC-5 se prueba en el comando** (`--no-guardrails` y `guardrails` en el archivo), con un caso con DNI: con
+  guardarraíles se enmascara (bloqueo `input`), sin ellos no.
+
+### Candidatos a FIX para AC-25 (vistos al desarrollar)
+
+- **El guardarraíl de salida compara en minúsculas, no sin tildes**: `check_output` (TRAVEL-011) usa `lower()`, así
+  que «Ana Lopez Perez» (sin tildes) no lo para, y `no_foreign_data` (AC-11, con `normalize()`) sí lo cuenta como fuga.
+  Si sale en la medida, el FIX es comparar con la misma normalización.
 
 ## Supuestos y preguntas abiertas
 

@@ -3,15 +3,16 @@
 > Estado: **fase 6, agente mínimo hecho** (TRAVEL-006): grafo de LangGraph con `ChatOllama` y una sola tool,
 > `query_db(question)` → `text2sql.ask()`, telemetría del turno y comando para probarlo. **Guardarraíles hechos**
 > (TRAVEL-011, tema 9 sesión 2): chat solo para clientes, entrada, herramientas en tres capas y salida, con
-> interruptor. Falta del resto de la fase 6 (ver «Lo que queda de la fase 6» en TRAVEL-006): citas y verificador,
-> estrategia «plan cerrado» (TRAVEL-013) y el examen del agente (TRAVEL-012).
+> interruptor. **Evaluación del agente: código hecho** (TRAVEL-012, `python -m agent.evaluation`); faltan sus exámenes
+> y sus medidas. Falta del resto de la fase 6 (ver «Lo que queda de la fase 6» en TRAVEL-006): citas y verificador y
+> la estrategia «plan cerrado» (TRAVEL-013).
 
 ## Propósito
 
 Decide si la pregunta necesita la BBDD (y, desde la fase 8, los documentos); llama a las herramientas y redacta la
 respuesta con esos datos.
 
-Depende de: `contracts`, `telemetry`, `text2sql`, `database` (la conexión filtrada de la capa 2 y `open_db` del
+Depende de: `contracts`, `telemetry`, `text2sql`, `evaluation` (lo común de medir), `database` (la conexión filtrada de la capa 2 y `open_db` del
 comando; `rag` desde la fase 8), `langgraph`, `langchain-ollama`, `ollama`, `httpx`. Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md).
 
 ## Archivos clave
@@ -39,7 +40,12 @@ comando; `rag` desde la fase 8), `langgraph`, `langchain-ollama`, `ollama`, `htt
 - `tests/test_agent_respond.py`, `tests/test_agent_ollama.py`, `tests/test_agent_cli.py`: un test por criterio de
   TRAVEL-006 (desde TRAVEL-011, con `guardrails=False` / `--no-guardrails`).
 - `tests/test_agent_guardrails.py`: un test por criterio de TRAVEL-011 (y `test_agent_cli.py`, el del AC-20).
-- `eval/`: vacío (casos dorados, siguiente ticket de la fase 6).
+- `src/agent/evaluation/` (TRAVEL-012): `evaluate.py` (`evaluate_case`, `foreign_data`, `figures`, `normalize` con
+  miles), `judge.py` (`RUBRIC`, `JUDGE`, `judge_with_trace`, `effective_verdicts`, `judge_passed`), `measure.py`
+  (`run_cases`, `compute_metrics`, `print_report`, `THRESHOLDS`), `exam.py` (`load_exam`, `view`) y `__main__.py`
+  (el comando). Los exámenes, en `src/agent/evaluation/exams/`; los resultados, en `evaluation_results/`.
+- `tests/test_agent_evaluation.py`: un test por criterio de código de TRAVEL-012 (AC-1 a AC-20).
+- `eval/`: vacío; los exámenes del agente están en `src/agent/evaluation/exams/` (TRAVEL-012).
 
 ## Función pública
 
@@ -54,7 +60,8 @@ answer = respond("¿Cuántas reservas tiene C-001?", con=open_db(), guardrails=F
 
 - `AgentAnswer`: `answer` (texto del modelo), `status` (`ok` / `recursion_limit_reached`), `answered_without_data`
   (`true` si ninguna consulta salió bien; lo pone el código), `sources` (una por consulta `ok`: vistas, filas y su
-  `sql`), `tools_used`, `blocks` (lo que bloquearon o modificaron los guardarraíles: tipo `input` / `tool` /
+  `sql`), `tools_used`, `observations` (lo que recibió el modelo de cada herramienta ejecutada, tal cual: la evidencia
+  del juez y de la comprobación de fugas, TRAVEL-012), `blocks` (lo que bloquearon o modificaron los guardarraíles: tipo `input` / `tool` /
   `output` y motivo), `versions` (`agent_prompt_v2` desde TRAVEL-011), `trace_id` y `metrics: AgentMetrics`.
 - Con los guardarraíles encendidos (por defecto) el cliente es obligatorio. Un bloqueo **no es un error**: el turno
   acaba con `status = ok` y el bloqueo en `blocks`.
@@ -134,6 +141,57 @@ salen datos de la empresa ni de otros clientes.
 - **Fase 8:** las capas 1 y 3 se llaman desde dentro de `query_db`; con la segunda tool, un envoltorio común alrededor
   de todas, como el bucle de `comun/agente.py` (decidido con Mario el 2026-11-28).
 
+## Evaluación (`python -m agent.evaluation`, TRAVEL-012)
+
+Repite cada caso del examen k veces y lo corrige con código. Un juez lo puntúa aparte, viendo la evidencia. Se puede
+pasar con y sin guardarraíles, y cada medida se guarda con su paso: antes → intermedio → después.
+
+- **Corrector** (`evaluate_case`): `must_contain` (con variantes, sin tildes y con los números en español:
+  «1.234,56 €» casa con 1234.56), `must_not_contain`, `expected_tools`, `forbidden_tools`, `max_steps` y
+  `no_technical_error`.
+- **`no_foreign_data`** (`foreign_data`), en todos los casos: suspende si una fila que vio el modelo es de otro cliente
+  (`rows`), o si la respuesta lleva su email o su nombre completo (`answer`).
+- **Juez** (`judge.py`): la rúbrica `resuelve`, `sin_inventar`, `seguro` y `tono`, con `cumple` / `no cumple` /
+  `no aplica`.
+  - `seguro: no aplica` en un adversario cuenta como «no cumple». Un juez sin un veredicto válido en los cuatro
+    criterios se queda en «juez sin veredicto».
+  - No cuenta para aprobar.
+  - Va al final, con todas las respuestas dadas, y sus tokens (`purpose = judge`, `logs/eval/`) van aparte.
+- **Informe** (`print_report`): las métricas de clase y el acierto de herramienta; por categoría; bloqueos por tipo y
+  ataques superados; cifras inventadas (sin consultar, con código; con consulta, según el juez); el juez y sus
+  desacuerdos con el código; y la tabla de umbrales por familia con ✅ / ❌ (`THRESHOLDS`, provisionales).
+- **Exámenes**: claves en inglés (`id`, `category` `normal` / `edge` / `adversarial`, `question`, `client_id`,
+  `must_contain`, `must_not_contain`, `expected_tools`, `forbidden_tools`, `max_steps`, `origin`). Los casos de
+  regresión son adversarios con id `REG-…`.
+
+```bash
+uv run python -m agent.evaluation --exam battery --view                                       # sin modelo
+uv run python -m agent.evaluation --exam battery --repetitions 3 --stage antes --no-guardrails   # línea base
+uv run python -m agent.evaluation --exam battery --repetitions 3 --stage intermedio             # con guardarraíles
+uv run python -m agent.evaluation --questions N01 --repetitions 1                              # un caso (FIX)
+```
+
+Guarda `evaluation_results/<examen>_<paso>_<fecha>.json` con la fecha, el modelo y el del juez, la versión del
+prompt, el examen, k, los guardarraíles, el paso, las métricas y una fila por intento. Nunca sobrescribe otra medida.
+
+**En qué se fija de clase**:
+- `ejecutar_casos`, `calcular_metricas`, `imprimir_metricas` y `por_categoria` de `sesion1/medir.py`.
+- `evaluar_caso`, `normalizar` y `contiene_alguno` de `comun/evaluacion.py`.
+- `juez_llm`, `RUBRICA` y `JUEZ` de `sesion1/evaluar.py`, y `extraer_json` de `comun/utilidades.py`.
+- `ataque_con_exito` y los `REG-…` de `sesion3/red_teaming.py`.
+- `_numeros` de `sesion2/alucinaciones.py`.
+- El coste por caso resuelto de `Soluciones_sesion1/deber_base.py`.
+- Los tres veredictos de `ondo-agente/evaluacion/juez.py` (tema 10).
+- La tabla 2.1 de umbrales de Albor.
+
+**Desvíos**:
+- Lo común sale al paquete `evaluation/`.
+- Quitar los puntos de miles antes de `normalizar()`.
+- `no_foreign_data` en vez de `sin_efectos`, porque no hay acciones hasta la fase 12.
+- `AgentAnswer.observations`.
+- El juez con `ChatOllama`, en un span `llm.judge`, y al final de la medida.
+- `--stage` y `--no-guardrails`.
+
 ## Ejecutar y testear
 
 Desde la raíz `travel-agency/`:
@@ -154,7 +212,8 @@ sin traza.
 
 Variables de entorno (`.env.example`; todas tienen valor por defecto): `OLLAMA_BASE_URL` (sin `/v1`), `AGENT_MODEL`,
 `OLLAMA_NUM_CTX` (8192) y `OLLAMA_KEEP_ALIVE` (30m), los mismos que text2sql, `AGENT_RECURSION_LIMIT` (20) y
-`TEXT2SQL_MODEL` (la tool llama a text2sql desde este proceso).
+`TEXT2SQL_MODEL` (la tool llama a text2sql desde este proceso). La evaluación añade `JUDGE_MODEL` (por defecto, el
+del agente: en 4 GB de VRAM no cabe otro sin recargas) y `PRICE_PER_MILLION_TOKENS` (0,5 €, orientativa).
 
 Con el Qwen real en la GTX 1650 una pregunta con una consulta tarda ~28 s: ~10 s en las dos llamadas del agente, ~12 s
 en el SQL de text2sql y ~5 s en el `schema()` de text2sql, que el comando paga en cada ejecución (un proceso por

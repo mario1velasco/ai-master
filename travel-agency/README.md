@@ -107,6 +107,18 @@ uv run --env-file agent/.env python -m agent -q "…"                      # con
 Enseña la pregunta, la respuesta en JSON (texto, fuentes con su SQL y los totales del turno) y las métricas de cada
 paso de la traza: las llamadas al modelo del agente y, dentro, las de text2sql. Todo queda también en `logs/`.
 
+**Evaluar el agente** (`agent.evaluation`, TRAVEL-012): pasa un examen de casos de cliente varias veces, lo corrige
+con código (dato correcto, nada prohibido, herramientas, pasos, ningún dato de otro cliente), lo puntúa aparte con un
+juez que ve lo que devolvieron las herramientas y da las métricas de clase, los bloqueos, los ataques superados, las
+cifras inventadas y los umbrales por familia. Se mide sin y con guardarraíles; cada medida se guarda con su paso
+(`antes`, `intermedio`, `despues`) en `agent/evaluation_results/`.
+
+```bash
+uv run python -m agent.evaluation --exam battery --view                                       # el examen, sin modelo
+uv run python -m agent.evaluation --exam battery --repetitions 3 --stage antes --no-guardrails   # sin guardarraíles
+uv run python -m agent.evaluation --exam battery --repetitions 3 --stage intermedio             # con guardarraíles
+```
+
 **Corpus del RAG** (`rag/corpus/`, sin tests: es un entregable de datos)
 
 ```bash

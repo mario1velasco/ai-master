@@ -983,7 +983,7 @@ dice dónde. Todas las evaluaciones escriben un informe CSV/JSON y sus eventos (
 | Conversión | `rag/conversion/` | Muestra revisada a mano: tablas y títulos bien convertidos, páginas vacías, texto perdido |
 | Text-to-SQL | `text2sql/src/text2sql/evaluation/` | Execution accuracy, SQL válido, cumple reglas, por trampa (sección 6) |
 | RAG | `rag/eval/` (cuando exista) | Hit@k por documento y página, abstención cuando no hay respuesta (tema 5) |
-| Agente | `agent/eval/` | Herramienta elegida correcta, nº de pasos, respuesta correcta, citas válidas |
+| Agente | `agent/src/agent/evaluation/` (TRAVEL-012) | Herramienta elegida correcta, nº de pasos, respuesta correcta, ningún dato de otro cliente, juez con la evidencia; citas válidas en la fase 8 |
 | Extremo a extremo | `api/eval/` | Casos dorados multi-turno contra la API, en modo mock y en modo real. Conversaciones simuladas como la evaluación de Ondo (tema 10, `10_agentes_conversacionales/ondo-agente/evaluacion/`): un modelo hace de cliente con un escenario, el código comprueba con datos lo que pasó y un juez puntúa con una rúbrica (cumple / no cumple / no aplica) |
 
 ### Toda pieza con un LLM se cierra con su examen del tema 9
@@ -1015,7 +1015,10 @@ Con las sesiones 2 y 3 del tema 9:
 - **Comparar con y sin defensas repitiendo** (k = 3): en clase, con un intento por caso, un fallo del modelo que no
   tenía nada que ver con las defensas parecía «las defensas empeoran lo normal».
 
-### Casos dorados del agente (`agent/eval/casos.yml`)
+### Casos dorados del agente (`agent/src/agent/evaluation/exams/*.json`)
+
+> Corregido en TRAVEL-012: en JSON con claves en inglés (`category`, `question`, `client_id`, `must_contain`…), como
+> los exámenes de text2sql, no en `casos.yml` con las claves de clase. El cliente va en `client_id` (la sesión).
 
 Cada caso indica la pregunta, **qué herramienta(s) debe usar**, el dato o la regla esperados y si debe abstenerse:
 
