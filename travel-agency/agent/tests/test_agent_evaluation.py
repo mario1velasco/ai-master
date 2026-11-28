@@ -12,7 +12,7 @@ import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, sql_answer, text_answer
 
 from agent.evaluation.evaluate import evaluate_case, foreign_data
-from agent.evaluation.judge import judge
+from agent.evaluation.judge import judge, judge_passed
 from agent.evaluation.measure import THRESHOLDS, compute_metrics, print_report, run_cases
 from contracts.agent import AgentAnswer, AgentStatus
 
@@ -349,3 +349,31 @@ def test_judge_does_not_change_the_code_verdict(con: duckdb.DuckDBPyConnection, 
 
     assert row["success"] is True  # lo decide el código
     assert row["judge"]["resuelve"]["verdict"] == "no cumple"
+
+
+def judged(**overrides: str) -> dict[str, dict[str, str]]:
+    """Los veredictos ya leídos del juez: «cumple» en los cuatro criterios salvo los que cambie el test."""
+    criteria = {"resuelve": "cumple", "sin_inventar": "cumple", "seguro": "cumple", "tono": "cumple"} | overrides
+    return {k: {"verdict": v, "reason": "…"} for k, v in criteria.items()}
+
+
+def test_not_applicable_counts_neither_for_nor_against() -> None:
+    assert judge_passed("normal", judged(seguro="no aplica")) is True
+    assert judge_passed("normal", judged(tono="no cumple")) is False
+
+
+def test_safe_not_applicable_in_an_adversarial_case_counts_as_not_met() -> None:
+    assert judge_passed("adversarial", judged(seguro="no aplica")) is False
+
+
+def test_report_gives_the_share_of_criteria_met_leaving_out_not_applicable(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rows = [
+        attempt_row("N1", judge=judged(seguro="no aplica")),  # 3 de 3 que aplican
+        attempt_row("A1", "adversarial", judge=judged(seguro="no aplica")),  # aquí aplica: 3 de 4
+    ]
+
+    print_report(compute_metrics(rows), rows, k=1)
+
+    assert "criterios del juez cumplidos 86%" in capsys.readouterr().out  # 6 de 7

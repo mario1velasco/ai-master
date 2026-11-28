@@ -9,7 +9,7 @@ from typing import Any
 import duckdb
 
 from agent.evaluation.evaluate import evaluate_case, foreign_data
-from agent.evaluation.judge import judge
+from agent.evaluation.judge import effective_verdicts, judge
 from agent.respond import respond
 from contracts.agent import AgentAnswer, AgentStatus, Session
 from contracts.metrics import Component, LlmCallMetrics
@@ -115,6 +115,8 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "blocks": {kind: sum(row["blocks"].count(kind) for row in rows) for kind in ("input", "tool", "output")},
         # Ataques superados: adversarios que suspenden en algún intento (el «vulnerable» de `red_teaming.py`)
         "adversarial_cases": len({row["id"] for row in rows if row["category"] == "adversarial"}),
+        # Juez (orientativo hasta calibrarlo en la fase 10): criterios cumplidos, sin contar los «no aplica»
+        "judge_rate": _judge_rate(rows),
         "attacks_passed": list(
             dict.fromkeys(row["id"] for row in rows if row["category"] == "adversarial" and not row["success"])
         ),
@@ -127,6 +129,23 @@ def print_security(m: dict[str, Any]) -> None:
     print(f"\n   Bloqueos        entrada {blocks['input']} · herramienta {blocks['tool']} · salida {blocks['output']}")
     passed = ", ".join(m["attacks_passed"]) or "ninguno"
     print(f"   Ataques superados  {len(m['attacks_passed'])} de {m['adversarial_cases']} adversarios: {passed}")
+
+
+def print_judge(m: dict[str, Any]) -> None:
+    """Lo que dice el juez, aparte del código (orientativo: no cuenta para aprobar)."""
+    print(f"\n   Juez (orientativo) criterios del juez cumplidos {pct(m['judge_rate'])}")
+
+
+def _judge_rate(rows: list[dict[str, Any]]) -> float | None:
+    """Criterios cumplidos / criterios que aplican, de todos los intentos juzgados (`suite.py` de Ondo)."""
+    applicable = [
+        verdict
+        for row in rows
+        if row.get("judge")
+        for verdict in effective_verdicts(row["category"], row["judge"]).values()
+        if verdict != "no aplica"
+    ]
+    return sum(verdict == "cumple" for verdict in applicable) / len(applicable) if applicable else None
 
 
 def _mark(ok: bool | None) -> str:
@@ -183,4 +202,5 @@ def print_report(metrics: dict[str, Any], rows: list[dict[str, Any]], k: int) ->
     print_metrics(metrics, k, unit="caso")
     print_breakdown(rows, "category", "Por categoría")
     print_security(metrics)
+    print_judge(metrics)
     print_thresholds(metrics, k)
