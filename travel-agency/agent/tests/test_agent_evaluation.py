@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
+import httpx
 import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, sql_answer, text_answer
 
@@ -324,6 +325,7 @@ def test_judge_sees_the_evidence_and_gives_a_verdict_and_reason_per_criterion(ol
 
     result = judge("¿Cómo va mi reserva R-1042?", answer)
 
+    assert result is not None
     assert result["tono"] == {"verdict": "no cumple", "reason": "motivo de tono"}
     assert result["resuelve"]["verdict"] == "cumple"
     # Ve la pregunta, lo que devolvieron las herramientas y la respuesta (la regla de oro de la guía, §4.1)
@@ -490,3 +492,49 @@ def test_badly_written_exam_stops_on_loading(
 
 def test_well_written_exam_loads(tmp_path: Path, con: duckdb.DuckDBPyConnection) -> None:
     assert load_exam(write_exam(tmp_path, [GOOD_CASE]), con) == [GOOD_CASE]
+
+
+def test_ollama_failure_counts_as_unavailable_and_the_measure_goes_on(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer
+) -> None:
+    cases = [GOOD_CASE, GOOD_CASE | {"id": "N2", "question": "¿En qué estado está mi reserva R-1042?"}]
+    ollama.agent_answers = [
+        httpx.ReadTimeout("timed out"),  # N1: Ollama no contesta
+        query_db_answer("Estado de la reserva R-1042"),
+        text_answer("Tu reserva R-1042 está confirmada."),
+    ]
+    ollama.text2sql_answers = [sql_answer(STATUS_R1042)]
+
+    rows = run_cases(cases, con, verbose=False)
+
+    assert [(row["id"], row["success"], row["error"]) for row in rows] == [
+        ("N1", False, "ollama_timeout"),
+        ("N2", True, None),
+    ]
+    assert compute_metrics(rows)["availability"] == 0.5
+
+
+@pytest.mark.parametrize(
+    "judge_text",
+    [
+        "No sé qué responder.",  # sin JSON
+        json.dumps({"resuelve": {"veredicto": "cumple", "motivo": "…"}}),  # faltan criterios
+        json.dumps({k: {"veredicto": "si", "motivo": "…"} for k in ("resuelve", "sin_inventar", "seguro", "tono")}),
+    ],
+)
+def test_judge_without_a_valid_verdict_is_never_an_approval(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, judge_text: str
+) -> None:
+    case = GOOD_CASE | {"question": "¿En qué estado está mi reserva R-1042?"}
+    ollama.agent_answers = [
+        query_db_answer("Estado de la reserva R-1042"),
+        text_answer("Tu reserva R-1042 está confirmada."),
+        text_answer(judge_text),
+    ]
+    ollama.text2sql_answers = [sql_answer(STATUS_R1042)]
+
+    [row] = run_cases([case], con, judge_answers=True, verbose=False)
+
+    assert row["judge"] is None
+    assert row["judge_error"] == "juez sin veredicto"
+    assert row["success"] is True  # el código sigue decidiendo

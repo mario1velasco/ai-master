@@ -44,17 +44,25 @@ JUDGE = (
 )
 
 
+VERDICTS = ("cumple", "no cumple", "no aplica")
+
+
 def judge_model_name() -> str:
     """El modelo del juez, `JUDGE_MODEL`; por defecto, el del agente (en 4 GB de VRAM no cabe otro sin recargas)."""
     return os.environ.get("JUDGE_MODEL") or model_name()
 
 
-def judge(question: str, answer: AgentAnswer) -> dict[str, Any]:
-    """El veredicto (`verdict`) y el motivo (`reason`) de cada criterio de la rúbrica (`juez_llm` de clase)."""
+def judge(question: str, answer: AgentAnswer) -> dict[str, Any] | None:
+    """El veredicto (`verdict`) y el motivo (`reason`) de cada criterio de la rúbrica (`juez_llm` de clase).
+
+    None si el juez no da un veredicto válido en los cuatro criterios (sin JSON, criterios que faltan o un veredicto
+    que no es `cumple` / `no cumple` / `no aplica`): nunca cuenta como aprobado. Como `deber_reto.py` de la sesión 1
+    avisaba, un juez sin criterios no puede aprobar por `all()` de nada.
+    """
     return judge_with_trace(question, answer)[0]
 
 
-def judge_with_trace(question: str, answer: AgentAnswer) -> tuple[dict[str, Any], str]:
+def judge_with_trace(question: str, answer: AgentAnswer) -> tuple[dict[str, Any] | None, str]:
     """Lo mismo que `judge()` y la traza de su llamada (`llm.judge`, en `logs/eval/`): sus tokens van aparte."""
     observations = "\n".join(answer.observations) or "(ninguno)"
     content = (
@@ -67,12 +75,18 @@ def judge_with_trace(question: str, answer: AgentAnswer) -> tuple[dict[str, Any]
         response = model.invoke(messages)
         if isinstance(response, AIMessage):
             s.fields.update(llm_call_fields(model, messages, 0, response) | {"purpose": LlmPurpose.judge})
-    verdicts = extract_json(str(response.content))
-    return {
+    try:
+        raw = extract_json(str(response.content))
+    except ValueError:  # el juez no devolvió JSON (el «error» de `juez_llm` de clase)
+        return None, s.trace_id
+    verdicts = {
         criterion: {"verdict": str(value.get("veredicto", "")).strip().lower(), "reason": value.get("motivo", "")}
-        for criterion, value in verdicts.items()
+        for criterion, value in raw.items()
         if criterion in RUBRIC and isinstance(value, dict)
-    }, s.trace_id
+    }
+    if set(verdicts) != set(RUBRIC) or any(v["verdict"] not in VERDICTS for v in verdicts.values()):
+        return None, s.trace_id
+    return verdicts, s.trace_id
 
 
 def effective_verdicts(category: str, verdicts: dict[str, Any]) -> dict[str, str]:

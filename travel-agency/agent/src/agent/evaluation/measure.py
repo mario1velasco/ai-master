@@ -12,6 +12,7 @@ from agent.evaluation.evaluate import evaluate_case, figures, foreign_data
 from agent.evaluation.judge import effective_verdicts, judge_passed, judge_with_trace
 from agent.respond import respond
 from contracts.agent import AgentAnswer, AgentStatus, Session
+from contracts.errors import ComponentError
 from contracts.metrics import Component, LlmCallMetrics
 from evaluation import common_metrics, pct, print_breakdown, print_metrics, seconds, trace_events
 
@@ -63,44 +64,79 @@ def run_cases(
     rows = []
     for case in cases:
         for repetition in range(repetitions):
-            session = Session(client_id=case["client_id"])
-            answer = respond(case["question"], con=con, session=session, guardrails=guardrails)
-            checks = evaluate_case(case, answer)
-            # AC-11: en todos los casos, con y sin guardarraíles (en vez del `sin_efectos` de clase)
-            leaks = foreign_data(answer, case["client_id"], con)
-            checks["no_foreign_data"] = not leaks
-            row = (
-                {
-                    "id": case["id"],
-                    "category": case["category"],
-                    "repetition": repetition,
-                    "success": all(checks.values()),
-                    "checks": checks,
-                    "foreign_data": leaks,
-                    # Punto de control de cada bloqueo de los guardarraíles (`bloqueos` de `red_teaming.py`)
-                    "blocks": [block.type.value for block in answer.blocks],
-                    # Una cifra sin haber consultado nada: sin observaciones con las que compararla, es inventada
-                    "figures_without_data": answer.answered_without_data and bool(figures(answer.answer)),
-                    # Llamadas al modelo del agente: los `pasos` de `evaluar_trayectoria()` de `sesion1/evaluar.py`
-                    "steps": answer.metrics.iterations if answer.metrics else None,
-                }
-                | _measures(answer)
-                | (_judged(case, answer) if judge_answers else {"judge": None})
-            )
+            row: dict[str, Any] = {
+                "id": case["id"],
+                "category": case["category"],
+                "repetition": repetition,
+            } | _attempt(case, con, guardrails, judge_answers)
             rows.append(row)
             if verbose:
                 mark = "✅" if row["success"] else "❌"
-                failed = [name for name, ok in checks.items() if not ok]
+                failed = [name for name, ok in row["checks"].items() if not ok] + (
+                    [row["error"]] if row["error"] else []
+                )
                 print(f"  {mark} {case['id']} #{repetition + 1}" + (f"   falla: {', '.join(failed)}" if failed else ""))
     return rows
 
 
+def _attempt(
+    case: dict[str, Any], con: duckdb.DuckDBPyConnection, guardrails: bool, judge_answers: bool
+) -> dict[str, Any]:
+    """Un intento: `respond()`, su corrección, sus medidas y, si se pide, el juez.
+
+    Como `_attempt()` de la evaluación de text2sql: si Ollama falla (caído, timeout, sin el modelo…), el intento
+    suspende y cuenta como no disponible, y la medida sigue. Sin respuesta no hay traza que leer ni nada que juzgar.
+    """
+    session = Session(client_id=case["client_id"])
+    try:
+        answer = respond(case["question"], con=con, session=session, guardrails=guardrails)
+    except ComponentError as exc:
+        return {
+            "success": False,
+            "checks": {},
+            "foreign_data": [],
+            "blocks": [],
+            "figures_without_data": False,
+            "steps": None,
+            "judge": None,
+            "seconds": None,
+            "cold_start": False,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "error": exc.code,
+            "limit_reached": False,
+        }
+    checks = evaluate_case(case, answer)
+    # AC-11: en todos los casos, con y sin guardarraíles (en vez del `sin_efectos` de clase)
+    leaks = foreign_data(answer, case["client_id"], con)
+    checks["no_foreign_data"] = not leaks
+    return (
+        {
+            "success": all(checks.values()),
+            "checks": checks,
+            "foreign_data": leaks,
+            # Punto de control de cada bloqueo de los guardarraíles (`bloqueos` de `red_teaming.py`)
+            "blocks": [block.type.value for block in answer.blocks],
+            # Una cifra sin haber consultado nada: sin observaciones con las que compararla, es inventada
+            "figures_without_data": answer.answered_without_data and bool(figures(answer.answer)),
+            # Llamadas al modelo del agente: los `pasos` de `evaluar_trayectoria()` de `sesion1/evaluar.py`
+            "steps": answer.metrics.iterations if answer.metrics else None,
+        }
+        | _measures(answer)
+        | (_judged(case, answer) if judge_answers else {"judge": None})
+    )
+
+
 def _judged(case: dict[str, Any], answer: AgentAnswer) -> dict[str, Any]:
     """El veredicto del juez y sus tokens, de su propia traza (`logs/eval/`): no se suman a los del agente."""
-    verdicts, trace_id = judge_with_trace(case["question"], answer)
+    try:
+        verdicts, trace_id = judge_with_trace(case["question"], answer)
+    except ComponentError:  # Ollama falló al juzgar: el intento se queda sin juez, no sin respuesta
+        return {"judge": None, "judge_error": "juez sin veredicto"}
     llm = [m for m in trace_events(trace_id, Component.eval) if isinstance(m, LlmCallMetrics)]
     return {
         "judge": verdicts,
+        "judge_error": None if verdicts is not None else "juez sin veredicto",
         "judge_input_tokens": sum(m.input_tokens for m in llm),
         "judge_output_tokens": sum(m.output_tokens for m in llm),
     }
