@@ -531,11 +531,11 @@ model = SentenceTransformer("BAAI/bge-m3")
 
 # 1) Embeddings normalizados → el producto escalar es el coseno
 embeddings = model.encode(chunks, normalize_embeddings=True).astype(np.float32)
-d = embeddings.shape[1]                     # 1024
+d = embeddings.shape[1]  # 1024
 
 # 2) Índice exacto por producto escalar
 index = faiss.IndexFlatIP(d)
-index.add(embeddings)                       # sin train(): Flat no se entrena
+index.add(embeddings)  # sin train(): Flat no se entrena
 
 # 3) Búsqueda
 q = model.encode(["¿Cuánto tardan en devolverme el dinero?"], normalize_embeddings=True)
@@ -553,7 +553,7 @@ Puntos importantes:
 ### 9.2 Pre-filtro exacto con `IDSelector`
 
 ```python
-publico_cliente = np.array([0, 2], dtype=np.int64)       # ids de los chunks que puede ver un cliente
+publico_cliente = np.array([0, 2], dtype=np.int64)  # ids de los chunks que puede ver un cliente
 params = faiss.SearchParameters(sel=faiss.IDSelectorBatch(publico_cliente))
 scores, ids = index.search(q.astype(np.float32), k=2, params=params)
 ```
@@ -574,13 +574,13 @@ embedding_model = HuggingFaceEmbeddings(
 
 # Con MAX_INNER_PRODUCT, LangChain crea un IndexFlatIP por debajo
 vector_store = FAISS.from_documents(
-    documents,                              # list[Document] con page_content + metadata
+    documents,  # list[Document] con page_content + metadata
     embedding_model,
     distance_strategy=DistanceStrategy.MAX_INNER_PRODUCT,
 )
 
 retriever = vector_store.as_retriever(search_kwargs={"k": 50})
-vector_store.save_local("rag/index")        # persistencia a mano
+vector_store.save_local("rag/index")  # persistencia a mano
 ```
 
 Este `retriever` es la rama **densa** del pipeline híbrido. Se combina con un retriever BM25 mediante

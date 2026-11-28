@@ -39,7 +39,7 @@ Depende de: `contracts`, `telemetry`, `database`, `pandas`, `requests`. Detalle 
 from contracts.errors import ComponentError
 from text2sql import ask
 
-result = ask("¿Cuántas reservas tiene C-001?", con=open_db())   # -> contracts.sql.SqlResult
+result = ask("¿Cuántas reservas tiene C-001?", con=open_db())  # -> contracts.sql.SqlResult
 ```
 
 - Devuelve las consultas con su SQL, columnas, filas (recortadas a 50, con `truncated`) y sus `SqlMetrics`.

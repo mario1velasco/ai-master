@@ -39,9 +39,9 @@ Los imports van en un sentido: `semantic_layer → schema` y `semantic_layer →
 from database.schema import cached_schema, schema
 from database.semantic_layer import GUIDE, open_db
 
-con = open_db()             # DuckDB EN MEMORIA: CSV → esquema crudo, vistas v_* en main, COMMENT ON; guarda la huella
-text = cached_schema(con)   # lo que verá el LLM, guardado por huella: ~2 ms si ya está, ~4-6 s la primera vez
-text = schema(con)          # el mismo texto, generado siempre (~4-6 s): vistas, columnas, tipos, valores y comentarios
+con = open_db()  # DuckDB EN MEMORIA: CSV → esquema crudo, vistas v_* en main, COMMENT ON; guarda la huella
+text = cached_schema(con)  # lo que verá el LLM, guardado por huella: ~2 ms si ya está, ~4-6 s la primera vez
+text = schema(con)  # el mismo texto, generado siempre (~4-6 s): vistas, columnas, tipos, valores y comentarios
 ```
 
 **Para los guardarraíles del agente** (TRAVEL-011, `client_filter.py`; el agente decide cuándo y qué bloquear):

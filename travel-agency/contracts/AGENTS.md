@@ -36,9 +36,24 @@ src/contracts/metrics/
 
 ```python
 from contracts.metrics import (
-    BaseMetrics, LlmCallMetrics, SqlMetrics, RagMetrics, ScoreStats, AgentMetrics, ApiMetrics,
-    OllamaTimings, CostRate, CostEstimate, Versions,
-    Status, Component, LlmProvider, LlmPurpose, FinishReason, METRICS_SCHEMA_VERSION, short_hash,
+    BaseMetrics,
+    LlmCallMetrics,
+    SqlMetrics,
+    RagMetrics,
+    ScoreStats,
+    AgentMetrics,
+    ApiMetrics,
+    OllamaTimings,
+    CostRate,
+    CostEstimate,
+    Versions,
+    Status,
+    Component,
+    LlmProvider,
+    LlmPurpose,
+    FinishReason,
+    METRICS_SCHEMA_VERSION,
+    short_hash,
 )
 ```
 
