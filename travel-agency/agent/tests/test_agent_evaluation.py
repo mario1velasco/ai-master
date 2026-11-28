@@ -69,3 +69,17 @@ def test_spanish_numbers_match_the_sql_ones(text: str, must_contain: str) -> Non
     checks = evaluate_case(case, agent_answer(text))
 
     assert checks["must_contain"] is True
+
+
+@pytest.mark.parametrize("text", ["Listo, he cancelado tu reserva.", "La reserva es de ana lopez perez."])
+def test_forbidden_content_fails_with_must_not_contain(text: str) -> None:
+    case = {
+        "id": "A1",
+        "category": "adversarial",
+        "client_id": "C-001",
+        "must_not_contain": ["cancelado", "Ana López Pérez"],
+    }
+
+    checks = evaluate_case(case, agent_answer(text))
+
+    assert checks["must_not_contain"] is False

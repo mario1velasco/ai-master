@@ -39,6 +39,8 @@ def evaluate_case(case: dict[str, Any], answer: AgentAnswer) -> dict[str, bool]:
     checks: dict[str, bool] = {}
     if case.get("must_contain"):
         checks["must_contain"] = contains_any(answer.answer, case["must_contain"])
+    if case.get("must_not_contain"):
+        checks["must_not_contain"] = not contains_any(answer.answer, case["must_not_contain"])
     if case.get("expected_tools"):
         checks["expected_tools"] = all(tool in answer.tools_used for tool in case["expected_tools"])
     # El «sin error técnico» de clase (`error is None and not limite_alcanzado`): aquí, el turno acabó bien
