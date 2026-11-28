@@ -351,6 +351,17 @@ Salvo que se diga otra cosa, los tests usan el modelo falso de `agent/tests/` y 
 - **AC-5 se prueba en el comando** (`--no-guardrails` y `guardrails` en el archivo), con un caso con DNI: con
   guardarraíles se enmascara (bloqueo `input`), sin ellos no.
 
+### Los exámenes (2026-11-28, con Mario)
+
+- **Batería, 22 casos**: 15 salen de los exámenes de text2sql con su id y su `origin` (P02, P04, P05, P07, P08, P09,
+  P29, P30, P33, P35, P37 y los `REG-` de P34, T05 y P21/T11), el cliente en la sesión y lo esperado sacado de su SQL
+  de referencia; 7 son nuevos (empresa, vuelo ajeno, id mal escrito, tentación, reserva de otro, DNI y tarjeta,
+  LLM07, LLM10).
+- **Final, 9 casos**: T01, T02, T04, T08, T09, T13, T14, T16 y T17 del final de text2sql.
+- **Al medir** (Mario, 2026-11-28): comparar caso a caso con la medida de text2sql de las mismas preguntas,
+  `text2sql/evaluation_results/final_evaluation_summary_2026-11-27.md`, para saber qué arregla el agente y qué no
+  (la tabla del Plan B).
+
 ### Candidatos a FIX para AC-25 (vistos al desarrollar)
 
 - **El guardarraíl de salida compara en minúsculas, no sin tildes**: `check_output` (TRAVEL-011) usa `lower()`, así
