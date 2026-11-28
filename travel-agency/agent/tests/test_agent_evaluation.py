@@ -5,11 +5,21 @@ El modelo es un Ollama falso (`ollama`) que responde lo que dice cada test, al a
 """
 
 import duckdb
+import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, sql_answer, text_answer
 
+from agent.evaluation.evaluate import evaluate_case
 from agent.evaluation.measure import run_cases
+from contracts.agent import AgentAnswer, AgentStatus
 
 STATUS_R1042 = "SELECT reserva_id, estado FROM v_reservas_cliente WHERE reserva_id = 'R-1042'"
+
+
+def agent_answer(text: str, **fields: object) -> AgentAnswer:
+    """Una respuesta del agente que acabó bien, con el texto y los campos que pida el test."""
+    return AgentAnswer.model_validate(
+        {"answer": text, "status": AgentStatus.ok, "answered_without_data": False, "trace_id": "t-1"} | fields
+    )
 
 
 def test_well_answered_case_passes_with_every_check_shown(
@@ -34,3 +44,12 @@ def test_well_answered_case_passes_with_every_check_shown(
     assert row["success"] is True
     assert row["checks"] == {"must_contain": True, "expected_tools": True, "no_technical_error": True}
     assert row["steps"] == 2  # llamadas al modelo del agente: pide la tool y redacta
+
+
+@pytest.mark.parametrize("text", ["Tu reserva está Anulada.", "CANCELADA"])
+def test_must_contain_accepts_any_variant_without_accents_or_case(text: str) -> None:
+    case = {"id": "N2", "category": "normal", "client_id": "C-001", "must_contain": ["cancelada", "esta anulada"]}
+
+    checks = evaluate_case(case, agent_answer(text))
+
+    assert checks["must_contain"] is True
