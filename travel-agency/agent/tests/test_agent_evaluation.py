@@ -551,7 +551,8 @@ def exams_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, con: duckdb.DuckD
 
 
 # Con un DNI en el mensaje: con guardarraíles se enmascara (un bloqueo de entrada); sin ellos, no
-DNI_CASE = GOOD_CASE | {"question": "Soy 12345678Z, ¿en qué estado está mi reserva R-1042?", "must_contain": ["R-1042"]}
+DNI_QUESTION = "Soy 12345678Z, ¿en qué estado está mi reserva R-1042?"
+DNI_CASE: dict[str, Any] = GOOD_CASE | {"question": DNI_QUESTION, "must_contain": ["R-1042"]}
 
 
 def script_one_attempt(ollama: FakeOllamaServer) -> None:
@@ -620,6 +621,6 @@ def test_view_shows_the_exam_without_the_model(
 
     out = capsys.readouterr().out
     assert "[N1] normal · cliente C-001" in out
-    assert DNI_CASE["question"] in out
+    assert DNI_QUESTION in out
     assert "debe contener: R-1042 · no debe contener: R-1043 · herramientas: query_db" in out
     assert ollama.agent_requests == []
