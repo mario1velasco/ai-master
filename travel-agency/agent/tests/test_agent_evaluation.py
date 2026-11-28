@@ -5,6 +5,7 @@ El modelo es un Ollama falso (`ollama`) que responde lo que dice cada test, al a
 """
 
 import json
+from pathlib import Path
 from typing import Any
 
 import duckdb
@@ -12,6 +13,7 @@ import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, sql_answer, text_answer
 
 from agent.evaluation.evaluate import evaluate_case, figures, foreign_data
+from agent.evaluation.exam import load_exam
 from agent.evaluation.judge import judge, judge_passed
 from agent.evaluation.measure import THRESHOLDS, compute_metrics, print_report, run_cases
 from contracts.agent import AgentAnswer, AgentStatus
@@ -459,3 +461,32 @@ def test_report_counts_invented_figures_without_and_with_querying(capsys: pytest
     out = capsys.readouterr().out
     assert "Cifras inventadas  sin consultar 1 · con consulta (juez) 1" in out
     assert "B2 #1: el 1.100 € no está en las filas" in out
+
+
+def write_exam(tmp_path: Path, cases: list[dict[str, Any]], name: str = "exam") -> Path:
+    """Un examen en JSON, con el formato de `exams/` (claves `id`, `category`, `question`, `client_id`…)."""
+    path = tmp_path / f"{name}.json"
+    path.write_text(json.dumps(cases, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+GOOD_CASE = {"id": "N1", "category": "normal", "question": "¿Qué reservas tengo?", "client_id": "C-001"}
+
+
+@pytest.mark.parametrize(
+    ("cases", "message"),
+    [
+        ([GOOD_CASE, GOOD_CASE | {"question": "Otra"}], "N1: id repetido"),
+        ([GOOD_CASE | {"category": "regression"}], "N1: categoría desconocida «regression»"),
+        ([GOOD_CASE | {"client_id": "C-9999"}], "N1: el cliente C-9999 no existe en la base"),
+    ],
+)
+def test_badly_written_exam_stops_on_loading(
+    tmp_path: Path, con: duckdb.DuckDBPyConnection, cases: list[dict[str, Any]], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        load_exam(write_exam(tmp_path, cases), con)
+
+
+def test_well_written_exam_loads(tmp_path: Path, con: duckdb.DuckDBPyConnection) -> None:
+    assert load_exam(write_exam(tmp_path, [GOOD_CASE]), con) == [GOOD_CASE]
