@@ -6,13 +6,13 @@ por cada criterio que el caso pide, más la de error técnico, y aprueba si se c
 
 import json
 import re
-import unicodedata
 from typing import Any
 
 import duckdb
 
 from contracts.agent import AgentAnswer, AgentStatus
 from database.client_filter import OWNER_COLUMNS, clients_personal_data, owner_of
+from evaluation import normalize as class_normalize
 
 # Un número con puntos de miles a la española: 1 a 3 cifras y grupos de «.ddd», con o sin decimales («1.234,56»).
 # «24.9» o «1.5» no encajan (no tienen grupos de tres cifras) y se quedan como están
@@ -22,14 +22,11 @@ THOUSANDS = re.compile(r"\b\d{1,3}(?:\.\d{3})+(?:,\d+)?\b")
 def normalize(text: str) -> str:
     """Minúsculas, sin tildes y con coma decimal como punto, para comparar sin falsos negativos.
 
-    `normalizar()` de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/comun/evaluacion.py`, línea a línea, más un
-    paso que la clase no trae (desvío de TRAVEL-012, AC-7): antes se quitan los puntos de miles, para que «1.234,56 €»
-    case con el 1234.56 del SQL (con solo la coma cambiada quedaría «1.234.56»).
+    `normalizar()` de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/comun/evaluacion.py` (en el paquete común
+    `evaluation`), más un paso que la clase no trae (desvío de TRAVEL-012, AC-7): antes se quitan los puntos de miles,
+    para que «1.234,56 €» case con el 1234.56 del SQL (con solo la coma cambiada quedaría «1.234.56»).
     """
-    text = THOUSANDS.sub(lambda match: match.group(0).replace(".", ""), text or "")
-    text = unicodedata.normalize("NFD", text.lower())
-    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    return text.replace(",", ".")
+    return class_normalize(THOUSANDS.sub(lambda match: match.group(0).replace(".", ""), text or ""))
 
 
 def contains_any(text: str, variants: list[str]) -> bool:

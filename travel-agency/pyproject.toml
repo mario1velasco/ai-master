@@ -9,6 +9,7 @@ dependencies = [
     "travel-contracts",
     "travel-telemetry",
     "travel-database",
+    "travel-evaluation",
     "travel-rag",
     "travel-text2sql",
     "travel-agent",
@@ -26,12 +27,13 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["contracts", "telemetry", "database", "rag", "text2sql", "agent", "api"]
+members = ["contracts", "telemetry", "database", "evaluation", "rag", "text2sql", "agent", "api"]
 
 [tool.uv.sources]
 travel-contracts = { workspace = true }
 travel-telemetry = { workspace = true }
 travel-database = { workspace = true }
+travel-evaluation = { workspace = true }
 travel-rag = { workspace = true }
 travel-text2sql = { workspace = true }
 travel-agent = { workspace = true }
@@ -56,7 +58,7 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "C4", "UP"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["contracts", "telemetry", "database", "rag", "text2sql", "agent", "app"]
+known-first-party = ["contracts", "telemetry", "database", "evaluation", "rag", "text2sql", "agent", "app"]
 
 [tool.ty.environment]
 python-version = "3.12"

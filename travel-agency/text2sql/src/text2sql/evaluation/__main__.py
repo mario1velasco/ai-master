@@ -14,8 +14,9 @@ from datetime import datetime
 from pathlib import Path
 
 from database.semantic_layer import DATA_DIR, open_db
+from evaluation import print_breakdown
 from text2sql.evaluation.exam import load_exam, view
-from text2sql.evaluation.measure import compute_metrics, print_breakdown, print_metrics, run_cases
+from text2sql.evaluation.measure import compute_metrics, print_metrics, run_cases
 from text2sql.ollama import model_name
 from text2sql.prompt import PROMPT_VERSION
 

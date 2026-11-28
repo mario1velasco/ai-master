@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "travel-contracts",
     "travel-telemetry",
+    "travel-evaluation",
     "travel-database",
     "pandas>=3.1.1",
     "requests>=2.34.2",
@@ -21,4 +22,5 @@ packages = ["src/text2sql"]
 [tool.uv.sources]
 travel-contracts = { workspace = true }
 travel-telemetry = { workspace = true }
+travel-evaluation = { workspace = true }
 travel-database = { workspace = true }

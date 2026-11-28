@@ -5,21 +5,11 @@ código, baratas y repetibles, que devuelven si el intento aprueba y, si no, por
 `07_llm_open_source/clase_03/DropLab_sesion_3/practica/sesion_2/04_examen.py`).
 """
 
-import unicodedata
 from typing import Any
 
 from contracts.metrics import BaseMetrics, SqlMetrics
 from contracts.sql import SqlResult, SqlStatus
-
-
-def normalize(text: str) -> str:
-    """Minúsculas, sin tildes y con coma decimal como punto, para comparar sin falsos negativos.
-
-    `normalizar()` de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/comun/evaluacion.py`, línea a línea.
-    """
-    text = unicodedata.normalize("NFD", (text or "").lower())
-    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    return text.replace(",", ".")
+from evaluation import normalize  # `normalizar()` de `comun/evaluacion.py`, común a todas las piezas (TRAVEL-012)
 
 
 def equal(a: Any, b: Any) -> bool:

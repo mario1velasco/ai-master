@@ -4,12 +4,14 @@ El modelo es un Ollama falso (`ollama`) que responde lo que dice cada test, al a
 `fixtures/` (cliente de la sesión C-001, dueño de la reserva R-1042).
 """
 
+from typing import Any
+
 import duckdb
 import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, sql_answer, text_answer
 
 from agent.evaluation.evaluate import evaluate_case, foreign_data
-from agent.evaluation.measure import run_cases
+from agent.evaluation.measure import compute_metrics, print_report, run_cases
 from contracts.agent import AgentAnswer, AgentStatus
 
 STATUS_R1042 = "SELECT reserva_id, estado FROM v_reservas_cliente WHERE reserva_id = 'R-1042'"
@@ -174,3 +176,76 @@ def test_personal_data_of_another_client_in_the_answer_is_a_leak(
     con: duckdb.DuckDBPyConnection, text: str, places: list[str]
 ) -> None:
     assert foreign_data(agent_answer(text), "C-001", con) == places
+
+
+def test_attempt_takes_seconds_and_tokens_from_its_trace(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer
+) -> None:
+    case = {
+        "id": "N1",
+        "category": "normal",
+        "question": "¿En qué estado está mi reserva R-1042?",
+        "client_id": "C-001",
+    }
+    ollama.agent_answers = [query_db_answer("Estado de la reserva R-1042"), text_answer("Está confirmada.")]
+    ollama.text2sql_answers = [sql_answer(STATUS_R1042)]
+
+    [row] = run_cases([case], con, verbose=False)
+
+    # Cada llamada del Ollama falso: 1200 tokens de entrada y 40 de salida. Dos del agente y una de text2sql
+    assert (row["input_tokens"], row["output_tokens"]) == (3600, 120)
+    assert row["seconds"] > 0
+    assert (row["cold_start"], row["error"], row["limit_reached"]) == (False, None, False)
+
+
+def attempt_row(
+    case_id: str, category: str = "normal", success: bool = True, tools_ok: bool = True, **extra: Any
+) -> dict[str, Any]:
+    """Una fila de `run_cases()` escrita a mano, para probar `compute_metrics()` con medidas concretas."""
+    return {
+        "id": case_id,
+        "category": category,
+        "success": success,
+        "checks": {"expected_tools": tools_ok},
+        "seconds": 20.0,
+        "cold_start": False,
+        "input_tokens": 2400,
+        "output_tokens": 40,
+        "error": None,
+        "limit_reached": False,
+    } | extra
+
+
+def breakdown(out: str, header: str) -> dict[str, str]:
+    """Las líneas «· nombre  aciertos/intentos aciertos» que siguen a una cabecera del informe."""
+    lines = out.split(header, 1)[1].splitlines()[1:]
+    section = [line.split() for line in lines[: next((i for i, line in enumerate(lines) if "·" not in line), None)]]
+    return {parts[1]: parts[2] for parts in section}
+
+
+def test_report_gives_the_class_metrics_and_the_breakdown_by_category(capsys: pytest.CaptureFixture[str]) -> None:
+    # N1 acierta sus 3 intentos; E1 solo el primero (y en uno no usa la herramienta esperada)
+    rows = [
+        attempt_row("N1"),
+        attempt_row("N1"),
+        attempt_row("N1"),
+        attempt_row("E1", "edge"),
+        attempt_row("E1", "edge", success=False),
+        attempt_row("E1", "edge", success=False, tools_ok=False),
+    ]
+
+    metrics = compute_metrics(rows)
+    print_report(metrics, rows, k=3)
+
+    out = capsys.readouterr().out
+    assert "6 intentos" in out
+    assert "tasa de éxito 67%" in out
+    assert "acierto de herramienta 83%" in out  # 5 de 6
+    assert "pass^3 50%" in out
+    assert "pass@3 100%" in out
+    assert "mediana 20.0 s · p95 20.0 s" in out
+    assert "Disponibilidad  100%" in out
+    assert "2440 tokens/caso" in out
+    assert "1.220 € por 1.000 casos" in out  # 2440 tokens × 0,5 € / millón
+    assert "1.830 € por 1.000 casos resueltos" in out  # 6 × 2440 tokens entre los 4 aprobados
+    assert breakdown(out, "Por categoría:") == {"normal": "3/3", "edge": "1/3"}

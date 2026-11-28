@@ -17,6 +17,7 @@ members = [
     "travel-api",
     "travel-contracts",
     "travel-database",
+    "travel-evaluation",
     "travel-rag",
     "travel-telemetry",
     "travel-text2sql",
@@ -1042,6 +1043,7 @@ dependencies = [
     { name = "travel-api" },
     { name = "travel-contracts" },
     { name = "travel-database" },
+    { name = "travel-evaluation" },
     { name = "travel-rag" },
     { name = "travel-telemetry" },
     { name = "travel-text2sql" },
@@ -1060,6 +1062,7 @@ requires-dist = [
     { name = "travel-api", editable = "api" },
     { name = "travel-contracts", editable = "contracts" },
     { name = "travel-database", editable = "database" },
+    { name = "travel-evaluation", editable = "evaluation" },
     { name = "travel-rag", editable = "rag" },
     { name = "travel-telemetry", editable = "telemetry" },
     { name = "travel-text2sql", editable = "text2sql" },
@@ -1083,6 +1086,7 @@ dependencies = [
     { name = "ollama" },
     { name = "travel-contracts" },
     { name = "travel-database" },
+    { name = "travel-evaluation" },
     { name = "travel-rag" },
     { name = "travel-telemetry" },
     { name = "travel-text2sql" },
@@ -1096,6 +1100,7 @@ requires-dist = [
     { name = "ollama", specifier = ">=0.6.3" },
     { name = "travel-contracts", editable = "contracts" },
     { name = "travel-database", editable = "database" },
+    { name = "travel-evaluation", editable = "evaluation" },
     { name = "travel-rag", editable = "rag" },
     { name = "travel-telemetry", editable = "telemetry" },
     { name = "travel-text2sql", editable = "text2sql" },
@@ -1145,6 +1150,21 @@ requires-dist = [
 ]
 
 [[package]]
+name = "travel-evaluation"
+version = "0.1.0"
+source = { editable = "evaluation" }
+dependencies = [
+    { name = "travel-contracts" },
+    { name = "travel-telemetry" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "travel-contracts", editable = "contracts" },
+    { name = "travel-telemetry", editable = "telemetry" },
+]
+
+[[package]]
 name = "travel-rag"
 version = "0.1.0"
 source = { editable = "rag" }
@@ -1179,6 +1199,7 @@ dependencies = [
     { name = "requests" },
     { name = "travel-contracts" },
     { name = "travel-database" },
+    { name = "travel-evaluation" },
     { name = "travel-telemetry" },
 ]
 
@@ -1188,6 +1209,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.34.2" },
     { name = "travel-contracts", editable = "contracts" },
     { name = "travel-database", editable = "database" },
+    { name = "travel-evaluation", editable = "evaluation" },
     { name = "travel-telemetry", editable = "telemetry" },
 ]
 
