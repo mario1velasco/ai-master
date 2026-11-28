@@ -16,13 +16,14 @@ from evaluation.metrics import (
     print_metrics,
     seconds,
 )
-from evaluation.text import normalize
+from evaluation.text import extract_json, normalize
 from evaluation.traces import trace_events
 
 __all__ = [
     "PRICE_PER_MILLION_TOKENS",
     "RATE",
     "common_metrics",
+    "extract_json",
     "normalize",
     "pct",
     "per_thousand",

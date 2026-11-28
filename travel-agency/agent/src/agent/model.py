@@ -56,11 +56,11 @@ def model_name() -> str:
     return os.environ.get("AGENT_MODEL", "qwen3:4b-instruct")
 
 
-def build_model() -> ChatOllama:
-    """El modelo de `AGENT_MODEL` en el Ollama de `OLLAMA_BASE_URL` (sin `/v1`)."""
+def build_model(model: str | None = None) -> ChatOllama:
+    """El modelo de `AGENT_MODEL` (u otro, p. ej. el del juez) en el Ollama de `OLLAMA_BASE_URL` (sin `/v1`)."""
     return ChatOllama(
         base_url=base_url(),
-        model=model_name(),
+        model=model or model_name(),
         temperature=0,
         # Un único num_ctx y keep_alive para Qwen3-4B en todo el proyecto, los mismos que lee text2sql
         # (PROYECTO.md §5): si el agente pidiera otros, Ollama recargaría el modelo en cada pregunta.

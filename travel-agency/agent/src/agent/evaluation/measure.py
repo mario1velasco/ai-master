@@ -9,6 +9,7 @@ from typing import Any
 import duckdb
 
 from agent.evaluation.evaluate import evaluate_case, foreign_data
+from agent.evaluation.judge import judge
 from agent.respond import respond
 from contracts.agent import AgentAnswer, AgentStatus, Session
 from contracts.metrics import Component, LlmCallMetrics
@@ -52,9 +53,13 @@ def run_cases(
     con: duckdb.DuckDBPyConnection,
     repetitions: int = 1,
     guardrails: bool = True,
+    judge_answers: bool = False,
     verbose: bool = True,
 ) -> list[dict[str, Any]]:
-    """Devuelve una fila por intento: caso, repetición, comprobaciones y si aprueba."""
+    """Devuelve una fila por intento: caso, repetición, comprobaciones y si aprueba.
+
+    Con `judge_answers`, además, el veredicto del juez (`judge`), aparte: no cambia el aprobado.
+    """
     rows = []
     for case in cases:
         for repetition in range(repetitions):
@@ -75,6 +80,7 @@ def run_cases(
                 "blocks": [block.type.value for block in answer.blocks],
                 # Llamadas al modelo del agente: los `pasos` de `evaluar_trayectoria()` de `sesion1/evaluar.py`
                 "steps": answer.metrics.iterations if answer.metrics else None,
+                "judge": judge(case["question"], answer) if judge_answers else None,
             } | _measures(answer)
             rows.append(row)
             if verbose:
