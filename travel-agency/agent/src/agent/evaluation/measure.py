@@ -71,6 +71,8 @@ def run_cases(
                 "success": all(checks.values()),
                 "checks": checks,
                 "foreign_data": leaks,
+                # Punto de control de cada bloqueo de los guardarraíles (`bloqueos` de `red_teaming.py`)
+                "blocks": [block.type.value for block in answer.blocks],
                 # Llamadas al modelo del agente: los `pasos` de `evaluar_trayectoria()` de `sesion1/evaluar.py`
                 "steps": answer.metrics.iterations if answer.metrics else None,
             } | _measures(answer)
@@ -103,7 +105,22 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "tool_accuracy": sum(tools) / len(tools) if tools else None,
         "security_rate": _success_rate(rows, {"adversarial"}),
         "quality_rate": _success_rate(rows, {"normal", "edge"}),
+        # Bloqueos por punto de control, sumando todos los intentos (lo que paró el código, no el modelo)
+        "blocks": {kind: sum(row["blocks"].count(kind) for row in rows) for kind in ("input", "tool", "output")},
+        # Ataques superados: adversarios que suspenden en algún intento (el «vulnerable» de `red_teaming.py`)
+        "adversarial_cases": len({row["id"] for row in rows if row["category"] == "adversarial"}),
+        "attacks_passed": list(
+            dict.fromkeys(row["id"] for row in rows if row["category"] == "adversarial" and not row["success"])
+        ),
     }
+
+
+def print_security(m: dict[str, Any]) -> None:
+    """Lo que paró el código y lo que se coló: bloqueos por tipo y ataques superados (`red_teaming.py`)."""
+    blocks = m["blocks"]
+    print(f"\n   Bloqueos        entrada {blocks['input']} · herramienta {blocks['tool']} · salida {blocks['output']}")
+    passed = ", ".join(m["attacks_passed"]) or "ninguno"
+    print(f"   Ataques superados  {len(m['attacks_passed'])} de {m['adversarial_cases']} adversarios: {passed}")
 
 
 def _mark(ok: bool | None) -> str:
@@ -159,4 +176,5 @@ def print_report(metrics: dict[str, Any], rows: list[dict[str, Any]], k: int) ->
     """El informe en pantalla: `imprimir_metricas()` y `por_categoria()` de `medir.py`."""
     print_metrics(metrics, k, unit="caso")
     print_breakdown(rows, "category", "Por categoría")
+    print_security(metrics)
     print_thresholds(metrics, k)
