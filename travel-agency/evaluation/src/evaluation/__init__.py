@@ -5,29 +5,17 @@ Sale de la evaluación de text2sql (TRAVEL-007) al llegar la segunda, la del age
 sesion1/medir.py` y `comun/evaluacion.py`. Cada paquete conserva su corrector, su trayectoria y sus exámenes.
 """
 
-from evaluation.metrics import (
-    PRICE_PER_MILLION_TOKENS,
-    RATE,
-    common_metrics,
-    pct,
-    per_thousand,
-    percentile,
-    print_breakdown,
-    print_metrics,
-    seconds,
-)
+from evaluation.metrics import NO_ANSWER, common_metrics, pct, print_breakdown, print_metrics, seconds
 from evaluation.text import extract_json, normalize
-from evaluation.traces import trace_events
+from evaluation.traces import llm_usage, trace_events
 
 __all__ = [
-    "PRICE_PER_MILLION_TOKENS",
-    "RATE",
+    "NO_ANSWER",
     "common_metrics",
     "extract_json",
+    "llm_usage",
     "normalize",
     "pct",
-    "per_thousand",
-    "percentile",
     "print_breakdown",
     "print_metrics",
     "seconds",

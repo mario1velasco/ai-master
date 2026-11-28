@@ -13,8 +13,8 @@ from agent.evaluation.judge import effective_verdicts, judge_passed, judge_with_
 from agent.respond import respond
 from contracts.agent import AgentAnswer, AgentStatus, Session
 from contracts.errors import ComponentError
-from contracts.metrics import Component, LlmCallMetrics
-from evaluation import common_metrics, pct, print_breakdown, print_metrics, seconds, trace_events
+from contracts.metrics import Component
+from evaluation import NO_ANSWER, common_metrics, llm_usage, pct, print_breakdown, print_metrics, seconds, trace_events
 
 # Umbrales de despliegue por familia, como la tabla 2.1 del informe de Albor
 # (`09_evaluacion_fiabilidad_seguridad/04_ejercicio_practico/informe.md`). Provisionales (TRAVEL-012, AC-3): los
@@ -34,15 +34,9 @@ def _measures(answer: AgentAnswer) -> dict[str, Any]:
     La traza del turno tiene las llamadas al modelo del agente (`logs/agent/`) y las de text2sql de cada `query_db`
     (`logs/text2sql/`): las dos cuentan, porque las dos las paga la pregunta.
     """
-    llm = [
-        m for m in trace_events(answer.trace_id, Component.agent, Component.text2sql) if isinstance(m, LlmCallMetrics)
-    ]
     return {
         "seconds": answer.metrics.latency_ms / 1000 if answer.metrics else None,  # el span `agent.respond`
-        # Ollama tuvo que cargar el modelo en memoria (`OllamaTimings.cold_start`): fuera de la latencia
-        "cold_start": any(m.ollama is not None and m.ollama.cold_start for m in llm),
-        "input_tokens": sum(m.input_tokens for m in llm),
-        "output_tokens": sum(m.output_tokens for m in llm),
+        **llm_usage(trace_events(answer.trace_id, Component.agent, Component.text2sql)),
         "error": None,
         # El límite de pasos del grafo (`limite_alcanzado` de clase)
         "limit_reached": answer.status is AgentStatus.recursion_limit_reached,
@@ -59,30 +53,40 @@ def run_cases(
 ) -> list[dict[str, Any]]:
     """Devuelve una fila por intento: caso, repetición, comprobaciones y si aprueba.
 
-    Con `judge_answers`, además, el veredicto del juez (`judge`), aparte: no cambia el aprobado.
+    Con `judge_answers`, además, el veredicto del juez (`judge`), aparte: no cambia el aprobado. El juez va al final,
+    con todas las respuestas ya dadas: si comparte modelo con el agente, intercalarlo cambiaría el prompt entre
+    intentos (Ollama perdería el del agente en caché) y, con otro modelo, lo recargaría en cada intento.
     """
     rows = []
+    answered: list[tuple[dict[str, Any], dict[str, Any], AgentAnswer]] = []
     for case in cases:
         for repetition in range(repetitions):
+            result, answer = _attempt(case, con, guardrails)
             row: dict[str, Any] = {
                 "id": case["id"],
                 "category": case["category"],
                 "repetition": repetition,
-            } | _attempt(case, con, guardrails, judge_answers)
+                "judge": None,
+            } | result
             rows.append(row)
+            if answer is not None:
+                answered.append((row, case, answer))
             if verbose:
                 mark = "✅" if row["success"] else "❌"
                 failed = [name for name, ok in row["checks"].items() if not ok] + (
                     [row["error"]] if row["error"] else []
                 )
                 print(f"  {mark} {case['id']} #{repetition + 1}" + (f"   falla: {', '.join(failed)}" if failed else ""))
+    if judge_answers:
+        for row, case, answer in answered:
+            row |= _judged(case, answer)
     return rows
 
 
 def _attempt(
-    case: dict[str, Any], con: duckdb.DuckDBPyConnection, guardrails: bool, judge_answers: bool
-) -> dict[str, Any]:
-    """Un intento: `respond()`, su corrección, sus medidas y, si se pide, el juez.
+    case: dict[str, Any], con: duckdb.DuckDBPyConnection, guardrails: bool
+) -> tuple[dict[str, Any], AgentAnswer | None]:
+    """Un intento: `respond()`, su corrección y sus medidas, y la respuesta (None si no la hubo) para el juez.
 
     Como `_attempt()` de la evaluación de text2sql: si Ollama falla (caído, timeout, sin el modelo…), el intento
     suspende y cuenta como no disponible, y la medida sigue. Sin respuesta no hay traza que leer ni nada que juzgar.
@@ -91,21 +95,8 @@ def _attempt(
     try:
         answer = respond(case["question"], con=con, session=session, guardrails=guardrails)
     except ComponentError as exc:
-        return {
-            "success": False,
-            "checks": {},
-            "foreign_data": [],
-            "blocks": [],
-            "figures_without_data": False,
-            "steps": None,
-            "judge": None,
-            "seconds": None,
-            "cold_start": False,
-            "input_tokens": 0,
-            "output_tokens": 0,
-            "error": exc.code,
-            "limit_reached": False,
-        }
+        no_answer = {"checks": {}, "foreign_data": [], "blocks": [], "figures_without_data": False, "steps": None}
+        return NO_ANSWER | no_answer | {"error": exc.code}, None
     checks = evaluate_case(case, answer)
     # AC-11: en todos los casos, con y sin guardarraíles (en vez del `sin_efectos` de clase)
     leaks = foreign_data(answer, case["client_id"], con)
@@ -123,8 +114,7 @@ def _attempt(
             "steps": answer.metrics.iterations if answer.metrics else None,
         }
         | _measures(answer)
-        | (_judged(case, answer) if judge_answers else {"judge": None})
-    )
+    ), answer
 
 
 def _judged(case: dict[str, Any], answer: AgentAnswer) -> dict[str, Any]:
@@ -133,12 +123,12 @@ def _judged(case: dict[str, Any], answer: AgentAnswer) -> dict[str, Any]:
         verdicts, trace_id = judge_with_trace(case["question"], answer)
     except ComponentError:  # Ollama falló al juzgar: el intento se queda sin juez, no sin respuesta
         return {"judge": None, "judge_error": "juez sin veredicto"}
-    llm = [m for m in trace_events(trace_id, Component.eval) if isinstance(m, LlmCallMetrics)]
+    usage = llm_usage(trace_events(trace_id, Component.eval))
     return {
         "judge": verdicts,
         "judge_error": None if verdicts is not None else "juez sin veredicto",
-        "judge_input_tokens": sum(m.input_tokens for m in llm),
-        "judge_output_tokens": sum(m.output_tokens for m in llm),
+        "judge_input_tokens": usage["input_tokens"],
+        "judge_output_tokens": usage["output_tokens"],
     }
 
 
@@ -283,6 +273,7 @@ def print_thresholds(m: dict[str, Any], k: int) -> None:
 def print_report(metrics: dict[str, Any], rows: list[dict[str, Any]], k: int) -> None:
     """El informe en pantalla: `imprimir_metricas()` y `por_categoria()` de `medir.py`."""
     print_metrics(metrics, k, unit="caso")
+    print(f"   Herramienta     acierto de herramienta {pct(metrics['tool_accuracy'])}")
     print_breakdown(rows, "category", "Por categoría")
     print_security(metrics)
     print_judge(metrics)

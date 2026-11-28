@@ -10,6 +10,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from time import perf_counter
+from typing import Any
 
 import duckdb
 from langchain_core.tools import BaseTool, tool
@@ -63,6 +64,22 @@ def _for_model(result: SqlResult) -> str:
         return queries
     error = result.error or ""
     return f"{queries}\n{error}" if result.queries else error
+
+
+def observed_rows(observation: str) -> list[dict[str, Any]]:
+    """Las filas que leyó el modelo en lo que le devolvió `query_db` (`_for_model`, aquí al lado: si cambia su
+    formato, cambia esto). La evaluación lo usa para buscar datos de otros clientes (TRAVEL-012, AC-11).
+
+    La primera línea es el JSON de las consultas (`[{"sql", "rows", "truncated"}]`); detrás puede venir el error del
+    validador. Un texto sin JSON (`no_sql`, «ese dato no existe») no trae filas.
+    """
+    try:
+        queries = json.loads(observation.split("\n", 1)[0])
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(queries, list):
+        return []
+    return [row for query in queries if isinstance(query, dict) for row in query.get("rows", [])]
 
 
 def _blocked(reason: str) -> tuple[str, Block]:

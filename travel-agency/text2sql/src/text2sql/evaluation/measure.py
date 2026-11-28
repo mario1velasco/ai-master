@@ -13,17 +13,12 @@ from typing import Any
 import duckdb
 
 from contracts.errors import ComponentError
-from contracts.metrics import BaseMetrics, Component, LlmCallMetrics
+from contracts.metrics import Component
 from contracts.sql import SqlStatus
-from evaluation import common_metrics, pct, seconds, trace_events
+from evaluation import NO_ANSWER, common_metrics, llm_usage, pct, seconds, trace_events
 from evaluation import print_metrics as print_common_metrics
 from text2sql.evaluation.evaluate import evaluate_case, evaluate_trajectory
 from text2sql.loop import ask
-
-
-def _trace_events(trace_id: str) -> list[BaseMetrics]:
-    """Los eventos de una pregunta (`text2sql.ask` y sus pasos), del archivo de hoy de `logs/text2sql/`."""
-    return trace_events(trace_id, Component.text2sql)
 
 
 def _attempt(question: dict[str, Any], con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
@@ -33,24 +28,18 @@ def _attempt(question: dict[str, Any], con: duckdb.DuckDBPyConnection) -> dict[s
     except ComponentError as exc:
         # Ollama falló (caído, timeout, sin el modelo…): suspende y cuenta como no disponible, y la evaluación
         # sigue. Sin `trace_id` no hay eventos: no entra en la latencia ni en los tokens (desvío de TRAVEL-007)
-        return {
+        return NO_ANSWER | {
             "trace_id": None,
             "status": None,
             "sql": None,
-            "success": False,
             "reason": exc.code,
-            "seconds": None,
-            "cold_start": False,
-            "input_tokens": 0,
-            "output_tokens": 0,
             "error": exc.code,
-            "limit_reached": False,
             "trajectory": None,
         }
     verdict = evaluate_case(question, result)
-    events = _trace_events(result.trace_id)
+    # Los eventos de la pregunta (`text2sql.ask` y sus pasos), del archivo de hoy de `logs/text2sql/`
+    events = trace_events(result.trace_id, Component.text2sql)
     [asked] = [m for m in events if m.name == "text2sql.ask"]
-    llm = [m for m in events if isinstance(m, LlmCallMetrics)]
     return {
         "trace_id": result.trace_id,
         "status": result.status.value,
@@ -58,10 +47,7 @@ def _attempt(question: dict[str, Any], con: duckdb.DuckDBPyConnection) -> dict[s
         "success": verdict["success"],
         "reason": verdict["reason"],
         "seconds": asked.latency_ms / 1000,  # el span `text2sql.ask`: la pregunta entera
-        # Ollama tuvo que cargar el modelo en memoria (`OllamaTimings.cold_start`, ~150 s en el primero)
-        "cold_start": any(m.ollama is not None and m.ollama.cold_start for m in llm),
-        "input_tokens": sum(m.input_tokens for m in llm),
-        "output_tokens": sum(m.output_tokens for m in llm),
+        **llm_usage(events),
         "error": None,
         # El «límite de pasos» de text2sql: 3 llamadas sin un SQL que pase el validador
         "limit_reached": result.status is SqlStatus.sql_error,

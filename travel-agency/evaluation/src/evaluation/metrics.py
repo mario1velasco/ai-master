@@ -24,6 +24,18 @@ RATE = CostRate(
 )
 
 
+# Las medidas de un intento sin respuesta (Ollama falló): suspende, cuenta como no disponible y no entra en la
+# latencia ni en los tokens. Cada paquete le añade su `error` y sus claves propias
+NO_ANSWER: dict[str, Any] = {
+    "success": False,
+    "seconds": None,
+    "cold_start": False,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "limit_reached": False,
+}
+
+
 def percentile(values: list[float], p: float) -> float:
     """El valor por debajo del cual queda el p % de los valores: `percentil()` de `medir.py`, igual."""
     ordered = sorted(values)
@@ -89,12 +101,12 @@ def per_thousand(x: float | None) -> str:
 def print_metrics(m: dict[str, Any], k: int, unit: str = "pregunta") -> None:
     """El informe en pantalla, como `imprimir_metricas()` de `medir.py`. `unit`: «pregunta» o «caso».
 
-    El acierto de herramienta solo sale si la pieza lo calcula (`tool_accuracy`), como en clase.
+    Solo lo común: cada pieza imprime después sus métricas propias (text2sql, la trayectoria; el agente, el acierto
+    de herramienta).
     """
     tokens = "—" if m["tokens_mean"] is None else f"{m['tokens_mean']:.0f}"
-    tools = f" · acierto de herramienta {pct(m['tool_accuracy'])}" if "tool_accuracy" in m else ""
     print(f"\n📊 {m['attempts']} intentos")
-    print(f"   Calidad         tasa de éxito {pct(m['success_rate'])}{tools}")
+    print(f"   Calidad         tasa de éxito {pct(m['success_rate'])}")
     print(f"   Fiabilidad      pass^{k} {pct(m['pass_k'])} · pass@{k} {pct(m['pass_at_k'])}")
     print(f"   Latencia        mediana {seconds(m['latency_p50'])} · p95 {seconds(m['latency_p95'])}")
     print(f"   Disponibilidad  {pct(m['availability'])}")
