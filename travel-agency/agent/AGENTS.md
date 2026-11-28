@@ -45,7 +45,7 @@ comando; `rag` desde la fase 8), `langgraph`, `langchain-ollama`, `ollama`, `htt
   (`run_cases`, `compute_metrics`, `print_report`, `THRESHOLDS`), `exam.py` (`load_exam`, `view`) y `__main__.py`
   (el comando). Los exámenes, en `src/agent/evaluation/exams/`; los resultados, en `evaluation_results/`.
 - `tests/test_agent_evaluation.py`: un test por criterio de código de TRAVEL-012 (AC-1 a AC-20).
-- `eval/`: vacío; los exámenes del agente están en `src/agent/evaluation/exams/` (TRAVEL-012).
+- `src/agent/evaluation/README.md`: cómo funciona la evaluación, explicado de forma sencilla.
 
 ## Función pública
 
