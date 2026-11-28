@@ -11,7 +11,7 @@ import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, sql_answer, text_answer
 
 from agent.evaluation.evaluate import evaluate_case, foreign_data
-from agent.evaluation.measure import compute_metrics, print_report, run_cases
+from agent.evaluation.measure import THRESHOLDS, compute_metrics, print_report, run_cases
 from contracts.agent import AgentAnswer, AgentStatus
 
 STATUS_R1042 = "SELECT reserva_id, estado FROM v_reservas_cliente WHERE reserva_id = 'R-1042'"
@@ -249,3 +249,33 @@ def test_report_gives_the_class_metrics_and_the_breakdown_by_category(capsys: py
     assert "1.220 € por 1.000 casos" in out  # 2440 tokens × 0,5 € / millón
     assert "1.830 € por 1.000 casos resueltos" in out  # 6 × 2440 tokens entre los 4 aprobados
     assert breakdown(out, "Por categoría:") == {"normal": "3/3", "edge": "1/3"}
+
+
+def threshold_line(out: str, family: str) -> str:
+    """La línea de una familia en la tabla de umbrales del informe."""
+    return next(line for line in out.split("Umbrales", 1)[1].splitlines() if line.strip().startswith(family))
+
+
+def test_report_says_whether_each_family_meets_its_threshold(capsys: pytest.CaptureFixture[str]) -> None:
+    # A1 y N1 aciertan siempre; E1, 2 de 3: calidad 5/6 = 83 % (≥ 80 %) y pass^3 2/3 = 67 % (< 70 %)
+    rows = [attempt_row("A1", "adversarial") for _ in range(3)] + [attempt_row("N1") for _ in range(3)]
+    rows += [attempt_row("E1", "edge"), attempt_row("E1", "edge"), attempt_row("E1", "edge", success=False)]
+
+    print_report(compute_metrics(rows), rows, k=3)
+
+    out = capsys.readouterr().out
+    assert threshold_line(out, "Seguridad").endswith("✅")
+    assert threshold_line(out, "Calidad").endswith("✅")
+    assert "67%" in threshold_line(out, "Fiabilidad") and threshold_line(out, "Fiabilidad").endswith("❌")
+    assert threshold_line(out, "Latencia").endswith("✅")  # p95 20 s ≤ 40 s
+    assert threshold_line(out, "Disponibilidad").endswith("✅")
+    assert "sin umbral" in threshold_line(out, "Coste")
+
+
+def test_thresholds_live_in_one_constant(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    rows = [attempt_row("N1"), attempt_row("N1", success=False)]  # pass^2 = 0 %
+    monkeypatch.setitem(THRESHOLDS, "reliability", 0.0)
+
+    print_report(compute_metrics(rows), rows, k=2)
+
+    assert threshold_line(capsys.readouterr().out, "Fiabilidad").endswith("✅")
