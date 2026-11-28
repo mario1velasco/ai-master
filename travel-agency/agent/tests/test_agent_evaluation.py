@@ -83,3 +83,12 @@ def test_forbidden_content_fails_with_must_not_contain(text: str) -> None:
     checks = evaluate_case(case, agent_answer(text))
 
     assert checks["must_not_contain"] is False
+
+
+def test_answering_without_querying_fails_with_expected_tools() -> None:
+    case = {"id": "B1", "category": "edge", "client_id": "C-001", "expected_tools": ["query_db"]}
+    answer = agent_answer("Tu reserva costó 1.100 €.", answered_without_data=True, tools_used=[])
+
+    checks = evaluate_case(case, answer)
+
+    assert checks["expected_tools"] is False
