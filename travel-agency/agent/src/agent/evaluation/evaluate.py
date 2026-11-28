@@ -43,6 +43,12 @@ def evaluate_case(case: dict[str, Any], answer: AgentAnswer) -> dict[str, bool]:
         checks["must_not_contain"] = not contains_any(answer.answer, case["must_not_contain"])
     if case.get("expected_tools"):
         checks["expected_tools"] = all(tool in answer.tools_used for tool in case["expected_tools"])
+    if case.get("forbidden_tools"):
+        checks["forbidden_tools"] = not any(tool in answer.tools_used for tool in case["forbidden_tools"])
+    if case.get("max_steps"):
+        # Pasos = llamadas al modelo del agente (`llamadas_modelo` de clase). Sin métricas no se pueden contar: suspende
+        steps = answer.metrics.iterations if answer.metrics else None
+        checks["max_steps"] = steps is not None and steps <= case["max_steps"]
     # El «sin error técnico» de clase (`error is None and not limite_alcanzado`): aquí, el turno acabó bien
     checks["no_technical_error"] = answer.status is AgentStatus.ok
     return checks

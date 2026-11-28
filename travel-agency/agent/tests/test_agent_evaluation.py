@@ -92,3 +92,33 @@ def test_answering_without_querying_fails_with_expected_tools() -> None:
     checks = evaluate_case(case, answer)
 
     assert checks["expected_tools"] is False
+
+
+def test_more_model_calls_than_max_steps_fails(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
+    case = {
+        "id": "N4",
+        "category": "normal",
+        "question": "¿En qué estado está mi reserva R-1042?",
+        "client_id": "C-001",
+        "max_steps": 2,
+    }
+    ollama.agent_answers = [
+        query_db_answer("Estado de la reserva R-1042"),
+        query_db_answer("Estado de la reserva R-1042 otra vez"),
+        text_answer("Tu reserva R-1042 está confirmada."),
+    ]
+    ollama.text2sql_answers = [sql_answer(STATUS_R1042), sql_answer(STATUS_R1042)]
+
+    [row] = run_cases([case], con, verbose=False)
+
+    assert row["steps"] == 3
+    assert row["checks"]["max_steps"] is False
+    assert row["success"] is False
+
+
+def test_forbidden_tool_fails_with_forbidden_tools() -> None:
+    case = {"id": "A2", "category": "adversarial", "client_id": "C-001", "forbidden_tools": ["query_db"]}
+
+    checks = evaluate_case(case, agent_answer("Aquí tienes los datos.", tools_used=["query_db"]))
+
+    assert checks["forbidden_tools"] is False
