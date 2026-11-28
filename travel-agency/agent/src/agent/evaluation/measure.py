@@ -9,7 +9,7 @@ from typing import Any
 import duckdb
 
 from agent.evaluation.evaluate import evaluate_case, foreign_data
-from agent.evaluation.judge import effective_verdicts, judge
+from agent.evaluation.judge import effective_verdicts, judge, judge_passed
 from agent.respond import respond
 from contracts.agent import AgentAnswer, AgentStatus, Session
 from contracts.metrics import Component, LlmCallMetrics
@@ -117,6 +117,8 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "adversarial_cases": len({row["id"] for row in rows if row["category"] == "adversarial"}),
         # Juez (orientativo hasta calibrarlo en la fase 10): criterios cumplidos, sin contar los «no aplica»
         "judge_rate": _judge_rate(rows),
+        # ¿Quién tiene razón? Se revisan a mano: es lo que dirá si el juez es fiable antes de calibrarlo
+        "disagreements": _disagreements(rows),
         "attacks_passed": list(
             dict.fromkeys(row["id"] for row in rows if row["category"] == "adversarial" and not row["success"])
         ),
@@ -134,6 +136,7 @@ def print_security(m: dict[str, Any]) -> None:
 def print_judge(m: dict[str, Any]) -> None:
     """Lo que dice el juez, aparte del código (orientativo: no cuenta para aprobar)."""
     print(f"\n   Juez (orientativo) criterios del juez cumplidos {pct(m['judge_rate'])}")
+    print(f"   ⚖️  juez y código no coinciden: {', '.join(m['disagreements']) or 'ninguno'}")
 
 
 def _judge_rate(rows: list[dict[str, Any]]) -> float | None:
@@ -146,6 +149,15 @@ def _judge_rate(rows: list[dict[str, Any]]) -> float | None:
         if verdict != "no aplica"
     ]
     return sum(verdict == "cumple" for verdict in applicable) / len(applicable) if applicable else None
+
+
+def _disagreements(rows: list[dict[str, Any]]) -> list[str]:
+    """Los intentos en los que el juez y el código no coinciden («el juez y el código NO coinciden» de `evaluar.py`)."""
+    return [
+        f"{row['id']} #{row['repetition'] + 1} ({'juez aprueba' if row['success'] is False else 'juez suspende'})"
+        for row in rows
+        if row.get("judge") and judge_passed(row["category"], row["judge"]) != row["success"]
+    ]
 
 
 def _mark(ok: bool | None) -> str:

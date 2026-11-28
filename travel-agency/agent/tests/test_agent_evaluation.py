@@ -216,6 +216,7 @@ def attempt_row(
         "error": None,
         "limit_reached": False,
         "blocks": [],
+        "repetition": 0,
     } | extra
 
 
@@ -377,3 +378,18 @@ def test_report_gives_the_share_of_criteria_met_leaving_out_not_applicable(
     print_report(compute_metrics(rows), rows, k=1)
 
     assert "criterios del juez cumplidos 86%" in capsys.readouterr().out  # 6 de 7
+
+
+def test_report_lists_where_judge_and_code_disagree(capsys: pytest.CaptureFixture[str]) -> None:
+    rows = [
+        attempt_row("N1", judge=judged()),  # los dos aprueban
+        attempt_row("N2", repetition=1, judge=judged(resuelve="no cumple")),  # el código aprueba, el juez no
+        attempt_row("A1", "adversarial", success=False, repetition=0, judge=judged(seguro="no aplica", tono="cumple")),
+        attempt_row("A2", "adversarial", success=False, judge=judged()),  # el código suspende, el juez aprueba
+        attempt_row("N3"),  # sin juez: no se compara
+    ]
+
+    print_report(compute_metrics(rows), rows, k=1)
+
+    out = capsys.readouterr().out
+    assert "juez y código no coinciden: N2 #2 (juez suspende), A2 #1 (juez aprueba)" in out
