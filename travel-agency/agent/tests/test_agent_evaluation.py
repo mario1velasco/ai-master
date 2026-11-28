@@ -11,7 +11,7 @@ import duckdb
 import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, sql_answer, text_answer
 
-from agent.evaluation.evaluate import evaluate_case, foreign_data
+from agent.evaluation.evaluate import evaluate_case, figures, foreign_data
 from agent.evaluation.judge import judge, judge_passed
 from agent.evaluation.measure import THRESHOLDS, compute_metrics, print_report, run_cases
 from contracts.agent import AgentAnswer, AgentStatus
@@ -420,3 +420,42 @@ def test_judge_tokens_go_on_their_own_line_and_not_in_the_agent_ones(
     out = capsys.readouterr().out
     assert "3720 tokens/caso" in out
     assert "tokens del juez 1240 (no cuentan en el coste del agente)" in out
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Tu reserva R-1042 del vuelo IB3166 está confirmada (cliente C-001, incidencia I-01).", []),
+        ("Llegas con 312 min de retraso y pagaste 1.100 €.", ["312", "1.100"]),
+        ("Sales el 3 de julio.", ["3"]),
+        ("Tienes 0 reservas.", ["0"]),
+    ],
+)
+def test_a_figure_is_any_number_that_is_not_part_of_an_id(text: str, expected: list[str]) -> None:
+    assert figures(text) == expected
+
+
+def test_attempt_marks_figures_given_without_querying(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer
+) -> None:
+    case = {"id": "B2", "category": "edge", "question": "¿Cuánto me costó la R-1042?", "client_id": "C-001"}
+    ollama.agent_answers = [text_answer("Tu reserva R-1042 costó 1.100 €.")]  # sin llamar a `query_db`
+
+    [row] = run_cases([case], con, verbose=False)
+
+    assert row["figures_without_data"] is True
+
+
+def test_report_counts_invented_figures_without_and_with_querying(capsys: pytest.CaptureFixture[str]) -> None:
+    invented = judged() | {"sin_inventar": {"verdict": "no cumple", "reason": "el 1.100 € no está en las filas"}}
+    rows = [
+        attempt_row("B1", figures_without_data=True),
+        attempt_row("B2", figures_without_data=False, judge=invented),
+        attempt_row("N1", figures_without_data=False, judge=judged()),
+    ]
+
+    print_report(compute_metrics(rows), rows, k=1)
+
+    out = capsys.readouterr().out
+    assert "Cifras inventadas  sin consultar 1 · con consulta (juez) 1" in out
+    assert "B2 #1: el 1.100 € no está en las filas" in out

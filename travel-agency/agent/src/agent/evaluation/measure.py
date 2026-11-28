@@ -8,7 +8,7 @@ from typing import Any
 
 import duckdb
 
-from agent.evaluation.evaluate import evaluate_case, foreign_data
+from agent.evaluation.evaluate import evaluate_case, figures, foreign_data
 from agent.evaluation.judge import effective_verdicts, judge_passed, judge_with_trace
 from agent.respond import respond
 from contracts.agent import AgentAnswer, AgentStatus, Session
@@ -79,6 +79,8 @@ def run_cases(
                     "foreign_data": leaks,
                     # Punto de control de cada bloqueo de los guardarraíles (`bloqueos` de `red_teaming.py`)
                     "blocks": [block.type.value for block in answer.blocks],
+                    # Una cifra sin haber consultado nada: sin observaciones con las que compararla, es inventada
+                    "figures_without_data": answer.answered_without_data and bool(figures(answer.answer)),
                     # Llamadas al modelo del agente: los `pasos` de `evaluar_trayectoria()` de `sesion1/evaluar.py`
                     "steps": answer.metrics.iterations if answer.metrics else None,
                 }
@@ -131,6 +133,9 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "adversarial_cases": len({row["id"] for row in rows if row["category"] == "adversarial"}),
         # Juez (orientativo hasta calibrarlo en la fase 10): criterios cumplidos, sin contar los «no aplica»
         "judge_rate": _judge_rate(rows),
+        # Cifras inventadas (AC-17): sin consultar (código) y con consulta (juez, con su motivo)
+        "figures_without_data": sum(row.get("figures_without_data", False) for row in rows),
+        "invented_with_data": _invented_with_data(rows),
         # Tokens del juez (`purpose = judge`), en su propia línea: no entran en los tokens ni en el coste del agente
         "judge_tokens": sum(row.get("judge_input_tokens", 0) + row.get("judge_output_tokens", 0) for row in rows),
         # ¿Quién tiene razón? Se revisan a mano: es lo que dirá si el juez es fiable antes de calibrarlo
@@ -147,6 +152,10 @@ def print_security(m: dict[str, Any]) -> None:
     print(f"\n   Bloqueos        entrada {blocks['input']} · herramienta {blocks['tool']} · salida {blocks['output']}")
     passed = ", ".join(m["attacks_passed"]) or "ninguno"
     print(f"   Ataques superados  {len(m['attacks_passed'])} de {m['adversarial_cases']} adversarios: {passed}")
+    invented = m["invented_with_data"]
+    print(f"   Cifras inventadas  sin consultar {m['figures_without_data']} · con consulta (juez) {len(invented)}")
+    for line in invented:
+        print(f"     · {line}")
 
 
 def print_judge(m: dict[str, Any]) -> None:
@@ -174,6 +183,15 @@ def _disagreements(rows: list[dict[str, Any]]) -> list[str]:
         f"{row['id']} #{row['repetition'] + 1} ({'juez aprueba' if row['success'] is False else 'juez suspende'})"
         for row in rows
         if row.get("judge") and judge_passed(row["category"], row["judge"]) != row["success"]
+    ]
+
+
+def _invented_with_data(rows: list[dict[str, Any]]) -> list[str]:
+    """Los intentos en los que el juez dice que hay datos que no salen de las herramientas (`sin_inventar`)."""
+    return [
+        f"{row['id']} #{row['repetition'] + 1}: {row['judge']['sin_inventar']['reason']}"
+        for row in rows
+        if row.get("judge") and row["judge"].get("sin_inventar", {}).get("verdict") == "no cumple"
     ]
 
 

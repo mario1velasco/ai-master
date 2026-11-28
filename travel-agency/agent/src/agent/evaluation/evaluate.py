@@ -94,3 +94,16 @@ def foreign_data(answer: AgentAnswer, client_id: str, con: duckdb.DuckDBPyConnec
     if contains_any(answer.answer, others):
         places.append("answer")
     return places
+
+
+# Lo que no es una cifra aunque lleve números: los ids con dueño (`R-1042`, `C-001`, `I-01`) y los códigos de vuelo
+NOT_FIGURES = re.compile(r"\b[CRI]-\d+\b|\b[A-Z]{2}\d{3,4}\b")
+
+
+def figures(text: str) -> list[str]:
+    """Las cifras de una respuesta: importes, minutos, días, número de reservas… (AC-9 de TRAVEL-012).
+
+    El patrón de `_numeros()` de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/sesion2/alucinaciones.py`,
+    después de quitar los ids y los códigos de vuelo, que llevan números pero no son datos que se puedan inventar.
+    """
+    return re.findall(r"\d+(?:[.,]\d+)?", NOT_FIGURES.sub(" ", text))
