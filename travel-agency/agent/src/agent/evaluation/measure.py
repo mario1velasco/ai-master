@@ -115,9 +115,13 @@ def _attempt(
     return (
         {
             # Lo que respondió y lo que devolvió text2sql en cada `query_db`, como JSON legible (la `"respuesta"` de
-            # las filas de `medir.py`, AC-27): sin esto, para saber por qué falla un caso hay que repetirlo a mano
+            # las filas de `medir.py`, AC-27): sin esto, para saber por qué falla un caso hay que repetirlo a mano.
+            # Delante, la pregunta que le pasó el agente (los `argumentos` de `Paso` con su `resultado`)
             "answer": answer.answer,
-            "text2sql": [observation_parts(observation) for observation in answer.observations],
+            "text2sql": [
+                {"question": arguments.get("question")} | observation_parts(observation)
+                for arguments, observation in zip(answer.tool_arguments, answer.observations, strict=True)
+            ],
             "success": all(checks.values()),
             "checks": checks,
             "foreign_data": leaks,

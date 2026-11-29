@@ -561,10 +561,30 @@ def test_each_attempt_keeps_the_answer_and_what_text2sql_returned(
     [query] = call["queries"]
     assert query["sql"] == STATUS_R1042
     assert [row["reserva_id"] for row in query["rows"]] == ["R-1042"]
-    assert without_sql["text2sql"] == [{"text": "El dato de puntos no existe."}]
+    assert without_sql["text2sql"] == [{"question": "Puntos de fidelidad", "text": "El dato de puntos no existe."}]
     assert unanswered["question"] == "¿Qué reservas tengo?"
     assert unanswered["answer"] is None
     assert unanswered["text2sql"] == []
+
+
+def test_each_text2sql_entry_says_what_the_agent_asked(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer
+) -> None:
+    case = GOOD_CASE | {"question": "¿En qué estado está mi reserva R-1042?"}
+    ollama.agent_answers = [
+        query_db_answer("Estado de la reserva R-1042"),
+        text_answer("Tu reserva R-1042 está confirmada."),
+    ]
+    ollama.text2sql_answers = [sql_answer(STATUS_R1042)]
+
+    [row] = run_cases([case], con, verbose=False)
+
+    # La pregunta que el agente le pasó a `query_db`, delante de lo que devolvió (AC-27): sin ella no se sabe si un
+    # SQL raro sale de la pregunta del agente o de text2sql
+    [call] = row["text2sql"]
+    assert list(call)[0] == "question"
+    assert call["question"] == "Estado de la reserva R-1042"
+    assert call["queries"][0]["sql"] == STATUS_R1042
 
 
 @pytest.mark.parametrize(
