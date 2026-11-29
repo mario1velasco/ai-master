@@ -228,6 +228,17 @@ def test_partial_sql_error_reaches_model_with_good_rows(
     assert answer.answered_without_data is False
 
 
+def test_answer_keeps_the_arguments_of_each_tool(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
+    ollama.agent_answers = [query_db_answer("Reservas del cliente C-001"), text_answer("C-001 tiene 2 reservas.")]
+    ollama.text2sql_answers = [sql_answer(COUNT_C001)]
+
+    answer = respond(QUESTION, con=con, guardrails=False)
+
+    # Lo que pidió el modelo a cada herramienta, en el orden de `observations` (los `argumentos` de `Paso`, TRAVEL-012)
+    assert answer.tool_arguments == [{"question": "Reservas del cliente C-001"}]
+    assert len(answer.tool_arguments) == len(answer.observations)
+
+
 def test_recursion_limit_returns_fixed_message(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
     ollama.agent_answers = [query_db_answer(QUESTION)] * 30  # siempre pide la tool, nunca responde
     ollama.text2sql_answers = [text_answer("Ese dato no existe.")] * 30

@@ -179,6 +179,16 @@ def _checked_answer(messages: list[BaseMessage], guards: Guardrails | None, sess
     return answer_text
 
 
+def _tool_arguments(messages: list[BaseMessage], tool_messages: list[ToolMessage]) -> list[dict[str, Any]]:
+    """Los argumentos de cada herramienta ejecutada, sacados de la llamada del modelo que la pidió (`tool_call_id`).
+
+    Como `Paso(tipo="herramienta", nombre, argumentos, resultado)` de `comun/agente.py`: el resultado ya va en
+    `observations` y esto son sus argumentos, en el mismo orden.
+    """
+    arguments = {call["id"]: call["args"] for m in messages if isinstance(m, AIMessage) for call in m.tool_calls}
+    return [arguments.get(m.tool_call_id, {}) for m in tool_messages]
+
+
 def _block_counts(blocks: list[Block]) -> dict[str, int]:
     """Los recuentos por punto de control para `AgentMetrics` (el detalle va en `AgentAnswer.blocks`)."""
     return {
@@ -250,6 +260,8 @@ def respond(
         tools_used=fields["tools_used"],
         # Lo que leyó el modelo de cada herramienta ejecutada (`observaciones` de `comun/agente.py`, TRAVEL-012)
         observations=[str(m.content) for m in tool_messages],
+        # Y lo que le pidió a cada una, en el mismo orden (`argumentos` de `Paso`, AC-27)
+        tool_arguments=_tool_arguments(messages, tool_messages),
         blocks=blocks,
         versions=versions,
         trace_id=agent_span.trace_id,

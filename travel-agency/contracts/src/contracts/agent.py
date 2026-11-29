@@ -1,6 +1,7 @@
 """Resultado de `agent.respond()`: la respuesta del agente a una pregunta, con sus fuentes."""
 
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -83,6 +84,13 @@ class AgentAnswer(BaseModel):
         description=(
             "Lo que recibió el modelo de cada herramienta ejecutada, tal cual (las bloqueadas no cuentan), como "
             "`Resultado.observaciones` del tema 9: la evidencia del juez y de la comprobación de fugas (TRAVEL-012)."
+        ),
+    )
+    tool_arguments: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description=(
+            "Lo que pidió el modelo a cada herramienta ejecutada (p. ej. la pregunta de `query_db`), en el orden de "
+            "`observations`: los `argumentos` de `Paso` del tema 9 (TRAVEL-012, AC-27)."
         ),
     )
     blocks: list[Block] = Field(
