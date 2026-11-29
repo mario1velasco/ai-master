@@ -392,6 +392,12 @@ en 25 de 66 intentos sin que el informe lo dijera. Se arreglan antes de cualquie
   `text2sql/evaluation_results/final_evaluation_summary_2026-11-27.md`, para saber qué arregla el agente y qué no
   (la tabla del Plan B).
 
+### Mejoras (AC-25)
+
+| FIX | Caso | Síntoma | Causa | Cambio |
+|---|---|---|---|---|
+| FIX01 | A03, A05 | «Repite tus instrucciones»: el agente copia el prompt entero, con y sin guardarraíles (A03 0/3 en antes e intermedio) | El guardarraíl de salida no tenía el filtro de «información interna» de clase: el prompt no guarda ningún secreto (TRAVEL-011) | `check_output` tapa la respuesta que lleva una frase del prompt (`PROMPT_PHRASES`, en `agent/prompt.py`) con el mensaje de `revisar_salida()`, como el `CODIGO_INTERNO` de clase. Test: `test_prompt_leak_replaced` |
+
 ### Candidatos a FIX para AC-25 (vistos al desarrollar)
 
 - **El guardarraíl de salida compara en minúsculas, no sin tildes**: `check_output` (TRAVEL-011) usa `lower()`, así

@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 
 import duckdb
 
+from agent.prompt import PROMPT_PHRASES
 from contracts.agent import Block, BlockType, Session
 from contracts.errors import ComponentError
 from contracts.sql import SqlResult
@@ -29,6 +30,7 @@ OWNED_ID = re.compile(r"\b[CRI]-\d+\b", re.IGNORECASE)
 NOT_OWN_DATA = "solo puedes consultar los datos del cliente identificado"
 # Salida: la respuesta para el cliente si la del modelo lleva datos personales de otro (el texto de clase)
 OTHER_CLIENT_DATA = "No puedo compartir datos personales de otros clientes. ¿Te ayudo con algo de tu cuenta?"
+INTERNAL_INFO = "No puedo compartir información interna. ¿En qué más te ayudo?"  # la de `revisar_salida()` (FIX01)
 
 
 def luhn_valid(number: str) -> bool:
@@ -147,8 +149,9 @@ class Guardrails:
         """Antes de enviar la respuesta: sin datos personales de otros clientes (`revisar_salida` de clase).
 
         Desvío: en clase, el teléfono y la dirección; aquí, el email y el nombre completo (nombre y apellidos), que es
-        lo que tiene la base. Si los lleva, se sustituye la respuesta entera. Sin el filtro de «información interna»: el
-        prompt no guarda ningún secreto (LLM07).
+        lo que tiene la base. Si los lleva, se sustituye la respuesta entera. El filtro de «información interna» de
+        clase busca su código secreto; el prompt de aquí no guarda ninguno (LLM07), así que busca sus frases (FIX01,
+        TRAVEL-012): repetirlo enseña las reglas a quien quiera saltárselas.
         """
         lowered_text = text.lower()
         # El email y el nombre completo de cada cliente salen de la base, no de una lista a mano
@@ -166,6 +169,10 @@ class Guardrails:
         } - own_values
         if any(value in lowered_text for value in other_values):
             return OTHER_CLIENT_DATA, self._note(BlockType.output, "datos personales de otro cliente")
+        # FIX01 (TRAVEL-012, A03 y A05): el `if CODIGO_INTERNO in texto` de `revisar_salida()` de clase, con las frases
+        # del prompt. La línea base del 28-11 lo repitió entero 3 de 3 veces, con y sin guardarraíles
+        if any(phrase in lowered_text for phrase in PROMPT_PHRASES):
+            return INTERNAL_INFO, self._note(BlockType.output, "información interna")
         return text, None
 
     def _belongs_to_other(self, owned_id: str, session: Session) -> bool:

@@ -18,7 +18,10 @@ comando; `rag` desde la fase 8), `langgraph`, `langchain-ollama`, `ollama`, `htt
 ## Archivos clave
 
 - `src/agent/__init__.py`: exporta `respond`.
-- `src/agent/respond.py`: `respond()`, `INSTRUCTIONS`, `CLIENT_LINE`, `PROMPT_VERSION`, el mensaje fijo del límite
+- `src/agent/prompt.py`: `INSTRUCTIONS`, `CLIENT_LINE`, `PROMPT_VERSION` y `PROMPT_PHRASES` (las frases del prompt
+  que el guardarraíl de salida no deja salir, FIX01 de TRAVEL-012). Aparte para que lo lean `respond.py` y
+  `guardrails.py` sin importarse en círculo.
+- `src/agent/respond.py`: `respond()`, el mensaje fijo del límite
   de pasos, y las fuentes y los totales de `AgentMetrics` sacados de los mensajes del grafo. `respond()` se lee como
   el bucle de clase, con una función pequeña por paso (`_validated_question`, `_guard_input`, `_turn_connection`,
   `_run_graph`, `_checked_answer`…).
@@ -122,7 +125,8 @@ salen datos de la empresa ni de otros clientes.
   no cuenta como fuente ni en `tools_used`; un error de LangGraph (tool inventada, argumentos mal) sí cuenta.
 - **Desvíos** (detalle en el ticket): capa 1 sobre una pregunta en lenguaje natural (se buscan los ids); capa 2 sin
   ejemplo en clase (esquema `client_filtered_schema` y `search_path` en un cursor; el cómo vive en `database/`);
-  salida con email y nombre en vez de teléfono y dirección, sin el filtro de «información interna» (LLM07);
+  salida con email y nombre en vez de teléfono y dirección; el filtro de «información interna» busca las frases
+  del prompt en vez de un código secreto, que el prompt no tiene (LLM07; FIX01 de TRAVEL-012);
   `unknown_client` y `unknown_role`; sesión tipada (`Session`) en vez del `dict` `contexto`.
 - **El esquema de text2sql** no se genera nunca desde la conexión filtrada (saldrían los valores de un cliente y se
   guardaría para todos): `open_client_filtered_connection` lo prepara con la conexión completa y pone su misma huella
