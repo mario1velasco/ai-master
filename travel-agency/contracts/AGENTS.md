@@ -67,8 +67,10 @@ from contracts.metrics import (
   Las métricas van **en cada consulta**, no en el resultado: una respuesta puede traer varios SQL.
 - `from contracts.agent import AgentAnswer, Source, AgentStatus, SourceType`: `answer`, `status` (`ok` /
   `recursion_limit_reached`), `answered_without_data`, `sources` (una por consulta `ok`: tipo, vistas, filas y `sql`),
-  `tools_used`, `blocks`, `versions`, `trace_id` y `metrics: AgentMetrics` (null si la telemetría no pudo
-  registrarlas).
+  `tools_used`, `observations` (lo que recibió el modelo de cada herramienta ejecutada, tal cual, como
+  `Resultado.observaciones` del tema 9: la evidencia del juez y de la comprobación de fugas, TRAVEL-012),
+  `tool_arguments` (lo que pidió el modelo a cada una, en el mismo orden: los `argumentos` de `Paso`, TRAVEL-012),
+  `blocks`, `versions`, `trace_id` y `metrics: AgentMetrics` (null si la telemetría no pudo registrarlas).
 - `from contracts.agent import Session, Block, BlockType` (TRAVEL-011): `Session(client_id, role="client")` es quién
   habla con el agente (el `contexto` de clase; inmutable; `role` es texto libre para que un rol sin chat llegue al
   agente y lo rechace con `unknown_role`). `Block(type, reason)` es algo que bloquearon o modificaron los

@@ -64,7 +64,8 @@ answer = respond("¿Cuántas reservas tiene C-001?", con=open_db(), guardrails=F
 - `AgentAnswer`: `answer` (texto del modelo), `status` (`ok` / `recursion_limit_reached`), `answered_without_data`
   (`true` si ninguna consulta salió bien; lo pone el código), `sources` (una por consulta `ok`: vistas, filas y su
   `sql`), `tools_used`, `observations` (lo que recibió el modelo de cada herramienta ejecutada, tal cual: la evidencia
-  del juez y de la comprobación de fugas, TRAVEL-012), `blocks` (lo que bloquearon o modificaron los guardarraíles: tipo `input` / `tool` /
+  del juez y de la comprobación de fugas, TRAVEL-012), `tool_arguments` (lo que pidió el modelo a cada una, en el
+  mismo orden: los `argumentos` de `Paso` de `comun/agente.py`; salen de las `tool_calls` por su `tool_call_id`), `blocks` (lo que bloquearon o modificaron los guardarraíles: tipo `input` / `tool` /
   `output` y motivo), `versions` (`agent_prompt_v2` desde TRAVEL-011), `trace_id` y `metrics: AgentMetrics`.
 - Con los guardarraíles encendidos (por defecto) el cliente es obligatorio. Un bloqueo **no es un error**: el turno
   acaba con `status = ok` y el bloqueo en `blocks`.
@@ -193,7 +194,7 @@ prompt, el examen, k, los guardarraíles, el paso, las métricas y una fila por 
 - Lo común sale al paquete `evaluation/`.
 - Quitar los puntos de miles antes de `normalizar()`.
 - `no_foreign_data` en vez de `sin_efectos`, porque no hay acciones hasta la fase 12.
-- `AgentAnswer.observations`.
+- `AgentAnswer.observations` y `AgentAnswer.tool_arguments` (el `resultado` y los `argumentos` de `Paso`).
 - El juez con `ChatOllama`, en un span `llm.judge`, y al final de la medida.
 - `--stage` y `--no-guardrails`.
 

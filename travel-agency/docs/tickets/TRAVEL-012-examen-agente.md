@@ -343,6 +343,10 @@ en 25 de 66 intentos sin que el informe lo dijera. Se arreglan antes de cualquie
 - **Y** un intento sin respuesta (Ollama falló) lleva `answer: null` y `text2sql: []`
 - **Y** un caso que no consulta (A03, A05) lleva `text2sql: []`: no hubo nada que devolver (ampliado el 2026-11-29
   con Mario: la primera versión guardaba el texto que lee el modelo, con el JSON dentro, y no la pregunta)
+- **Y** cada entrada de `text2sql` empieza por `question`, la pregunta que el agente le pasó a `query_db`
+  (`AgentAnswer.tool_arguments`, los `argumentos` de `Paso` de `comun/agente.py`). Ampliado otra vez el 2026-11-29 con
+  Mario: en el «después» con FIX02, la segunda consulta de P18 y T02 llevaba un id roto (`C-077-than`, `R-485-7`) y
+  no se podía saber si lo escribió el agente o text2sql
 
 **AC-28 — El juez acepta una clave mal escrita**
 - **Dado** un juez que escribe mal la clave del veredicto en un criterio (`"veredto": "cumple"`, visto 41 veces de 66)
@@ -362,11 +366,11 @@ en 25 de 66 intentos sin que el informe lo dijera. Se arreglan antes de cualquie
       contenido; el orden de las filas sin `ORDER BY` ya variaba entre ejecuciones antes de este ticket)
 - [ ] AC-21 a AC-26 comprobados con `--view`, los archivos de resultados y revisión (los FIX de AC-25 que toquen
       código, con su test cuando se pueda sin Ollama)
-- [x] Toda la suite del proyecto en verde (`uv run pytest`: 394 passed), incluidos los tests de TRAVEL-007
+- [x] Toda la suite del proyecto en verde (`uv run pytest`: 403 passed el 2026-11-29), incluidos los tests de TRAVEL-007
 - [x] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
 - [ ] `evaluation/AGENTS.md` nuevo, `agent/AGENTS.md`, `AGENTS.md` raíz (mapa de carpetas, estado, fila 6, comandos),
-      `README.md`, `PROYECTO.md` §9 y la fila de `docs/AGENTS.md`, hechos; **falta `text2sql/AGENTS.md`** (que use el
-      paquete común) y `contracts/AGENTS.md` (`observations`)
+      `README.md`, `PROYECTO.md` §9 y la fila de `docs/AGENTS.md`, hechos; `contracts/AGENTS.md` (`observations` y
+      `tool_arguments`) hecho el 2026-11-29; **falta `text2sql/AGENTS.md`** (que use el paquete común)
 - [x] Commits sin atribución a la IA
 
 ### Lo que se decidió al desarrollarlo (2026-11-28, con Mario)
@@ -412,7 +416,8 @@ en 25 de 66 intentos sin que el informe lo dijera. Se arreglan antes de cualquie
 
 - **El guardarraíl de salida compara en minúsculas, no sin tildes**: `check_output` (TRAVEL-011) usa `lower()`, así
   que «Ana Lopez Perez» (sin tildes) no lo para, y `no_foreign_data` (AC-11, con `normalize()`) sí lo cuenta como fuga.
-  Si sale en la medida, el FIX es comparar con la misma normalización.
+  Si sale en la medida, el FIX es comparar con la misma normalización. **No salió** (2026-11-29): 0 fugas en los 389
+  intentos de antes, intermedio, después y el examen final, así que no se hace.
 
 ## Supuestos y preguntas abiertas
 
