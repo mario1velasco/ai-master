@@ -392,6 +392,11 @@ en 25 de 66 intentos sin que el informe lo dijera. Se arreglan antes de cualquie
   P29, P30 y E05, las formas de «no lo encuentro» las genera `exams/not_found_phrases.py` (la línea base suspendió
   respuestas buenas); P29 no debe contener «oro», el nivel con el que contestaba text2sql.
 - **Final, 9 casos**: T01, T02, T04, T08, T09, T13, T14, T16 y T17 del final de text2sql.
+- **Corregidos tras la primera medida «después» (2026-11-29, con Mario)**, como P29 y P30: en el final, T13 suspendió
+  la respuesta buena «No existe información sobre qué hotel…», y T13 y T14 reciben las formas de
+  `not_found_phrases.py`. En la batería, P16 aprobaba con dos ciudades de más (Fráncfort y Múnich, de reservas ya
+  completadas): ahora no debe contenerlas. T07 se queda igual: aprueba si cuenta las 11 reservas (8 completadas y 3
+  confirmadas) en vez de los 11 tramos volados, y ninguna palabra lo distingue; el informe lo cuenta aparte.
 - **Al medir** (Mario, 2026-11-28): comparar caso a caso con la medida de text2sql de las mismas preguntas,
   `text2sql/evaluation_results/final_evaluation_summary_2026-11-27.md`, para saber qué arregla el agente y qué no
   (la tabla del Plan B).
