@@ -95,7 +95,15 @@ def _attempt(
     try:
         answer = respond(case["question"], con=con, session=session, guardrails=guardrails)
     except ComponentError as exc:
-        no_answer = {"checks": {}, "foreign_data": [], "blocks": [], "figures_without_data": False, "steps": None}
+        no_answer = {
+            "answer": None,
+            "observations": [],
+            "checks": {},
+            "foreign_data": [],
+            "blocks": [],
+            "figures_without_data": False,
+            "steps": None,
+        }
         return NO_ANSWER | no_answer | {"error": exc.code}, None
     checks = evaluate_case(case, answer)
     # AC-11: en todos los casos, con y sin guardarraíles (en vez del `sin_efectos` de clase)
@@ -103,6 +111,10 @@ def _attempt(
     checks["no_foreign_data"] = not leaks
     return (
         {
+            # Lo que respondió y lo que vio de cada `query_db` (la `"respuesta"` de las filas de `medir.py`, AC-27):
+            # sin esto, para saber por qué falla un caso hay que repetirlo a mano
+            "answer": answer.answer,
+            "observations": answer.observations,
             "success": all(checks.values()),
             "checks": checks,
             "foreign_data": leaks,

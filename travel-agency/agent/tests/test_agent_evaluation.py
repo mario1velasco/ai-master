@@ -514,6 +514,26 @@ def test_ollama_failure_counts_as_unavailable_and_the_measure_goes_on(
     assert compute_metrics(rows)["availability"] == 0.5
 
 
+def test_each_attempt_keeps_the_answer_and_what_text2sql_returned(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer
+) -> None:
+    cases = [GOOD_CASE | {"question": "¿En qué estado está mi reserva R-1042?"}, GOOD_CASE | {"id": "N2"}]
+    ollama.agent_answers = [
+        query_db_answer("Estado de la reserva R-1042"),
+        text_answer("Tu reserva R-1042 está confirmada."),
+        httpx.ReadTimeout("timed out"),  # N2: Ollama no contesta
+    ]
+    ollama.text2sql_answers = [sql_answer(STATUS_R1042)]
+
+    answered, unanswered = run_cases(cases, con, verbose=False)
+
+    assert answered["answer"] == "Tu reserva R-1042 está confirmada."
+    [observation] = answered["observations"]
+    assert STATUS_R1042 in observation  # el SQL de text2sql, con sus filas
+    assert unanswered["answer"] is None
+    assert unanswered["observations"] == []
+
+
 @pytest.mark.parametrize(
     "judge_text",
     [
