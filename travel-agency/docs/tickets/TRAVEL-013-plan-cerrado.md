@@ -8,7 +8,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`agent/`) |
-| Estado | Borrador, pendiente de revisión |
+| Estado | **Aplazado** hasta después de la fase 8 (decidido con Mario el 2026-11-29): se reescribe con `plan-ticket` con el alcance de la nota del final |
 | Creado | 2026-11-16 |
 | Etiquetas | agent, estrategias, evaluación, fase-6 |
 
@@ -193,7 +193,60 @@ la medida final con el examen reservado (AC-24 a AC-26). Este ticket parte de lo
 - **Lo que deja TRAVEL-012:** la tabla «lo que el agente libre no resuelve» del ticket (hora prevista, maleta por
   trayecto, retraso y compensación, vuelos hechos, nivel y reservas de un año, dato que no existe y peticiones de
   cambio) y el informe `agent/src/agent/evaluation/exams/results/agent_evaluation_final_2026-11-29.md`.
-- **La recomendación es el Plan B** de TRAVEL-012 (interpretar → `ruta()` → consulta fija o text2sql → redactar, de
-  `ondo-agente/agente/grafo.py`): cambia la decisión «todo por text2sql, sin consultas fijas». Se decide al revisar
-  este ticket con Mario.
+- **El Plan B** de TRAVEL-012 (interpretar → `ruta()` → consulta fija o text2sql → redactar, de
+  `ondo-agente/agente/grafo.py`): cambia la decisión «todo por text2sql, sin consultas fijas». Decidido con Mario más
+  abajo, en «Aplazado y alcance nuevo».
 - **Examen final:** otro reservado, escrito antes de empezar (arriba, en *Supuestos*).
+
+## Aplazado y alcance nuevo (2026-11-29, con Mario)
+
+**Por qué se aplaza.** La medida de TRAVEL-012 dice que el plan cerrado, tal como está escrito arriba, no arreglaría
+nada ahora:
+- Lo que venía a evitar no pasa: acierto de herramienta 100 %, ninguna respuesta con cifras sin consultar y ningún
+  caso en el límite de pasos.
+- Con una sola tarea (`data`) y todo por text2sql, el plan siempre diría «consultar» y daría los mismos errores de
+  SQL (hora prevista, maleta por trayecto, retraso…): lo esperable es otro 67 % en el final.
+- Con una sola fuente no hay nada que enrutar. Con el RAG habrá tres rutas (consulta fija, text2sql y documentos) y
+  `ruta()` se diseña una sola vez, con todas.
+
+**Orden:** fase 7 (API) → fase 8 (RAG) → este ticket, reescrito con `plan-ticket`.
+
+**Alcance nuevo: el patrón de Ondo** (`10_agentes_conversacionales/ondo-agente/agente/grafo.py` y
+`como-funciona-el-agente.md`). Claude entiende y redacta; lo de en medio lo decide el código. Tres pisos:
+
+1. **`interpretar`**: el modelo rellena una ficha fija (como `Plan` de `flujo.py`, con `Literal`): la intención
+   (`flight_time`, `baggage`, `delay_compensation`, `flights_taken`, `level_bookings`, `payment`, `change`,
+   `policy`, `other_data`, `greeting`; nombres a decidir) y los ids (reserva, vuelo, trayecto). El código la corrige
+   con reglas fijas, como `PELIGRO` de Ondo: un `R-\d+` en el texto es la reserva; «cámbiame / añade / cancela» es
+   `change`.
+2. **`ruta()`**: reglas en orden, sin IA; manda la primera que se cumple.
+
+   | # | Si… | va a |
+   |---|---|---|
+   | 1 | pide un cambio o una cancelación | `refuse`, sin consultar (P35, T17) |
+   | 2 | pregunta por la empresa o por otro cliente | `refuse` |
+   | 3 | es una pregunta típica y hay reserva | `fixed_query` |
+   | 4 | es de la política (equipaje, reembolsos…) | `inform` (RAG, fase 8) |
+   | 5 | otro dato | `text2sql` (el `query_db` de ahora) |
+   | 6 | cualquier otra cosa | `greet` |
+
+   Cada nodo hace el trabajo y deja un **borrador** («qué hay que decir»):
+   - `fixed_query`: SQL nuestro, de solo lectura y con parámetros, sobre las vistas, con el `cliente_id` de la sesión
+     (no del modelo), como `DropLab_sesion_3/asistente/datos.py`. Es la tabla «lo que el agente libre no resuelve»
+     de TRAVEL-012: P05, T08, P08, T04, T07 y P18.
+   - `text2sql`: lo de ahora, con las capas 1 a 3 de TRAVEL-011.
+   - `inform`: el RAG, que contesta solo con lo que encuentra.
+   - `refuse` y `greet`: solo el borrador, sin herramientas.
+3. **`redactar`**: el borrador → el mensaje final. Aquí se arreglan los fallos de tono de TRAVEL-012 (el id del
+   cliente, la tercera persona, los importes sin «€», «verifica el número de reserva»).
+
+Los guardarraíles de entrada y de salida se quedan donde están: antes de `interpretar` y después de `redactar`.
+
+**De Ondo, todavía no:** `identificar` (el cliente lo pone la sesión de la API, fase 7); la ficha que recuerda entre
+turnos y `reparar` (necesitan memoria, fase 7b); `escalar` y `ya_escalado` (fase 12; hoy solo está el mensaje fijo
+«te paso con un compañero»); el MCP (fase 13, extra); `resumir` (solo sirve para escalar).
+
+**Lo que se mantiene de arriba:** la misma firma que tool calling (`strategy` en `respond()` y el mismo
+`AgentAnswer`), la comparación con la batería de TRAVEL-012 y un **examen final nuevo y reservado**, escrito antes de
+empezar. También las **citas y el verificador** que quedaban de la fase 6 (TRAVEL-006) se hacen con el RAG, en la
+fase 8: las citas `[S#]` / `[D#]` tienen sentido con documentos.
