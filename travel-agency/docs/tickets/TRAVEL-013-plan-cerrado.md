@@ -169,7 +169,9 @@ sesión de C-001 (reserva R-1042) y los guardarraíles encendidos.
 - Las reglas del plan B (palabras clave e ids) se escriben al desarrollar y se enseñan a Mario antes del código.
 - El redactor recibe las mismas reglas que el agente de tool calling («consulta los datos y nunca los inventes», «si
   el dato no existe, dilo», el cliente identificado).
-- El examen final reservado de TRAVEL-012 solo se pasa con la estrategia que gane en la batería.
+- **Otro examen final reservado** (decidido con Mario el 2026-11-29): el de TRAVEL-012 ya se pasó y se vio, así que
+  antes de empezar se escribe uno nuevo, sin repetir preguntas de la batería ni del final de TRAVEL-012 (AC-23 de
+  TRAVEL-012). Se pasa una sola vez, al final, con las dos estrategias.
 - Depende de TRAVEL-011 (guardarraíles) y TRAVEL-012 (examen); va después de los dos.
 
 **Preguntas abiertas**
@@ -185,3 +187,13 @@ la medida final con el examen reservado (AC-24 a AC-26). Este ticket parte de lo
 - El supuesto «el examen final solo se pasa con la estrategia que gane» cambia: el final ya se pasa una vez con
   tool calling en TRAVEL-012. Al revisar este ticket se decide si `closed_plan` lo pasa también (una sola vez, al
   final) o si hace falta otro examen reservado.
+
+## Nota del 2026-11-29 (cierre de TRAVEL-012)
+
+- **Lo que deja TRAVEL-012:** la tabla «lo que el agente libre no resuelve» del ticket (hora prevista, maleta por
+  trayecto, retraso y compensación, vuelos hechos, nivel y reservas de un año, dato que no existe y peticiones de
+  cambio) y el informe `agent/src/agent/evaluation/exams/results/agent_evaluation_final_2026-11-29.md`.
+- **La recomendación es el Plan B** de TRAVEL-012 (interpretar → `ruta()` → consulta fija o text2sql → redactar, de
+  `ondo-agente/agente/grafo.py`): cambia la decisión «todo por text2sql, sin consultas fijas». Se decide al revisar
+  este ticket con Mario.
+- **Examen final:** otro reservado, escrito antes de empezar (arriba, en *Supuestos*).

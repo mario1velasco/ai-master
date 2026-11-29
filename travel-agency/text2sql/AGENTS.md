@@ -1,14 +1,15 @@
 # AGENTS.md — `text2sql/`
 
-> Estado: **fase 5, línea base hecha**: validador (`guard.py`, TRAVEL-002) y `ask()` con Qwen3-4B, bucle de
-> corrección, telemetría y comando para probarlo (TRAVEL-005), y la herramienta de evaluación (TRAVEL-007). Falta el
-> examen real y la primera medida (TRAVEL-008). Sin fine-tuning (fase 9, opcional).
+> Estado: **fase 5 hecha**: validador (`guard.py`, TRAVEL-002) y `ask()` con Qwen3-4B, bucle de corrección,
+> telemetría y comando para probarlo (TRAVEL-005), la herramienta de evaluación (TRAVEL-007), el examen real y la
+> línea base (TRAVEL-008: batería 81 %, examen final 67 %) y el esquema guardado por huella (TRAVEL-009). Desde
+> TRAVEL-012, lo común de medir vive en el paquete `evaluation/`. Sin fine-tuning (fase 9, opcional).
 
 ## Propósito
 
 Traduce una pregunta a SQL con Qwen3-4B, lo valida (solo `SELECT`, solo vistas permitidas) y lo ejecuta en DuckDB (sección 6).
 
-Depende de: `contracts`, `telemetry`, `database`, `pandas`, `requests`. Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md).
+Depende de: `contracts`, `telemetry`, `database`, `evaluation` (lo común de medir, desde TRAVEL-012), `pandas`, `requests`. Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md).
 
 ## Archivos clave
 
@@ -20,8 +21,14 @@ Depende de: `contracts`, `telemetry`, `database`, `pandas`, `requests`. Detalle 
 - `src/text2sql/guard.py`: `run_safe_sql(con, query) -> (ok, texto)`, la barrera del SQL del modelo.
 - `src/text2sql/__main__.py`: el comando `python -m text2sql -q "…"`.
 - `src/text2sql/evaluation/` (TRAVEL-007): `exam.py` (`load_exam`, `view`), `evaluate.py` (`evaluate_case`,
-  `evaluate_trajectory`, `equal`, `normalize`), `measure.py` (`run_cases`, `compute_metrics`, `percentile`, informe) y
-  `__main__.py` (el comando `python -m text2sql.evaluation`). Los exámenes, en `evaluation/exams/` (TRAVEL-008).
+  `evaluate_trajectory`, `equal`), `measure.py` (`run_cases`, `compute_metrics`, informe) y `__main__.py` (el comando
+  `python -m text2sql.evaluation`). Los exámenes, en `evaluation/exams/` (TRAVEL-008).
+  - **Lo común sale del paquete `evaluation/`** (TRAVEL-012, ver [`../evaluation/AGENTS.md`](../evaluation/AGENTS.md)):
+    `normalize`, `common_metrics` (tasa de éxito, pass^k, pass@k, latencia, disponibilidad, tokens y coste),
+    `NO_ANSWER`, `print_metrics`, `print_breakdown`, `trace_events`, `llm_usage` y los formatos `pct` y `seconds`.
+    Aquí se queda lo que solo es de text2sql: corregir contra las filas del SQL de referencia, la trayectoria
+    (aprobados a la primera, SQL rechazados) y los suspensos por vista. El agente usa lo mismo desde
+    `agent/src/agent/evaluation/`. Los tests de TRAVEL-007 siguen en verde y `--view` da lo mismo (AC-20).
 - `evaluation_results/`: un JSON por medida (`<examen>_<fecha>.json`), versionado: es la evidencia de la línea base.
 - `tests/conftest.py`: fixture `con` de sesión con `open_db()` (la de `database/tests` no llega aquí),
   `session_schema_cache` (los esquemas guardados, a una carpeta temporal de la sesión), `log_dir` (telemetría a una

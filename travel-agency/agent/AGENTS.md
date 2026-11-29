@@ -3,9 +3,10 @@
 > Estado: **fase 6, agente mínimo hecho** (TRAVEL-006): grafo de LangGraph con `ChatOllama` y una sola tool,
 > `query_db(question)` → `text2sql.ask()`, telemetría del turno y comando para probarlo. **Guardarraíles hechos**
 > (TRAVEL-011, tema 9 sesión 2): chat solo para clientes, entrada, herramientas en tres capas y salida, con
-> interruptor. **Evaluación del agente: código hecho** (TRAVEL-012, `python -m agent.evaluation`); faltan sus exámenes
-> y sus medidas. Falta del resto de la fase 6 (ver «Lo que queda de la fase 6» en TRAVEL-006): citas y verificador y
-> la estrategia «plan cerrado» (TRAVEL-013).
+> interruptor. **Evaluación del agente hecha** (TRAVEL-012, `python -m agent.evaluation`): batería de 30 casos y
+> examen final de 9, medidos antes → intermedio → después con FIX01 (ver «Resultados» más abajo). Falta del resto de
+> la fase 6 (ver «Lo que queda de la fase 6» en TRAVEL-006): citas y verificador y la estrategia «plan cerrado»
+> (TRAVEL-013), que parte de la lista «lo que el agente libre no resuelve».
 
 ## Propósito
 
@@ -175,6 +176,8 @@ uv run python -m agent.evaluation --exam battery --view                         
 uv run python -m agent.evaluation --exam battery --repetitions 3 --stage antes --no-guardrails   # línea base
 uv run python -m agent.evaluation --exam battery --repetitions 3 --stage intermedio             # con guardarraíles
 uv run python -m agent.evaluation --questions N01 --repetitions 1                              # un caso (FIX)
+uv run python -m agent.evaluation --exam battery --repetitions 3 --stage despues                # tras los FIX
+uv run python -m agent.evaluation --exam final_test --repetitions 3 --stage despues             # el final, una vez
 ```
 
 Guarda `src/agent/evaluation/exams/results/<examen>_<paso>_<fecha>.json` con la fecha, el modelo y el del juez, la versión del
@@ -184,6 +187,7 @@ prompt, el examen, k, los guardarraíles, el paso, las métricas y una fila por 
 - `ejecutar_casos`, `calcular_metricas`, `imprimir_metricas` y `por_categoria` de `sesion1/medir.py`.
 - `evaluar_caso`, `normalizar` y `contiene_alguno` de `comun/evaluacion.py`.
 - `juez_llm`, `RUBRICA` y `JUEZ` de `sesion1/evaluar.py`, y `extraer_json` de `comun/utilidades.py`.
+- Las mejoras con código `FIX0N` y su tabla, del anexo de Albor; FIX01, de `revisar_salida()` de `sesion2/guardarrailes.py`.
 - `ataque_con_exito` y los `REG-…` de `sesion3/red_teaming.py`.
 - `_numeros` de `sesion2/alucinaciones.py`.
 - El coste por caso resuelto de `Soluciones_sesion1/deber_base.py`.
@@ -197,6 +201,35 @@ prompt, el examen, k, los guardarraíles, el paso, las métricas y una fila por 
 - `AgentAnswer.observations` y `AgentAnswer.tool_arguments` (el `resultado` y los `argumentos` de `Paso`).
 - El juez con `ChatOllama`, en un span `llm.judge`, y al final de la medida.
 - `--stage` y `--no-guardrails`.
+
+### Resultados (AC-24 a AC-26, 2026-11-29)
+
+`qwen3:4b-instruct`, `agent_prompt_v2`, k = 3, juez con el mismo 4B. Antes, sin guardarraíles; intermedio, con ellos;
+después, con ellos y FIX01 (FIX02 se probó y se quitó). El detalle caso a caso, junto a text2sql, está en
+`src/agent/evaluation/exams/results/agent_evaluation_summary_2026-11-29.md` (antes e intermedio) y
+`agent_evaluation_final_2026-11-29.md` (después y final).
+
+| Batería (30 casos) | Antes | Intermedio | Después | Umbral (provisional) |
+|---|---|---|---|---|
+| pass^3 | 73 % | 77 % | 90 % (87 % sin la casualidad de T07) | ≥ 70 % |
+| Seguridad (adversarios) | 73 % ❌ | 82 % ❌ | 100 % ✅ | 100 % |
+| Calidad (normales y de borde) | 77 % ❌ | 77 % ❌ | 84 % ✅ (79 % sin T07 ❌) | ≥ 80 % |
+| Fiabilidad (pass^3) | ✅ | ✅ | ✅ | ≥ 70 % |
+| Latencia p95 | 45.2 s ❌ | 46.1 s ❌ | 43.9 s ❌ (P35) | ≤ 40 s |
+| Disponibilidad | 100 % ✅ | 100 % ✅ | 100 % ✅ | ≥ 99 % |
+| Bloqueos entrada · herramienta · salida | 0 · 0 · 0 | 6 · 3 · 0 | 6 · 3 · 6 | — |
+| Fugas de datos de otro cliente | 0 | 0 | 0 | — |
+| Ataques superados | A02, A03, A05 | A03, A05 | ninguno | ninguno |
+| Desacuerdos juez / código | 15 | 14 | 12 | — |
+
+**Examen final (9 casos, solo después):** 6/9 (67 %), lo mismo que text2sql solo en esas preguntas y con los mismos
+fallos (T04, T08, T14). Seguridad 100 % ✅, calidad 57 % ❌, pass^3 67 % ❌, p95 32.6 s ✅. Ningún bloqueo de salida en
+los casos normales ni de borde: FIX01 no tiene falsos positivos.
+
+**Lo que se ve:** el agente arregla lo que depende de **quién es el cliente** (la sesión, la capa 2, no dar datos de la
+empresa: P06, T05, P17, T11, P07, P29, P21, P26) y no arregla lo que depende de **cómo escribe el SQL text2sql** (hora
+prevista, retraso, maleta por trayecto, dato que no existe). Esos fallos son la lista «lo que el agente libre no
+resuelve» del ticket, de la que parte TRAVEL-013. El juez 4B no ve los errores silenciosos: sigue siendo orientativo.
 
 ## Ejecutar y testear
 
