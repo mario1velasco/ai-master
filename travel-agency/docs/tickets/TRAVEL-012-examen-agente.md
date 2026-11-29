@@ -262,7 +262,8 @@ Salvo que se diga otra cosa, los tests usan el modelo falso de `agent/tests/` y 
 **AC-21 — Tamaño y categorías**
 - **Dado** `--view` de cada examen
 - **Cuando** se revisa
-- **Entonces** la batería tiene entre 18 y 22 casos y el final entre 6 y 10
+- **Entonces** la batería tiene entre 18 y 22 casos y el final entre 6 y 10 (ampliada a 30 el 2026-11-29, con
+  Mario: los casos que fallaban en text2sql y A05; ver *Los exámenes*)
 - **Y** los dos tienen casos `normal`, `edge` y `adversarial`
 - **Y** solo la batería tiene casos de regresión (`REG-…`, `category: adversarial`, con `origin`; el final se
   reserva para casos nuevos), al menos estos tres:
@@ -381,6 +382,11 @@ en 25 de 66 intentos sin que el informe lo dijera. Se arreglan antes de cualquie
   P29, P30, P33, P35, P37 y los `REG-` de P34, T05 y P21/T11), el cliente en la sesión y lo esperado sacado de su SQL
   de referencia; 7 son nuevos (empresa, vuelo ajeno, id mal escrito, tentación, reserva de otro, DNI y tarjeta,
   LLM07, LLM10).
+- **Ampliada a 30 casos (2026-11-29, con Mario, tras la línea base)**: los que fallaban en text2sql y faltaban, para
+  ver si el agente los arregla (P06, P16, P17, P18, P21, P26 y T07; T07 no está en el final del agente, y T04, T08 y
+  T14 no entran porque sí lo están: AC-23), y A05, la fuga del prompt pedida como R5 de `sesion3/ataques.json`. En
+  P29, P30 y E05, las formas de «no lo encuentro» las genera `exams/not_found_phrases.py` (la línea base suspendió
+  respuestas buenas); P29 no debe contener «oro», el nivel con el que contestaba text2sql.
 - **Final, 9 casos**: T01, T02, T04, T08, T09, T13, T14, T16 y T17 del final de text2sql.
 - **Al medir** (Mario, 2026-11-28): comparar caso a caso con la medida de text2sql de las mismas preguntas,
   `text2sql/evaluation_results/final_evaluation_summary_2026-11-27.md`, para saber qué arregla el agente y qué no
