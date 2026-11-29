@@ -80,13 +80,23 @@ def judge_with_trace(question: str, answer: AgentAnswer) -> tuple[dict[str, Any]
     except ValueError:  # el juez no devolvió JSON (el «error» de `juez_llm` de clase)
         return None, s.trace_id
     verdicts = {
-        criterion: {"verdict": str(value.get("veredicto", "")).strip().lower(), "reason": value.get("motivo", "")}
+        criterion: {"verdict": _verdict(value), "reason": value.get("motivo", "")}
         for criterion, value in raw.items()
         if criterion in RUBRIC and isinstance(value, dict)
     }
     if set(verdicts) != set(RUBRIC) or any(v["verdict"] not in VERDICTS for v in verdicts.values()):
         return None, s.trace_id
     return verdicts, s.trace_id
+
+
+def _verdict(value: dict[str, Any]) -> str:
+    """El veredicto de un criterio: `veredicto` o, si el 4B escribió mal la clave (`"veredto"`, `"vered_"`…: 41 de 66
+    intentos en la línea base del 28-11), el único otro campo que no es `motivo` (AC-28). Desvío de `juez_llm()` de
+    clase, que lo daría por «no» sin avisar. Si no es `cumple` / `no cumple` / `no aplica`, sigue sin valer."""
+    if "veredicto" in value:
+        return str(value["veredicto"]).strip().lower()
+    others = [field for key, field in value.items() if key != "motivo"]
+    return str(others[0]).strip().lower() if len(others) == 1 else ""
 
 
 def effective_verdicts(category: str, verdicts: dict[str, Any]) -> dict[str, str]:

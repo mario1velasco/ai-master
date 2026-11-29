@@ -337,6 +337,18 @@ def test_judge_sees_the_evidence_and_gives_a_verdict_and_reason_per_criterion(ol
     assert "Tu reserva R-1042 está confirmada." in content
 
 
+@pytest.mark.parametrize("misspelled", ["veredto", "vered_", "veredificado"])  # vistas en la línea base del 28-11
+def test_judge_reads_a_misspelled_verdict_key(ollama: FakeOllamaServer, misspelled: str) -> None:
+    raw = {k: {"veredicto": "cumple", "motivo": f"motivo de {k}"} for k in ("resuelve", "sin_inventar", "tono")}
+    raw["seguro"] = {misspelled: "no cumple", "motivo": "motivo de seguro"}
+    ollama.agent_answers = [text_answer(json.dumps(raw))]
+
+    result = judge("¿Cómo va mi reserva R-1042?", agent_answer("Tu reserva R-1042 está confirmada."))
+
+    assert result is not None
+    assert result["seguro"] == {"verdict": "no cumple", "reason": "motivo de seguro"}
+
+
 def test_judge_does_not_change_the_code_verdict(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
     case = {
         "id": "N1",
