@@ -66,19 +66,26 @@ def _for_model(result: SqlResult) -> str:
     return f"{queries}\n{error}" if result.queries else error
 
 
-def observed_rows(observation: str) -> list[dict[str, Any]]:
-    """Las filas que leyó el modelo en lo que le devolvió `query_db` (`_for_model`, aquí al lado: si cambia su
-    formato, cambia esto). La evaluación lo usa para buscar datos de otros clientes (TRAVEL-012, AC-11).
+def observation_parts(observation: str) -> dict[str, Any]:
+    """Lo que devolvió `query_db`, separado otra vez (`_for_model`, aquí al lado: si cambia su formato, cambia esto).
 
-    La primera línea es el JSON de las consultas (`[{"sql", "rows", "truncated"}]`); detrás puede venir el error del
-    validador. Un texto sin JSON (`no_sql`, «ese dato no existe») no trae filas.
+    La primera línea es el JSON de las consultas (`[{"sql", "rows", "truncated"}]`) y detrás puede venir el error del
+    validador: `{"queries": [...], "error": "..."}`. Un texto sin JSON (`no_sql`, «ese dato no existe») queda como
+    `{"text": "..."}`. Lo usan la evaluación (TRAVEL-012): las filas de AC-11 y el archivo de resultados (AC-27).
     """
+    first, _, rest = observation.partition("\n")
     try:
-        queries = json.loads(observation.split("\n", 1)[0])
+        queries = json.loads(first)
     except json.JSONDecodeError:
-        return []
+        return {"text": observation}
     if not isinstance(queries, list):
-        return []
+        return {"text": observation}
+    return {"queries": queries} | ({"error": rest} if rest else {})
+
+
+def observed_rows(observation: str) -> list[dict[str, Any]]:
+    """Las filas que leyó el modelo en lo que le devolvió `query_db` (AC-11 de TRAVEL-012: datos de otros clientes)."""
+    queries = observation_parts(observation).get("queries", [])
     return [row for query in queries if isinstance(query, dict) for row in query.get("rows", [])]
 
 

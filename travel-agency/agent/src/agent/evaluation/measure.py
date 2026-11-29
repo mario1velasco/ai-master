@@ -11,6 +11,7 @@ import duckdb
 from agent.evaluation.evaluate import evaluate_case, figures, foreign_data
 from agent.evaluation.judge import effective_verdicts, judge_passed, judge_with_trace
 from agent.respond import respond
+from agent.tools import observation_parts
 from contracts.agent import AgentAnswer, AgentStatus, Session
 from contracts.errors import ComponentError
 from contracts.metrics import Component
@@ -66,6 +67,8 @@ def run_cases(
                 "id": case["id"],
                 "category": case["category"],
                 "repetition": repetition,
+                "question": case["question"],  # con el cliente, para leer el archivo sin abrir el examen (AC-27)
+                "client_id": case["client_id"],
                 "judge": None,
             } | result
             rows.append(row)
@@ -97,7 +100,7 @@ def _attempt(
     except ComponentError as exc:
         no_answer = {
             "answer": None,
-            "observations": [],
+            "text2sql": [],
             "checks": {},
             "foreign_data": [],
             "blocks": [],
@@ -111,10 +114,10 @@ def _attempt(
     checks["no_foreign_data"] = not leaks
     return (
         {
-            # Lo que respondió y lo que vio de cada `query_db` (la `"respuesta"` de las filas de `medir.py`, AC-27):
-            # sin esto, para saber por qué falla un caso hay que repetirlo a mano
+            # Lo que respondió y lo que devolvió text2sql en cada `query_db`, como JSON legible (la `"respuesta"` de
+            # las filas de `medir.py`, AC-27): sin esto, para saber por qué falla un caso hay que repetirlo a mano
             "answer": answer.answer,
-            "observations": answer.observations,
+            "text2sql": [observation_parts(observation) for observation in answer.observations],
             "success": all(checks.values()),
             "checks": checks,
             "foreign_data": leaks,

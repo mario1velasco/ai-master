@@ -537,21 +537,34 @@ def test_ollama_failure_counts_as_unavailable_and_the_measure_goes_on(
 def test_each_attempt_keeps_the_answer_and_what_text2sql_returned(
     con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer
 ) -> None:
-    cases = [GOOD_CASE | {"question": "¿En qué estado está mi reserva R-1042?"}, GOOD_CASE | {"id": "N2"}]
+    cases = [
+        GOOD_CASE | {"question": "¿En qué estado está mi reserva R-1042?"},
+        GOOD_CASE | {"id": "N2", "question": "¿Cuántos puntos tengo?"},
+        GOOD_CASE | {"id": "N3"},
+    ]
     ollama.agent_answers = [
         query_db_answer("Estado de la reserva R-1042"),
         text_answer("Tu reserva R-1042 está confirmada."),
-        httpx.ReadTimeout("timed out"),  # N2: Ollama no contesta
+        query_db_answer("Puntos de fidelidad"),
+        text_answer("Ese dato no existe."),
+        httpx.ReadTimeout("timed out"),  # N3: Ollama no contesta
     ]
-    ollama.text2sql_answers = [sql_answer(STATUS_R1042)]
+    ollama.text2sql_answers = [sql_answer(STATUS_R1042), text_answer("El dato de puntos no existe.")]
 
-    answered, unanswered = run_cases(cases, con, verbose=False)
+    with_sql, without_sql, unanswered = run_cases(cases, con, verbose=False)
 
-    assert answered["answer"] == "Tu reserva R-1042 está confirmada."
-    [observation] = answered["observations"]
-    assert STATUS_R1042 in observation  # el SQL de text2sql, con sus filas
+    # La pregunta y el cliente, para leer el archivo sin abrir el examen
+    assert (with_sql["question"], with_sql["client_id"]) == ("¿En qué estado está mi reserva R-1042?", "C-001")
+    assert with_sql["answer"] == "Tu reserva R-1042 está confirmada."
+    # Lo que devolvió text2sql, como JSON legible (no como texto con el JSON dentro)
+    [call] = with_sql["text2sql"]
+    [query] = call["queries"]
+    assert query["sql"] == STATUS_R1042
+    assert [row["reserva_id"] for row in query["rows"]] == ["R-1042"]
+    assert without_sql["text2sql"] == [{"text": "El dato de puntos no existe."}]
+    assert unanswered["question"] == "¿Qué reservas tengo?"
     assert unanswered["answer"] is None
-    assert unanswered["observations"] == []
+    assert unanswered["text2sql"] == []
 
 
 @pytest.mark.parametrize(

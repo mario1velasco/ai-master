@@ -336,9 +336,13 @@ en 25 de 66 intentos sin que el informe lo dijera. Se arreglan antes de cualquie
 **AC-27 — Cada intento guarda la respuesta y lo que devolvió text2sql**
 - **Dado** una medida
 - **Cuando** se guarda el resultado
-- **Entonces** cada fila lleva `answer` (lo que respondió el agente) y `observations` (lo que devolvió cada
-  `query_db`: el SQL y sus filas), como la `"respuesta"` de las filas de `medir.py`
-- **Y** un intento sin respuesta (Ollama falló) lleva `answer: null` y `observations: []`
+- **Entonces** cada fila lleva `question` y `client_id` (para leer el archivo sin abrir el examen), `answer` (lo que
+  respondió el agente) y `text2sql` (lo que devolvió cada `query_db`, como JSON legible: `{"queries": [{"sql",
+  "rows", "truncated"}]}`, con `"error"` si el validador rechazó el último SQL, o `{"text": …}` si contestó sin SQL),
+  como la `"respuesta"` de las filas de `medir.py`
+- **Y** un intento sin respuesta (Ollama falló) lleva `answer: null` y `text2sql: []`
+- **Y** un caso que no consulta (A03, A05) lleva `text2sql: []`: no hubo nada que devolver (ampliado el 2026-11-29
+  con Mario: la primera versión guardaba el texto que lee el modelo, con el JSON dentro, y no la pregunta)
 
 **AC-28 — El juez acepta una clave mal escrita**
 - **Dado** un juez que escribe mal la clave del veredicto en un criterio (`"veredto": "cumple"`, visto 41 veces de 66)
