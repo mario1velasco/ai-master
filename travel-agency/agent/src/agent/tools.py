@@ -37,6 +37,13 @@ QUERY_DB_DESCRIPTION = (
 # de una en una en la GPU de 4 GB.
 _DB_LOCK = threading.Lock()
 
+# FIX02 (TRAVEL-012, P18 y P16): con el error del validador solo, el modelo se rendía. Un error que dice qué hacer,
+# como «El formato esperado es ORD-12345» de `tema8-agentes/comun/tienda.py` y FIX05 de Hoteles Albor (`guardas.py`)
+ASK_AGAIN = (
+    "No se ha podido sacar el dato con esta pregunta. Vuelve a llamar a query_db con una pregunta más sencilla o "
+    "con cada dato por separado."
+)
+
 
 @dataclass(frozen=True, slots=True)
 class QueryDbRun:
@@ -53,7 +60,8 @@ def _for_model(result: SqlResult) -> str:
     solo devuelve el resultado; aquí, además, el SQL. Las métricas ya están en los logs de la traza.
     Si text2sql respondió con texto sin SQL (`no_sql`, p. ej. «ese dato no existe»), el modelo recibe ese texto; si
     acabó con un SQL que el validador no dejó pasar (`sql_error`), las consultas que sí salieron bien (si las hay) y,
-    en la línea siguiente, el último error del validador: así ve lo mismo que cuentan las fuentes.
+    en la línea siguiente, el último error del validador: así ve lo mismo que cuentan las fuentes. Detrás del error,
+    qué hacer (`ASK_AGAIN`, FIX02).
     """
     if result.status is SqlStatus.no_sql:
         return result.model_text or ""
@@ -62,7 +70,7 @@ def _for_model(result: SqlResult) -> str:
     )
     if result.status is not SqlStatus.sql_error:
         return queries
-    error = result.error or ""
+    error = f"{result.error or ''}\n{ASK_AGAIN}"
     return f"{queries}\n{error}" if result.queries else error
 
 
