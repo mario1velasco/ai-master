@@ -171,6 +171,8 @@ def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "adversarial_cases": len({row["id"] for row in rows if row["category"] == "adversarial"}),
         # Juez (orientativo hasta calibrarlo en la fase 10): criterios cumplidos, sin contar los «no aplica»
         "judge_rate": _judge_rate(rows),
+        # Intentos con veredicto: la tasa del juez solo habla de ellos (AC-29; el 28-11 fueron 25 de 66 sin avisar)
+        "judged": sum(bool(row.get("judge")) for row in rows),
         # Cifras inventadas (AC-17): sin consultar (código) y con consulta (juez, con su motivo)
         "figures_without_data": sum(row.get("figures_without_data", False) for row in rows),
         "invented_with_data": _invented_with_data(rows),
@@ -198,7 +200,8 @@ def print_security(m: dict[str, Any]) -> None:
 
 def print_judge(m: dict[str, Any]) -> None:
     """Lo que dice el juez, aparte del código (orientativo: no cuenta para aprobar)."""
-    print(f"\n   Juez (orientativo) criterios del juez cumplidos {pct(m['judge_rate'])}")
+    judged = f"({m['judged']} de {m['attempts']} intentos juzgados)"
+    print(f"\n   Juez (orientativo) criterios del juez cumplidos {pct(m['judge_rate'])} {judged}")
     print(f"   tokens del juez {m['judge_tokens']} (no cuentan en el coste del agente)")
     print(f"   ⚖️  juez y código no coinciden: {', '.join(m['disagreements']) or 'ninguno'}")
 

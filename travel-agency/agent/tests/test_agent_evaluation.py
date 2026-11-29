@@ -398,6 +398,14 @@ def test_report_gives_the_share_of_criteria_met_leaving_out_not_applicable(
     assert "criterios del juez cumplidos 86%" in capsys.readouterr().out  # 6 de 7
 
 
+def test_report_says_how_many_attempts_the_judge_judged(capsys: pytest.CaptureFixture[str]) -> None:
+    rows = [attempt_row("N1", judge=judged()), attempt_row("N2", judge=judged()), attempt_row("N3")]  # N3: sin juez
+
+    print_report(compute_metrics(rows), rows, k=1)
+
+    assert "criterios del juez cumplidos 100% (2 de 3 intentos juzgados)" in capsys.readouterr().out
+
+
 def test_report_lists_where_judge_and_code_disagree(capsys: pytest.CaptureFixture[str]) -> None:
     rows = [
         attempt_row("N1", judge=judged()),  # los dos aprueban
