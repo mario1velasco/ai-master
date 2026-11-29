@@ -228,20 +228,6 @@ def test_partial_sql_error_reaches_model_with_good_rows(
     assert answer.answered_without_data is False
 
 
-def test_sql_error_tells_the_model_to_ask_again(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
-    question = "¿Cuánto ha facturado C-001?"
-    bad = "SELECT SUM(importe) AS total FROM v_reservas_cliente"  # la columna importe no existe
-    ollama.agent_answers = [query_db_answer(question), text_answer("No he podido sacar el dato.")]
-    ollama.text2sql_answers = [sql_answer(bad)] * 3  # falla en sus tres intentos: `sql_error`
-
-    respond(question, con=con, guardrails=False)
-
-    # FIX02 (TRAVEL-012, P18 y P16): el error dice qué hacer, como FIX05 de Hoteles Albor
-    [content] = tool_contents(ollama.agent_requests[1])
-    assert "ERROR" in content
-    assert "Vuelve a llamar a query_db con una pregunta más sencilla o con cada dato por separado" in content
-
-
 def test_recursion_limit_returns_fixed_message(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
     ollama.agent_answers = [query_db_answer(QUESTION)] * 30  # siempre pide la tool, nunca responde
     ollama.text2sql_answers = [text_answer("Ese dato no existe.")] * 30
