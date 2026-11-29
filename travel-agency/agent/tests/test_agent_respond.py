@@ -242,21 +242,6 @@ def test_sql_error_tells_the_model_to_ask_again(con: duckdb.DuckDBPyConnection, 
     assert "Vuelve a llamar a query_db con una pregunta más sencilla o con cada dato por separado" in content
 
 
-def test_third_failed_query_is_not_run(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
-    question = "¿Cuánto ha facturado C-001?"
-    bad = "SELECT SUM(importe) AS total FROM v_reservas_cliente"  # la columna importe no existe
-    ollama.agent_answers = [query_db_answer(question)] * 3 + [text_answer("Ahora no puedo consultar ese dato.")]
-    ollama.text2sql_answers = [sql_answer(bad)] * 9  # cada llamada que llegue a text2sql falla en sus 3 intentos
-
-    respond(question, con=con, guardrails=False)
-
-    # FIX02: como el reto «Detecta bucles» de `sesion1/agente_minimo.py` (MAX_REPETICIONES = 2), la tercera no se
-    # ejecuta y se le dice al modelo que pare
-    assert len(ollama.text2sql_requests) == 6
-    third = tool_contents(ollama.agent_requests[3])[-1]
-    assert "No la vuelvas a llamar" in third
-
-
 def test_recursion_limit_returns_fixed_message(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
     ollama.agent_answers = [query_db_answer(QUESTION)] * 30  # siempre pide la tool, nunca responde
     ollama.text2sql_answers = [text_answer("Ese dato no existe.")] * 30

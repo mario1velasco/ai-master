@@ -43,14 +43,6 @@ ASK_AGAIN = (
     "No se ha podido sacar el dato con esta pregunta. Vuelve a llamar a query_db con una pregunta más sencilla o "
     "con cada dato por separado."
 )
-# FIX02, el límite: el reto «Detecta bucles» de `tema8-agentes/sesion1/agente_minimo.py` (`MAX_REPETICIONES = 2`).
-# Desvío: allí cuenta las llamadas con los mismos argumentos; aquí el modelo cambia la pregunta en cada intento, así
-# que cuenta las que acabaron en `sql_error`. La siguiente no se ejecuta y el modelo lee el aviso (el de clase)
-MAX_FAILED_QUERIES = 2
-STOP_ASKING = (
-    f"query_db ya ha fallado {MAX_FAILED_QUERIES} veces en esta conversación. No la vuelvas a llamar. Explica al "
-    "cliente que ahora mismo no puedes consultar ese dato y ofrécele una alternativa."
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,20 +114,13 @@ def _timed_ask(question: str, con: duckdb.DuckDBPyConnection) -> QueryDbRun:
 
 
 def build_query_db_tool(con: duckdb.DuckDBPyConnection, guards: Guardrails | None, session: Session | None) -> BaseTool:
-    """La tool sobre la conexión `con`, con los guardarraíles del turno (None si están apagados).
-
-    Se construye una por turno, así que el recuento de consultas fallidas (FIX02) es el del turno.
-    """
+    """La tool sobre la conexión `con`, con los guardarraíles del turno (None si están apagados)."""
     if guards is not None and session is None:  # fallo cerrado: sin sesión no se puede comprobar nada
         raise ValueError("Con guardarraíles, query_db necesita la sesión del cliente.")
-    failed_queries = 0
 
     @tool(description=QUERY_DB_DESCRIPTION, response_format="content_and_artifact")
-    def query_db(question: str) -> tuple[str, QueryDbRun | Block | None]:
-        nonlocal failed_queries
+    def query_db(question: str) -> tuple[str, QueryDbRun | Block]:
         with _DB_LOCK:  # también las comprobaciones, que consultan la misma conexión
-            if failed_queries >= MAX_FAILED_QUERIES:  # FIX02: no se ejecuta, se avisa al modelo
-                return STOP_ASKING, None
             # Capa 1, antes de ejecutar (`revisar_herramienta` de clase)
             if guards is not None and session is not None:
                 if (reason := guards.check_tool("query_db", {"question": question}, session)) is not None:
@@ -145,8 +130,6 @@ def build_query_db_tool(con: duckdb.DuckDBPyConnection, guards: Guardrails | Non
             if guards is not None and session is not None:
                 if (reason := guards.check_result(run.result, session)) is not None:
                     return _blocked(reason)
-            if run.result.status is SqlStatus.sql_error:
-                failed_queries += 1
         return _for_model(run.result), run
 
     return query_db
