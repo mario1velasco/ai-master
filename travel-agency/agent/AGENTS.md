@@ -33,7 +33,8 @@ comando; `rag` desde la fase 8), `langgraph`, `langchain-ollama`, `ollama`, `htt
 - `src/agent/model.py`: `build_model()` (`ChatOllama` con la configuración del entorno), `as_component_error()`
   (errores de Ollama → `ComponentError`) y `llm_call_fields()` (los campos de `LlmCallMetrics`).
 - `src/agent/tools.py`: la tool `query_db` (descripción para el modelo, lo que ve el modelo con `_for_model`, el
-  `artifact` `QueryDbRun` y el candado de DuckDB), las capas 1 y 3 antes y después de text2sql, y `TOOL_BUILDERS`
+  `artifact` `QueryDbRun`, el candado de DuckDB y el error que dice qué hacer con su límite, FIX02), las capas 1 y 3
+  antes y después de text2sql, y `TOOL_BUILDERS`
   (el catálogo por nombre del que eligen los perfiles).
 - `src/agent/__main__.py`: el comando `python -m agent -q "…"`.
 - `tests/conftest.py`: `con` de sesión con `open_db(FIXTURES_DIR)`, `log_dir` (telemetría a una carpeta temporal, en
@@ -91,7 +92,10 @@ datos de `15_analista.py` (tema 7 S2), `estado_inicial()` de `flujo.py` y los er
   (`error_type = recursion_limit_reached`). Como `invoke` pierde los mensajes al cortar, ese evento se guarda con las
   métricas base, sin recuentos.
 - La tool devuelve al modelo SQL, filas y `truncated` de cada consulta, sin métricas; con `no_sql`, el texto de
-  text2sql; con `sql_error`, las consultas buenas y el error del validador. `content_and_artifact` para que el código
+  text2sql; con `sql_error`, las consultas buenas, el error del validador y qué hacer (FIX02 de TRAVEL-012: «vuelve a
+  llamar a query_db…», y tras 2 consultas fallidas en el turno la siguiente no se ejecuta y el modelo lee que pare,
+  como el reto «Detecta bucles» de `agente_minimo.py`, contando las fallidas y no los argumentos repetidos).
+  `content_and_artifact` para que el código
   se quede con el `SqlResult` y lo que tardó (`QueryDbRun`).
 - Descripción de la tool en una constante (`QUERY_DB_DESCRIPTION`) y no en el docstring, para que no le llegue al
   modelo con saltos de línea y sangría.
