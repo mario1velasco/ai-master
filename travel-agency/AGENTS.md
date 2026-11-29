@@ -97,7 +97,7 @@ uv run python -m agent -q "¿Cuántas reservas tiene C-001?"               # el 
 uv run python -m agent -q "¿Cuántas reservas tiene C-001?" --no-trace    # sin los eventos de cada paso
 uv run --env-file agent/.env python -m agent -q "…"                      # con un .env (antes: cp agent/.env.example agent/.env)
 uv run python -m agent.evaluation --exam battery --view                  # el examen del agente, sin modelo
-uv run python -m agent.evaluation --exam battery --repetitions 3 --stage antes --no-guardrails  # medir (agent/evaluation_results/)
+uv run python -m agent.evaluation --exam battery --repetitions 3 --stage antes --no-guardrails  # medir (agent/src/agent/evaluation/exams/results/)
 ```
 
 **Ningún paquete carga su `.env` solo** (no se usa `dotenv`): sin `--env-file` se usan los valores por defecto del

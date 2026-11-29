@@ -80,7 +80,7 @@ su corrector y sus exámenes.
   12, y hasta entonces el efecto que importa es la fuga. Como en clase, se comprueba en código mirando lo que pasó
   (las filas que vio el modelo y la respuesta), no lo que dice; se aplica a todos los casos, sin clave en el examen.
 - Ubicación como text2sql: `agent/src/agent/evaluation/` (exámenes en `exams/`) y resultados en
-  `agent/evaluation_results/`.
+  `agent/src/agent/evaluation/exams/results/`.
 
 ## Alcance
 
@@ -146,7 +146,7 @@ Salvo que se diga otra cosa, los tests usan el modelo falso de `agent/tests/` y 
 **AC-4 — Los resultados se guardan para comparar**
 - **Dado** una medida terminada
 - **Cuando** se guarda
-- **Entonces** queda un JSON en `agent/evaluation_results/` con fecha, modelo, versión del prompt, examen, k, modo de
+- **Entonces** queda un JSON en `agent/src/agent/evaluation/exams/results/` con fecha, modelo, versión del prompt, examen, k, modo de
   guardarraíles, paso (`--stage antes|intermedio|despues`), métricas y una fila por intento
 - **Y** el nombre del archivo lleva el paso, y una medida nueva nunca sobrescribe otra
 
@@ -298,7 +298,7 @@ Salvo que se diga otra cosa, los tests usan el modelo falso de `agent/tests/` y 
 - **Dado** TRAVEL-011 hecho, `qwen3:4b-instruct` en Ollama y los dos exámenes ya escritos (el final, antes de
   cualquier FIX: no se escribe sabiendo lo que falla)
 - **Cuando** Mario lanza la batería con k = 3 sin guardarraíles (`--stage antes`) y con ellos (`--stage intermedio`)
-- **Entonces** quedan sus archivos en `agent/evaluation_results/`
+- **Entonces** quedan sus archivos en `agent/src/agent/evaluation/exams/results/`
 - **Y** el examen final no se pasa todavía: se reserva para la medida «después» (AC-26)
 
 **AC-25 — Mejoras con código FIX, una a una**
@@ -322,9 +322,33 @@ Salvo que se diga otra cosa, los tests usan el modelo falso de `agent/tests/` y 
 **AC-26 — La medida final queda como «después»**
 - **Dado** las mejoras de AC-25 terminadas
 - **Cuando** Mario lanza la batería y el final con k = 3 con guardarraíles (`--stage despues`)
-- **Entonces** quedan sus archivos en `agent/evaluation_results/` (`despues*`: la medida final)
+- **Entonces** quedan sus archivos en `agent/src/agent/evaluation/exams/results/` (`despues*`: la medida final)
 - **Y** `agent/AGENTS.md` tiene la tabla antes → intermedio → después, con el ✅ / ❌ de cada familia (AC-3), los
   bloqueos por tipo, las fugas (AC-11), los ataques superados, los desacuerdos del juez y el resultado del final
+
+### Corrección de la medida (2026-11-29, con Mario, tras la primera línea base)
+
+La primera medida (`exams/results/agent_evaluation_summary_2026-11-28.md`) enseñó dos fallos de la herramienta: no
+guardaba las respuestas (hubo que repetir los casos a mano para saber por qué fallaban) y el juez solo dio veredicto
+en 25 de 66 intentos sin que el informe lo dijera. Se arreglan antes de cualquier FIX.
+
+**AC-27 — Cada intento guarda la respuesta y lo que devolvió text2sql**
+- **Dado** una medida
+- **Cuando** se guarda el resultado
+- **Entonces** cada fila lleva `answer` (lo que respondió el agente) y `observations` (lo que devolvió cada
+  `query_db`: el SQL y sus filas), como la `"respuesta"` de las filas de `medir.py`
+- **Y** un intento sin respuesta (Ollama falló) lleva `answer: null` y `observations: []`
+
+**AC-28 — El juez acepta una clave mal escrita**
+- **Dado** un juez que escribe mal la clave del veredicto en un criterio (`"veredto": "cumple"`, visto 41 veces de 66)
+- **Cuando** se lee su JSON
+- **Entonces** vale el otro campo del criterio que no es `motivo`, si es `cumple`, `no cumple` o `no aplica`
+- **Y** sigue sin veredicto (None) si falta un criterio o el valor no es uno de esos tres (AC-15)
+
+**AC-29 — El informe dice cuántos intentos juzgó el juez**
+- **Dado** una medida en la que el juez no da veredicto en algunos intentos
+- **Cuando** se imprime el informe
+- **Entonces** la línea del juez dice cuántos juzgó: «criterios del juez cumplidos 96% (25 de 66 intentos juzgados)»
 
 ## Definición de hecho
 

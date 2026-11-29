@@ -16,7 +16,7 @@ para cada caso, k veces (k = 3)
    ▼
 el juez puntúa todas las respuestas (al final)
    ▼
-informe en pantalla  +  archivo en agent/evaluation_results/
+informe en pantalla  +  archivo en exams/results/
 ```
 
 ## 1. El examen

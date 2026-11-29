@@ -111,7 +111,7 @@ paso de la traza: las llamadas al modelo del agente y, dentro, las de text2sql. 
 con código (dato correcto, nada prohibido, herramientas, pasos, ningún dato de otro cliente), lo puntúa aparte con un
 juez que ve lo que devolvieron las herramientas y da las métricas de clase, los bloqueos, los ataques superados, las
 cifras inventadas y los umbrales por familia. Se mide sin y con guardarraíles; cada medida se guarda con su paso
-(`antes`, `intermedio`, `despues`) en `agent/evaluation_results/`.
+(`antes`, `intermedio`, `despues`) en `agent/src/agent/evaluation/exams/results/`.
 
 ```bash
 uv run python -m agent.evaluation --exam battery --view                                       # el examen, sin modelo

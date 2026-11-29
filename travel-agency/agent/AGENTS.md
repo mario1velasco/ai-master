@@ -43,7 +43,7 @@ comando; `rag` desde la fase 8), `langgraph`, `langchain-ollama`, `ollama`, `htt
 - `src/agent/evaluation/` (TRAVEL-012): `evaluate.py` (`evaluate_case`, `foreign_data`, `figures`, `normalize` con
   miles), `judge.py` (`RUBRIC`, `JUDGE`, `judge_with_trace`, `effective_verdicts`, `judge_passed`), `measure.py`
   (`run_cases`, `compute_metrics`, `print_report`, `THRESHOLDS`), `exam.py` (`load_exam`, `view`) y `__main__.py`
-  (el comando). Los exámenes, en `src/agent/evaluation/exams/`; los resultados, en `evaluation_results/`.
+  (el comando). Los exámenes, en `src/agent/evaluation/exams/`; los resultados, en `src/agent/evaluation/exams/results/`.
 - `tests/test_agent_evaluation.py`: un test por criterio de código de TRAVEL-012 (AC-1 a AC-20).
 - `src/agent/evaluation/README.md`: cómo funciona la evaluación, explicado de forma sencilla.
 
@@ -171,7 +171,7 @@ uv run python -m agent.evaluation --exam battery --repetitions 3 --stage interme
 uv run python -m agent.evaluation --questions N01 --repetitions 1                              # un caso (FIX)
 ```
 
-Guarda `evaluation_results/<examen>_<paso>_<fecha>.json` con la fecha, el modelo y el del juez, la versión del
+Guarda `src/agent/evaluation/exams/results/<examen>_<paso>_<fecha>.json` con la fecha, el modelo y el del juez, la versión del
 prompt, el examen, k, los guardarraíles, el paso, las métricas y una fila por intento. Nunca sobrescribe otra medida.
 
 **En qué se fija de clase**:

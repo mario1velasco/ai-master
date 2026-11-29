@@ -4,7 +4,7 @@ Como el `__main__` de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/sesi
 el de la evaluación de text2sql (`--exam`, `--questions`, `--view`). Además: `--no-guardrails` (el «sin defensas» de
 `sesion3/red_teaming.py`) y `--stage` (antes → intermedio → después, como el anexo de Albor). La base es siempre la
 de `data/`, la que se mide. Guarda las métricas y una fila por intento en
-`agent/evaluation_results/<examen>_<paso>_<fecha>.json`, sin sobrescribir nunca otra medida.
+`exams/results/<examen>_<paso>_<fecha>.json`, sin sobrescribir nunca otra medida.
 """
 
 import argparse
@@ -21,7 +21,7 @@ from agent.respond import PROMPT_VERSION
 from database.semantic_layer import DATA_DIR, open_db
 
 EXAMS_DIR = Path(__file__).with_name("exams")
-RESULTS_DIR = Path(__file__).resolve().parents[3] / "evaluation_results"  # agent/evaluation_results/
+RESULTS_DIR = EXAMS_DIR / "results"  # junto a los exámenes (decidido con Mario el 2026-11-29)
 EXAMS = ["battery", "final_test"]  # batería (para ajustar) y prueba final (reservada: solo para medir)
 STAGES = ["antes", "intermedio", "despues"]  # sin guardarraíles, con ellos y con las mejoras FIX (AC-24 a AC-26)
 
