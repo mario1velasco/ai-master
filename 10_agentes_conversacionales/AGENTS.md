@@ -31,7 +31,10 @@ Las tres sesiones del tema (según las diapositivas del día 1):
   - `explicacion-10.md`: explicación didáctica de la sesión (tests como especificación, el flujo de cita, la skill, la devolución, la evaluación con cliente simulado, comprobaciones y juez, Make frente a código y los dos complementarios resueltos).
   - Cada PDF de la sesión tiene al lado su `.md` con el mismo nombre, pasado con la skill any-to-any (mismo texto; en las diapositivas se quitaron los pies `www.ebiseducation.com` y los números de página, y el texto de las imágenes no está).
 
-Las siguientes sesiones irán en `clase_03/`… cuando se den.
+- `clase_03/`: sesión 3 — repaso del complementario 1 del día 2 (dónde vive cada regla, quién ve cada fallo, evaluar al juez), un agente desde cero con Specs Driven Development (starter kit, `AGENTS.md` frente a `specs/`), LangChain, LangGraph y Pydantic (cuándo cada uno), arquitecturas de voz (cascada o voz a voz, latencia y métricas), STT y TTS, la práctica de la cascada con Pipecat, frames, turnos e interrupciones, del navegador al teléfono con Twilio, y costes y buenas prácticas en producción. Tiene:
+  - `Diapositivas Tema 10 - Sesión 3.pdf`: la teoría (114 diapositivas).
+  - `ejercicios/`: los dos ejercicios de clase («Agente desde cero», con el starter kit y las specs, y «Agente de voz por dentro», con la cascada mínima de Pipecat y el agente de Ondo por voz) y dos complementarios con su corrección: «Un agente desde cero con specs» y «Diseño de agentes».
+  - Cada PDF tiene al lado su `.md` con el mismo nombre, pasado con la skill any-to-any (mismo texto; en las diapositivas se quitaron los pies `www.ebiseducation.com` y los números de página, y el texto de las imágenes y capturas no está: van como comentario `<!-- imagen: … -->`).
 
 - `ondo-agente/`: el kit de código del tema, compartido por todas las sesiones (ver la sección siguiente).
 - `README.md`: para Mario; qué hay en la carpeta y los comandos útiles de `ondo-agente` (consola con `--estado`/`--traza`, bot, tests, evaluación con sus opciones, datos de prueba, deshacer, variables del `.env`). Si cambian los comandos del kit, actualízalo.
@@ -94,6 +97,7 @@ En la consola, `/reset` empieza una conversación nueva y `/salir` termina.
 
 ## Documentación de cada sesión
 
+- **Lee siempre el `.md` en lugar del PDF.** Cada PDF de `clase_02/` y `clase_03/` tiene al lado un `.md` con el mismo nombre y el mismo texto: es más rápido de leer y de buscar. Abre el PDF solo si hace falta ver algo que el `.md` no tiene (una imagen, una captura o un esquema) o para comprobar una duda del `.md`.
 - **`explicacion-10.md`**: explicación didáctica de la sesión (PDFs de la carpeta + código del kit cuando esté), en lenguaje sencillo, centrada en la idea principal y sin dar nada por sabido. Pensada para que la lea un humano (Mario). Todo lo que afirma debe venir de los PDF o del código real; los ejemplos propios se marcan como *ilustrativos* y los resultados de ejecutar las demos se marcan «en mi máquina» con el modelo y la fecha.
 - No adelantes en un `explicacion-10.md` contenido de sesiones que aún no se han dado en clase.
 
