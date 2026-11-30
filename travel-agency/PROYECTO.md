@@ -1207,6 +1207,16 @@ examen del tema 9»), como la fase 5 con TRAVEL-007 y TRAVEL-008.
    muestra que falla en las preguntas típicas de un cliente, se prueba el grafo del tema 10 (Ondo): interpretar →
    `ruta()` → consultas fijas sobre las vistas para lo típico y `text2sql` para el resto → redactar. Detalle en
    TRAVEL-012, «Preguntas abiertas».
+6. Herramientas del agente en un **servidor MCP** (`@mcp.tool()`, como `ondo_mcp/server.py` del tema 10 y
+   `06_mcp/02-mcp/Recursos/ebis-calendar-api-mcp/`) o como `@tool` de LangChain dentro de `agent/` (lo de ahora).
+   *Abierta el 2026-11-30, con Mario:* el profesor lo recomienda como buena práctica (herramientas que puede usar
+   cualquier cliente y que validan en el servidor). **No se cambia en la fase 7**: `query_db` se construye con la
+   `Session` y la conexión filtrada por cliente (TRAVEL-011) y devuelve un artefacto con métricas
+   (`content_and_artifact`); por MCP, el `client_id` tendría que viajar en cada llamada sin que lo ponga el modelo, el
+   artefacto se perdería y DuckDB viviría en otro proceso. Se decide en **TRAVEL-013**: con el patrón de Ondo las
+   herramientas las llama el código, que pasa el cliente de la sesión, y las consultas fijas son candidatas naturales a
+   `@mcp.tool()`. No es lo mismo que la fase 13, que publica el chat entero como una sola tool. Detalle en TRAVEL-013,
+   «Pregunta abierta: herramientas en un servidor MCP».
 
 ### Fases extra (una vez acabado el proyecto)
 

@@ -244,9 +244,34 @@ Los guardarraíles de entrada y de salida se quedan donde están: antes de `inte
 
 **De Ondo, todavía no:** `identificar` (el cliente lo pone la sesión de la API, fase 7); la ficha que recuerda entre
 turnos y `reparar` (necesitan memoria, fase 7b); `escalar` y `ya_escalado` (fase 12; hoy solo está el mensaje fijo
-«te paso con un compañero»); el MCP (fase 13, extra); `resumir` (solo sirve para escalar).
+«te paso con un compañero»); el MCP del chat (fase 13, extra; el servidor MCP de las herramientas es la pregunta
+abierta de abajo); `resumir` (solo sirve para escalar).
 
 **Lo que se mantiene de arriba:** la misma firma que tool calling (`strategy` en `respond()` y el mismo
 `AgentAnswer`), la comparación con la batería de TRAVEL-012 y un **examen final nuevo y reservado**, escrito antes de
 empezar. También las **citas y el verificador** que quedaban de la fase 6 (TRAVEL-006) se hacen con el RAG, en la
 fase 8: las citas `[S#]` / `[D#]` tienen sentido con documentos.
+
+## Pregunta abierta: herramientas en un servidor MCP (2026-11-30, con Mario)
+
+**Qué.** Las herramientas de los nodos (`fixed_query`, `text2sql`, `inform`) como `@mcp.tool()` en un servidor propio
+(por ejemplo `travel_mcp/`), como `ondo_mcp/server.py` de Ondo y `06_mcp/02-mcp/Recursos/ebis-calendar-api-mcp/`, en
+vez de funciones o `@tool` de LangChain dentro de `agent/`. El profesor lo recomienda como buena práctica: las
+herramientas no son del agente (las puede usar otro cliente, como el chat de VS Code, y se prueban solas con MCP
+Inspector) y validan en el servidor lo que se les pida. Decisión 6 de `PROYECTO.md`.
+
+**Por qué aquí y no antes.** Con el patrón de Ondo las herramientas **las llama el código, no el modelo**: el código
+pasa el `client_id` de la sesión, como Ondo pasa el email ya identificado, y el modelo no puede pedir datos de otro
+cliente. Y las consultas fijas (hora prevista, maleta por trayecto, retraso…) son funciones con parámetros cerrados:
+el caso típico de una tool MCP. En la fase 7 no se toca: `query_db` lleva dentro la `Session` y la conexión filtrada
+(TRAVEL-011).
+
+**A resolver al reescribir el ticket con `plan-ticket`:**
+- **El alcance del cliente.** Si otro cliente usa el servidor, `client_id` es un argumento más: el alcance lo tiene
+  que imponer el propio servidor (conexión filtrada por cliente, capa 2 de TRAVEL-011) o quedar claro que solo lo
+  llama el código del agente.
+- **Las métricas.** Hoy viajan en el artefacto de `content_and_artifact` (`QueryDbRun`, `Block`); por MCP solo llega
+  lo serializable (resultado estructurado), o las mide el servidor con su propia telemetría.
+- **DuckDB en otro proceso**, con su candado, y una sesión MCP abierta mientras funciona el agente (como
+  `agente/herramientas.py` de Ondo) para no pagar el arranque en cada llamada.
+- **Medirlo**: latencia con y sin MCP en la batería de TRAVEL-012.
