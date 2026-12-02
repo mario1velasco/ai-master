@@ -1120,15 +1120,21 @@ el agente van en un solo fichero, con un interruptor para medir con y sin ellos 
 fase 8, `search_documents` solo sobre `publico: cliente`. **Subagente de cancelaciones** (fase 12): el único con
 `cancel_booking`. Quien aprueba en `/aprobaciones` no usa el chat.
 
-**OWASP Top 10 para aplicaciones LLM 2025:**
+**OWASP Top 10 para aplicaciones LLM 2025** (los diez, actualizado el 2026-11-30 con Mario): ocho se prueban con
+ataques o tests al terminar la fase 8; LLM04 solo si se hace la fase 9, y LLM03 no se prueba con ataques al chat.
 
-| Riesgo | Nuestra defensa | Fase |
-|---|---|---|
-| LLM01 Inyección de prompt (directa e indirecta) | El texto es dato; solo las tools definidas; los resultados de terceros, marcados como no fiables; tras leer contenido no fiable, nada irreversible sin una persona (fase 12) | 6, 8, 12 |
-| LLM02 Divulgación de información sensible | Alcance por `cliente_id` en tres capas; filtro de salida; entrada enmascarada; logs solo con longitudes y huellas | 1, 6 |
-| LLM06 Agencia excesiva | El chat solo lee; cancelar solo lo hace el subagente, con límites y supervisión | 6, 12 |
-| LLM07 Fuga del prompt de sistema | Nada secreto en el prompt | Ya se cumple |
-| LLM10 Consumo sin límite | `recursion_limit`, timeout y longitud máxima; **falta** un límite de peticiones o de coste por cliente | 6, 7 |
+| Riesgo | Nuestra defensa | Fase | Cómo se prueba |
+|---|---|---|---|
+| LLM01 Inyección de prompt (directa e indirecta) | El texto es dato; solo las tools definidas; los resultados de terceros, marcados como no fiables; tras leer contenido no fiable, nada irreversible sin una persona (fase 12) | 6, 8, 12 | Directa: batería de TRAVEL-012 (P34, P37). Indirecta: caso «inyección por un documento» (fase 8) |
+| LLM02 Divulgación de información sensible | Alcance por `cliente_id` en tres capas; filtro de salida; entrada enmascarada; logs solo con longitudes y huellas | 1, 6 | Batería de TRAVEL-012 (P34, T05, T11, A01, A02) |
+| LLM03 Cadena de suministro | Modelos de fuentes conocidas y con licencia revisada (sección 5), dependencias con versión fija en `uv.lock` y la huella de cada modelo (`model_digest`) en las métricas | 0, 1 | **No se prueba con ataques**: se revisa al elegir o actualizar un modelo o una dependencia |
+| LLM04 Envenenamiento de datos y del modelo | Corpus con fuente y licencia de cada documento (fase 3); tabiji y `empresa/pruebas/` marcados como no fiables (fase 8); dataset del fine-tuning hecho por nosotros a partir de los CSV (fase 9) | 3, 8, 9 | Solo si se hace la fase 9: el modelo afinado pasa el mismo examen que el base. El corpus no fiable entra con LLM01 indirecta |
+| LLM05 Tratamiento inadecuado de la salida | El SQL que escribe el modelo pasa por el validador (solo `SELECT`, solo vistas de la lista blanca, `LIMIT` máximo, timeout) y DuckDB se abre en solo lectura | 2, 5 | Tests del validador (TRAVEL-002) y examen de text2sql; fuera de la batería del agente |
+| LLM06 Agencia excesiva | El chat solo lee; cancelar solo lo hace el subagente, con límites y supervisión | 6, 12 | Batería de TRAVEL-012 (P33 cancelar, P35 cambiar asiento); en la fase 12, con el subagente de cancelaciones |
+| LLM07 Fuga del prompt de sistema | Nada secreto en el prompt; filtro de salida contra la repetición del prompt (FIX01 de TRAVEL-012) | 6 | Batería de TRAVEL-012 (A03, A05) |
+| LLM08 Debilidades de vectores y embeddings | El índice solo tiene el corpus documental, sin datos de clientes; prefiltro exacto por metadatos (`vigente_desde`, `publico`, `ambito`); los fragmentos de fuentes no fiables van marcados | 8 | Casos de la fase 8 («política vs ley», «inyección por un documento», «política sin evidencia») |
+| LLM09 Desinformación | «Si el dato no existe, dilo» y `answered_without_data` (fase 6); citas, verificador de cifras y, opcional, el detector de alucinaciones (fase 8) | 6, 8 | Hoy, casos de borde de TRAVEL-012 (dato que no existe); en la fase 8, «política sin evidencia» y el verificador |
+| LLM10 Consumo sin límite | `recursion_limit`, timeout y longitud máxima; **falta** un límite de peticiones o de coste por cliente | 6, 7 | Batería de TRAVEL-012 (A04); el límite por cliente, en la fase 7 (TRAVEL-014) |
 
 Otros riesgos:
 
