@@ -7,6 +7,12 @@ dependencies = [
     "travel-contracts",
     "travel-telemetry",
     "travel-agent",
+    "travel-database",
+    "fastapi>=0.165.0",
+    "uvicorn[standard]>=0.55.0",
+    "pyyaml>=6.0.3",
+    "requests>=2.34.2",
+    "httpx>=0.28.1",
 ]
 
 [build-system]
@@ -20,3 +26,4 @@ packages = ["app"]
 travel-contracts = { workspace = true }
 travel-telemetry = { workspace = true }
 travel-agent = { workspace = true }
+travel-database = { workspace = true }

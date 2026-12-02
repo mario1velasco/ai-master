@@ -1,0 +1,34 @@
+"""Esquemas de petición y respuesta de la API (Pydantic v2), como `app/dto.py` de triage.
+
+No van en `contracts/`: solo los usa la API y nada importa `api`. Se apoyan en los tipos de `contracts/` sin copiarlos
+(`PROYECTO.md` §7, «Contrato de respuesta»).
+"""
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from contracts.agent import AgentStatus, Source
+from contracts.metrics import AgentMetrics, Versions
+
+
+class MessageRequest(BaseModel):
+    """Un mensaje del cliente al asistente."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(description="Lo que escribe el cliente.")
+
+
+class MessageResponse(BaseModel):
+    """La respuesta del turno: los campos del `AgentAnswer` que enseña el §7 más lo que decide la API."""
+
+    session_id: str = Field(description="Sesión de la conversación.")
+    answer: str = Field(description="Texto de la respuesta.")
+    status: AgentStatus = Field(description="Estado final del turno del agente.")
+    answered_without_data: bool = Field(description="True si la respuesta no se apoya en ninguna consulta.")
+    sources: list[Source] = Field(description="Una por cada consulta que salió bien.")
+    tools_used: list[str] = Field(description="Herramientas usadas en el turno.")
+    escalate_to_human: bool = Field(description="True si el turno pasa a una persona del equipo (lo decide la API).")
+    escalation_reason: str | None = Field(default=None, description="Por qué se escala; null si no se escala.")
+    versions: Versions = Field(description="Versiones de lo que influyó en la respuesta.")
+    trace_id: str = Field(description="Traza del turno: su detalle está en GET /sessions/{session_id}/trace.")
+    metrics: AgentMetrics | None = Field(description="Métricas del turno del agente.")

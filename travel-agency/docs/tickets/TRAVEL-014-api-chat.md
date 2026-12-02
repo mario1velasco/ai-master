@@ -60,9 +60,8 @@ api/
 │   │   ├── agent_service.py # elige agente real o mock                                          (llm_service.py)
 │   │   └── alert_service.py # lee los eventos del día y de la semana → domain/alerts.py
 │   ├── api_clients/
-│   │   └── agent_client.py  # único módulo que importa agent/                                   (anthropic_client.py)
-│   ├── llm/
-│   │   └── mock.py          # agente simulado determinista                                     (mock.py)
+│   │   ├── agent_client.py  # único módulo que importa agent/                                   (anthropic_client.py)
+│   │   └── agent_mock.py    # agente simulado determinista                                     (llm/mock.py)
 │   └── utils/
 │       └── observability.py # span api.* con ApiMetrics de contracts/                           (observability.py)
 ├── tests/                   # test_api_*.py (nombres únicos en el workspace)
@@ -73,7 +72,7 @@ Qué no se copia de triage:
 
 | De triage | Aquí | Motivo |
 |---|---|---|
-| `llm/prompts.py` | No | El LLM no vive en la API: está en `agent/` |
+| Carpeta `llm/` | No | El LLM no vive en la API: está en `agent/`. Sin `prompts.py`; el mock simula al agente entero y va junto a `agent_client.py` |
 | `scripts/check_keys.py`, rotación de claves | No | Modelos locales, sin claves |
 | `utils/logger.py` | No | Ya está `telemetry.get_logger` |
 | `domain/schemas.py` (`ConversationState`) | No | No hay estado de caso; `AgentAnswer` y `ApiMetrics` ya están en `contracts/` |

@@ -1,0 +1,7 @@
+app:
+  name: "Travel Agency API"
+  version: "0.1.0"
+  port: 8200                 # distinto de triage (8100) para poder tener ambos levantados
+
+agent:
+  use_mock: false            # true: agente simulado determinista (tests y demos sin Ollama)
