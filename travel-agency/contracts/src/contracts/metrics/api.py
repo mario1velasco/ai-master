@@ -5,6 +5,7 @@ from http import HTTPMethod
 from pydantic import Field
 
 from contracts.metrics.base import BaseMetrics
+from contracts.metrics.enums import EscalationReason
 
 
 class ApiMetrics(BaseMetrics):
@@ -24,3 +25,5 @@ class ApiMetrics(BaseMetrics):
     response_bytes: int = Field(ge=0, description="Tamaño del cuerpo de la respuesta.")
     session_turn: int | None = Field(default=None, ge=1, description="Número de turno dentro de la sesión.")
     summary_applied: bool = Field(default=False, description="True si en este turno se resumió el historial.")
+    escalated: bool = Field(default=False, description="True si el turno pasó a una persona del equipo.")
+    escalation_reason: EscalationReason | None = Field(default=None, description="Por qué se escaló; null si no.")

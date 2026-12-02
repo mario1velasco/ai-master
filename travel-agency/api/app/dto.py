@@ -7,7 +7,7 @@ No van en `contracts/`: solo los usa la API y nada importa `api`. Se apoyan en l
 from pydantic import BaseModel, ConfigDict, Field
 
 from contracts.agent import AgentStatus, Source
-from contracts.metrics import AgentMetrics, Versions
+from contracts.metrics import AgentMetrics, EscalationReason, Versions
 
 
 class MessageRequest(BaseModel):
@@ -28,7 +28,7 @@ class MessageResponse(BaseModel):
     sources: list[Source] = Field(description="Una por cada consulta que salió bien.")
     tools_used: list[str] = Field(description="Herramientas usadas en el turno.")
     escalate_to_human: bool = Field(description="True si el turno pasa a una persona del equipo (lo decide la API).")
-    escalation_reason: str | None = Field(default=None, description="Por qué se escala; null si no se escala.")
+    escalation_reason: EscalationReason | None = Field(default=None, description="Por qué se escala; null si no.")
     versions: Versions = Field(description="Versiones de lo que influyó en la respuesta.")
     trace_id: str = Field(description="Traza del turno: su detalle está en GET /sessions/{session_id}/trace.")
     metrics: AgentMetrics | None = Field(description="Métricas del turno del agente.")

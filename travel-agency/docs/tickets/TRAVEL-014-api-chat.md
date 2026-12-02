@@ -62,8 +62,7 @@ api/
 │   ├── api_clients/
 │   │   ├── agent_client.py  # único módulo que importa agent/                                   (anthropic_client.py)
 │   │   └── agent_mock.py    # agente simulado determinista                                     (llm/mock.py)
-│   └── utils/
-│       └── observability.py # span api.* con ApiMetrics de contracts/                           (observability.py)
+│   └── middleware.py        # evento api.* (ApiMetrics) de cada petición, raíz de su traza       (observability.py)
 ├── tests/                   # test_api_*.py (nombres únicos en el workspace)
 ├── config.yml · Makefile · .env.example · README.md · AGENTS.md
 ```
@@ -140,6 +139,11 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 16. **En los tests**, los escenarios que el mock no da (límite de pasos, errores de Ollama, cliente que no existe)
     sustituyen al agente en `api_clients/agent_client.py`, la frontera con `agent/`. El camino normal usa el mock
     determinista de `config.yml`, como triage.
+17. **El evento `api` lo escribe un middleware HTTP** (`@app.middleware("http")`, acordado en el ciclo de AC-20,
+    2026-12-02), no cada ruta como `_log_error` en tema 4 `Clases/05/app.py` y triage. En clase solo hay middleware
+    de CORS (`03_API_Integracion_servicios/03_mi_api.py`). Así todas las peticiones dejan su evento, también los 422
+    de Pydantic y los 404, con el código y los tamaños reales. Lo que solo sabe el turno (si se escaló) lo deja la
+    ruta en `request.state`.
 
 ## Alcance
 

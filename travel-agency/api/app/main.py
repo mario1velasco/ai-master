@@ -5,10 +5,11 @@ El LLM no vive aquí: cada turno lo contesta el paquete `agent/` (`PROYECTO.md` 
 
 from typing import Annotated
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 
 from app import config
 from app.dto import HealthResponse, MessageRequest, MessageResponse
+from app.middleware import api_event
 from app.services import agent_service, chat_service
 from contracts.errors import ComponentError
 
@@ -25,6 +26,7 @@ HTTP_STATUS = {
 }
 
 app = FastAPI(title=config.APP_CONFIG["app"]["name"], version=config.APP_CONFIG["app"]["version"])
+app.middleware("http")(api_event)
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -41,12 +43,20 @@ def health() -> HealthResponse:
 
 @app.post("/sessions/{session_id}/messages", response_model=MessageResponse)
 def post_message(
-    session_id: str, request: MessageRequest, x_client_id: Annotated[str | None, Header()] = None
+    session_id: str,
+    request: MessageRequest,
+    http_request: Request,
+    x_client_id: Annotated[str | None, Header()] = None,
 ) -> MessageResponse:
     if x_client_id is None:
         detail = {"code": "missing_client", "component": "api", "message": "Falta la cabecera X-Client-Id."}
         raise HTTPException(status_code=401, detail=detail)
     try:
-        return chat_service.process_message(session_id=session_id, client_id=x_client_id, request=request)
+        response = chat_service.process_message(session_id=session_id, client_id=x_client_id, request=request)
     except ComponentError as exc:
+        http_request.state.error_code = exc.code  # para el evento `api` del middleware
         raise HTTPException(status_code=HTTP_STATUS.get(exc.code, 503), detail=exc.as_dict()) from exc
+    # Para el evento `api` del middleware: solo el turno sabe si se escaló
+    http_request.state.escalated = response.escalate_to_human
+    http_request.state.escalation_reason = response.escalation_reason
+    return response

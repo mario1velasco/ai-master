@@ -1,6 +1,7 @@
 """El chat por HTTP (TRAVEL-014): `POST /sessions/{session_id}/messages` con el agente simulado."""
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,6 +11,8 @@ from app.api_clients import agent_client
 from app.session.store import get_session
 from contracts.agent import AgentAnswer, Session
 from contracts.errors import ComponentError
+from contracts.metrics import Component
+from telemetry import events_path, read_events
 
 C001 = {"X-Client-Id": "C-001"}
 
@@ -94,6 +97,10 @@ def test_agent_error_translated_to_http(
     assert response.status_code == http_status
     assert response.json() == {"detail": {"code": code, "component": "ollama", "message": f"Error simulado: {code}."}}
     assert get_session("s-001") is None
+    # El evento de la API queda como error, con el código del agente
+    [event] = read_events(events_path(Component.api, datetime.now(UTC).date()))
+    assert event.metrics.status == "error"
+    assert event.metrics.error_type == code
 
 
 def test_blank_message_is_rejected(client: TestClient, agent_error: Callable[[str, str], None]) -> None:

@@ -22,3 +22,10 @@ class Component(StrEnum):
     conversion = "conversion"
     eval = "eval"
     finetune = "finetune"
+
+
+class EscalationReason(StrEnum):
+    """Por qué un turno del chat pasa a una persona del equipo (TRAVEL-014)."""
+
+    safety = "safety"  # el mensaje habla de un peligro (red de palabras de Ondo)
+    step_limit = "step_limit"  # el agente agotó sus pasos sin contestar
