@@ -3,8 +3,29 @@
 Cuándo un turno pasa a una persona del equipo, como `requires_human_review` → `send_to_human_review` de triage.
 """
 
+import re
+
 from contracts.agent import AgentStatus
 from contracts.metrics import EscalationReason
+
+# Red de seguridad que no depende del modelo, como `PELIGRO` de `agente/grafo.py` de Ondo (tema 10): estas palabras
+# siempre son un caso de seguridad. Trozos de palabra, sin distinguir mayúsculas (acordadas con Mario el 2026-12-02).
+DANGER = re.compile(
+    r"accidente|herid|hospital|emergencia|urgencia médica|ambulancia|robo|robad|atraco|agresión|incendio|fuego|"
+    r"terremoto|evacua|atentado|112",
+    re.IGNORECASE,
+)
+
+# Desvío 5: mensaje fijo (Ondo lo redacta con el modelo) y sin crear caso (no hay dónde guardarlo)
+SAFETY_MESSAGE = (
+    "Si estás en peligro o hay heridos, llama ya al 112 o al número de emergencias del país. Paso tu consulta a una "
+    "persona del equipo con prioridad."
+)
+
+
+def mentions_danger(message: str) -> bool:
+    """True si el mensaje habla de un peligro: se escala sin llamar al agente (`PELIGRO.search(texto)` de Ondo)."""
+    return DANGER.search(message) is not None
 
 
 def escalation_reason(status: AgentStatus) -> EscalationReason | None:

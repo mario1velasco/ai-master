@@ -31,3 +31,25 @@ def test_step_limit_escalates_to_human(client: TestClient, monkeypatch: pytest.M
     assert body["escalate_to_human"] is True
     assert body["escalation_reason"] == "step_limit"
     assert body["answer"] == LIMIT_MESSAGE
+
+
+SAFETY_MESSAGE = (
+    "Si estás en peligro o hay heridos, llama ya al 112 o al número de emergencias del país. Paso tu consulta a una "
+    "persona del equipo con prioridad."
+)
+
+
+def test_safety_message_escalates_without_agent(client: TestClient, agent_calls: list[str]) -> None:
+    response = client.post(
+        "/sessions/s-001/messages",
+        headers={"X-Client-Id": "C-001"},
+        json={"message": "Hemos tenido un accidente y mi hijo está herido"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["escalate_to_human"] is True
+    assert body["escalation_reason"] == "safety"
+    assert body["tools_used"] == []
+    assert body["answer"] == SAFETY_MESSAGE
+    assert agent_calls == []
