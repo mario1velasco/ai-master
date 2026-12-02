@@ -7,8 +7,9 @@ from contracts.agent import Session
 
 
 def process_message(session_id: str, client_id: str, request: MessageRequest) -> MessageResponse:
+    answer = get_agent_answer(request.message, Session(client_id=client_id))
+    # La sesión se crea cuando el agente contesta: si falla (p. ej., un cliente que no existe) no queda nada
     session = get_or_create_session(session_id, client_id)
-    answer = get_agent_answer(request.message, Session(client_id=session.client_id))
     session.trace_ids.append(answer.trace_id)
     return MessageResponse(
         session_id=session_id,

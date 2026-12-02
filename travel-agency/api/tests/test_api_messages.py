@@ -1,8 +1,13 @@
 """El chat por HTTP (TRAVEL-014): `POST /sessions/{session_id}/messages` con el agente simulado."""
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app import config
+from app.api_clients import agent_client
 from app.session.store import get_session
+from contracts.agent import AgentAnswer, Session
+from contracts.errors import ComponentError
 
 C001 = {"X-Client-Id": "C-001"}
 
@@ -42,3 +47,18 @@ def test_empty_message_is_rejected(client: TestClient, agent_calls: list[str]) -
     session = get_session("s-001")
     assert session is not None
     assert len(session.trace_ids) == 1
+
+
+def test_unknown_client_is_rejected(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    # El agente real comprueba que el cliente existe; aquí se sustituye en la frontera con `agent/` (desvío 16)
+    def unknown_client(question: str, session: Session) -> AgentAnswer:
+        raise ComponentError("unknown_client", "agent", f"El cliente {session.client_id} no existe.")
+
+    monkeypatch.setattr(config, "USE_MOCK_AGENT", False)
+    monkeypatch.setattr(agent_client, "respond", unknown_client)
+
+    response = client.post("/sessions/s-001/messages", headers={"X-Client-Id": "C-9999"}, json={"message": "Hola"})
+
+    assert response.status_code == 401
+    assert response.json()["detail"]["code"] == "unknown_client"
+    assert get_session("s-001") is None
