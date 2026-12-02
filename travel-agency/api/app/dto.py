@@ -32,3 +32,16 @@ class MessageResponse(BaseModel):
     versions: Versions = Field(description="Versiones de lo que influyó en la respuesta.")
     trace_id: str = Field(description="Traza del turno: su detalle está en GET /sessions/{session_id}/trace.")
     metrics: AgentMetrics | None = Field(description="Métricas del turno del agente.")
+
+
+class HealthResponse(BaseModel):
+    """El estado de la API y de lo que necesita para contestar (`HealthResponse` de triage, más la base y Ollama)."""
+
+    status: str = Field(description="«ok» si la API responde.")
+    app_name: str
+    app_version: str
+    use_mock: bool = Field(description="True si contesta el agente simulado.")
+    prompt_version: str = Field(description="Versión del prompt del agente.")
+    rules_version: str = Field(description="Versión de las reglas de la API.")
+    database: str = Field(description="«ok» o «error».")
+    ollama: str = Field(description="«ok», «unavailable» o «mock».")

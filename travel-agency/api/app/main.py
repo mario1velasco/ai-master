@@ -8,8 +8,8 @@ from typing import Annotated
 from fastapi import FastAPI, Header, HTTPException
 
 from app import config
-from app.dto import MessageRequest, MessageResponse
-from app.services import chat_service
+from app.dto import HealthResponse, MessageRequest, MessageResponse
+from app.services import agent_service, chat_service
 from contracts.errors import ComponentError
 
 # Código HTTP de cada `ComponentError`, del agente o de la API (`ESTADO_HTTP` de `asistente/api.py` del tema 7 S3, con
@@ -25,6 +25,18 @@ HTTP_STATUS = {
 }
 
 app = FastAPI(title=config.APP_CONFIG["app"]["name"], version=config.APP_CONFIG["app"]["version"])
+
+
+@app.get("/health", response_model=HealthResponse)
+def health() -> HealthResponse:
+    return HealthResponse(
+        status="ok",
+        app_name=config.APP_CONFIG["app"]["name"],
+        app_version=config.APP_CONFIG["app"]["version"],
+        use_mock=config.USE_MOCK_AGENT,
+        rules_version=config.APP_CONFIG["versions"]["rules_version"],
+        **agent_service.health(),
+    )
 
 
 @app.post("/sessions/{session_id}/messages", response_model=MessageResponse)

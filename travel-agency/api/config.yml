@@ -5,3 +5,6 @@ app:
 
 agent:
   use_mock: false            # true: agente simulado determinista (tests y demos sin Ollama)
+
+versions:
+  rules_version: "api_rules_v1"  # reglas de la API (escalado, límite de tokens): cámbiala si cambian
