@@ -29,3 +29,16 @@ def test_message_without_client_header_is_rejected(client: TestClient, agent_cal
     assert response.json()["detail"]["code"] == "missing_client"
     assert agent_calls == []
     assert get_session("s-001") is None
+
+
+def test_empty_message_is_rejected(client: TestClient, agent_calls: list[str]) -> None:
+    client.post("/sessions/s-001/messages", headers=C001, json={"message": "¿Qué reservas tengo?"})
+
+    response = client.post("/sessions/s-001/messages", headers=C001, json={"message": ""})
+
+    assert response.status_code == 422
+    # La sesión se queda con el único turno que se contestó
+    assert agent_calls == ["¿Qué reservas tengo?"]
+    session = get_session("s-001")
+    assert session is not None
+    assert len(session.trace_ids) == 1

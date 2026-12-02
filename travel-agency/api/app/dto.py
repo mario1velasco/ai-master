@@ -15,7 +15,7 @@ class MessageRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    message: str = Field(description="Lo que escribe el cliente.")
+    message: str = Field(min_length=1, description="Lo que escribe el cliente.")
 
 
 class MessageResponse(BaseModel):
