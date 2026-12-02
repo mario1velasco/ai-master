@@ -8,6 +8,7 @@ from app.dto import MessageRequest, MessageResponse
 from app.services.agent_service import get_agent_answer
 from app.session.store import get_or_create_session, get_session
 from app.session.token_usage import add_tokens, spent_tokens, turn_tokens
+from app.session.turns import turn_slot
 from contracts.agent import AgentStatus, Session
 from contracts.errors import ComponentError
 from contracts.metrics import EscalationReason, Versions
@@ -15,6 +16,14 @@ from telemetry import current_trace_id
 
 
 def process_message(session_id: str, client_id: str, request: MessageRequest) -> MessageResponse:
+    # Un turno a la vez por cliente y por sesión (AC-21). El dueño se mira ya con la sesión ocupada: si se mirara
+    # antes, otro cliente podría estrenarla entre la comprobación y el turno
+    with turn_slot(client_id, session_id):
+        return _answer_turn(session_id, client_id, request)
+
+
+def _answer_turn(session_id: str, client_id: str, request: MessageRequest) -> MessageResponse:
+    """Dueño → seguridad → límite de tokens → agente → escalado."""
     existing = get_session(session_id)
     if existing is not None:
         existing.check_owner(client_id)

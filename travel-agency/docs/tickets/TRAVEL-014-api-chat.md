@@ -264,8 +264,12 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
   | Coste | Si dos clientes escriben a la vez, el segundo espera el turno entero del primero (~15-40 s) | 0,21 s por turno con `data/` (medido el 2026-12-02); el esquema de text2sql sale de su caché por huella |
   | Paralelo real | No | Sí en la base (Ollama en la GTX 1650 atiende un modelo cada vez de todas formas) |
 
-  **Decisión aplazada a su ciclo de `tdd`** (Mario, 2026-12-02): al llegar a este AC se investigan también otras
-  soluciones (p. ej. un nombre de esquema por turno, cursores o una cola de turnos) y se elige con Mario.
+  **Decidido con Mario en su ciclo de `tdd` (2026-12-02): una conexión por turno.** Se investigaron también el
+  semáforo de UMBRA (tema 5, `07-RAG/src/umbra/api/server.py`: `BoundedSemaphore(1)` y 429 si está ocupado), un
+  nombre de esquema por turno sobre una conexión compartida (toca `database/client_filter.py` y DuckDB puede dar
+  conflictos de catálogo con DDL en paralelo) y un pool de conexiones (sin referencia; el ahorro no se nota frente a
+  15-40 s de modelo). Cada turno abre su DuckDB en memoria (`open_db()`), que es una base independiente con su propio
+  esquema filtrado. Los dos turnos de dos clientes van en paralelo en la base; Ollama los atiende de uno en uno.
 
 **AC-10 — Sin eventos no hay alertas**
 - **Dado** un día sin eventos
@@ -329,6 +333,17 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
   | `model_not_installed`, `ollama_error` | 502 |
 
 - **Y** se escribe el evento de la API con `status: "error"` y no se suman tokens al cliente
+
+**AC-21 — Un segundo mensaje mientras hay un turno en marcha se rechaza** (añadido en el ciclo de AC-9, 2026-12-02)
+- **Dado** C-001 con un turno en marcha en la sesión s-001
+- **Cuando** C-001 envía otro mensaje (en s-001 o en otra sesión) o C-002 escribe en s-001 antes de que acabe
+- **Entonces** la API responde 429 con `detail.code: "turn_in_progress"` y «Ya estoy contestando tu mensaje anterior.
+  Espera a la respuesta y vuelve a escribir.»
+- **Y** no se llama al agente, la sesión no cambia y no se suman tokens
+
+  Un turno a la vez por cliente y por sesión, como `busy.acquire(blocking=False)` → 429 de UMBRA (tema 5), pero sin
+  cerrar la API entera: dos clientes en dos sesiones siguen en paralelo (AC-9). Así no se pierden sumas de tokens de
+  un mismo cliente ni dos clientes estrenan a la vez la misma sesión.
 
 ### No funcionales
 
