@@ -5,12 +5,12 @@ El LLM no vive aquí: cada turno lo contesta el paquete `agent/` (`PROYECTO.md` 
 
 from typing import Annotated
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 
 from app import config
-from app.dto import HealthResponse, MessageRequest, MessageResponse
+from app.dto import HealthResponse, MessageRequest, MessageResponse, TraceResponse
 from app.middleware import api_event
-from app.services import agent_service, chat_service
+from app.services import agent_service, chat_service, trace_service
 from contracts.errors import ComponentError
 
 # Código HTTP de cada `ComponentError`, del agente o de la API (`ESTADO_HTTP` de `asistente/api.py` del tema 7 S3, con
@@ -19,6 +19,7 @@ HTTP_STATUS = {
     "empty_question": 422,
     "unknown_client": 401,
     "session_belongs_to_another_client": 403,
+    "session_not_found": 404,
     "ollama_unavailable": 503,
     "ollama_timeout": 504,
     "model_not_installed": 502,
@@ -27,6 +28,14 @@ HTTP_STATUS = {
 
 app = FastAPI(title=config.APP_CONFIG["app"]["name"], version=config.APP_CONFIG["app"]["version"])
 app.middleware("http")(api_event)
+
+
+def require_client(x_client_id: Annotated[str | None, Header()] = None) -> str:
+    """El cliente de la cabecera `X-Client-Id`, o 401: como `verify_api_key` (`Depends`) de `03_mi_api.py`, tema 3."""
+    if x_client_id is None:
+        detail = {"code": "missing_client", "component": "api", "message": "Falta la cabecera X-Client-Id."}
+        raise HTTPException(status_code=401, detail=detail)
+    return x_client_id
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -46,13 +55,10 @@ def post_message(
     session_id: str,
     request: MessageRequest,
     http_request: Request,
-    x_client_id: Annotated[str | None, Header()] = None,
+    client_id: Annotated[str, Depends(require_client)],
 ) -> MessageResponse:
-    if x_client_id is None:
-        detail = {"code": "missing_client", "component": "api", "message": "Falta la cabecera X-Client-Id."}
-        raise HTTPException(status_code=401, detail=detail)
     try:
-        response = chat_service.process_message(session_id=session_id, client_id=x_client_id, request=request)
+        response = chat_service.process_message(session_id=session_id, client_id=client_id, request=request)
     except ComponentError as exc:
         http_request.state.error_code = exc.code  # para el evento `api` del middleware
         raise HTTPException(status_code=HTTP_STATUS.get(exc.code, 503), detail=exc.as_dict()) from exc
@@ -60,3 +66,14 @@ def post_message(
     http_request.state.escalated = response.escalate_to_human
     http_request.state.escalation_reason = response.escalation_reason
     return response
+
+
+@app.get("/sessions/{session_id}/trace", response_model=TraceResponse)
+def read_session_trace(
+    session_id: str, http_request: Request, client_id: Annotated[str, Depends(require_client)]
+) -> TraceResponse:
+    try:
+        return trace_service.read_trace(session_id=session_id, client_id=client_id)
+    except ComponentError as exc:
+        http_request.state.error_code = exc.code  # para el evento `api` del middleware
+        raise HTTPException(status_code=HTTP_STATUS.get(exc.code, 503), detail=exc.as_dict()) from exc

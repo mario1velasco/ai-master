@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from contracts.agent import AgentStatus, Source
 from contracts.metrics import AgentMetrics, EscalationReason, Versions
+from telemetry import Event
 
 
 class MessageRequest(BaseModel):
@@ -45,3 +46,17 @@ class HealthResponse(BaseModel):
     rules_version: str = Field(description="Versión de las reglas de la API.")
     database: str = Field(description="«ok» o «error».")
     ollama: str = Field(description="«ok», «unavailable» o «mock».")
+
+
+class TraceTurn(BaseModel):
+    """Un turno de la sesión: su `trace_id` y sus eventos, ordenados por inicio."""
+
+    trace_id: str
+    events: list[Event] = Field(description="Eventos de telemetría del turno, con sus métricas (sin textos).")
+
+
+class TraceResponse(BaseModel):
+    """La traza de una sesión (`TraceResponse` de triage): un turno por mensaje respondido, en orden."""
+
+    session_id: str
+    turns: list[TraceTurn]

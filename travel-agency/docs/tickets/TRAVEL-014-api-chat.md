@@ -312,7 +312,8 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 **AC-17 — La traza de una sesión que no existe da 404**
 - **Dado** que no hay ninguna sesión s-404
 - **Cuando** llega `GET /sessions/s-404/trace` con `X-Client-Id: C-001`
-- **Entonces** la API responde 404
+- **Entonces** la API responde 404 con `detail.code: "session_not_found"` (el código la distingue de una ruta que no
+  existe, que también da 404)
 
 **AC-18 — Los errores del agente se traducen a códigos HTTP**
 - **Dado** un turno en el que el agente lanza `ComponentError`
