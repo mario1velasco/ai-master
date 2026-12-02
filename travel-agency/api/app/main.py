@@ -12,8 +12,9 @@ from app.dto import MessageRequest, MessageResponse
 from app.services import chat_service
 from contracts.errors import ComponentError
 
-# Código HTTP de cada error del agente (`ESTADO_HTTP` de `asistente/api.py` del tema 7 S3, con su 503 por defecto)
-HTTP_STATUS = {"unknown_client": 401}
+# Código HTTP de cada `ComponentError`, del agente o de la API (`ESTADO_HTTP` de `asistente/api.py` del tema 7 S3, con
+# su 503 por defecto)
+HTTP_STATUS = {"unknown_client": 401, "session_belongs_to_another_client": 403}
 
 app = FastAPI(title=config.APP_CONFIG["app"]["name"], version=config.APP_CONFIG["app"]["version"])
 

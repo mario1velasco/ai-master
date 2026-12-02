@@ -62,3 +62,17 @@ def test_unknown_client_is_rejected(client: TestClient, monkeypatch: pytest.Monk
     assert response.status_code == 401
     assert response.json()["detail"]["code"] == "unknown_client"
     assert get_session("s-001") is None
+
+
+def test_other_client_session_is_forbidden(client: TestClient, agent_calls: list[str]) -> None:
+    client.post("/sessions/s-001/messages", headers=C001, json={"message": "¿Qué reservas tengo?"})
+
+    response = client.post("/sessions/s-001/messages", headers={"X-Client-Id": "C-002"}, json={"message": "¿Y yo?"})
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "session_belongs_to_another_client"
+    assert agent_calls == ["¿Qué reservas tengo?"]
+    session = get_session("s-001")
+    assert session is not None
+    assert session.client_id == "C-001"
+    assert len(session.trace_ids) == 1
