@@ -6,9 +6,8 @@ API client).
 
 import requests
 
+from agent import PROMPT_VERSION, base_url
 from agent import respond as agent_respond
-from agent.model import base_url
-from agent.prompt import PROMPT_VERSION
 from contracts.agent import AgentAnswer, Session
 from database.semantic_layer import open_db
 

@@ -62,6 +62,8 @@ answer = respond("¿Qué reservas tengo?", con=open_db(), session=session)  # ->
 answer = respond("¿Cuántas reservas tiene C-001?", con=open_db(), guardrails=False)  # sin guardas ni cliente
 ```
 
+- `PROMPT_VERSION` (la versión del prompt) y `base_url()` (el Ollama de `OLLAMA_BASE_URL`, sin `/v1`): los usa el
+  `/health` de la API (TRAVEL-014).
 - `AgentAnswer`: `answer` (texto del modelo), `status` (`ok` / `recursion_limit_reached`), `answered_without_data`
   (`true` si ninguna consulta salió bien; lo pone el código), `sources` (una por consulta `ok`: vistas, filas y su
   `sql`), `tools_used`, `observations` (lo que recibió el modelo de cada herramienta ejecutada, tal cual: la evidencia

@@ -40,6 +40,6 @@ def _fill_api_metrics(s: Span, request: Request, response: Response) -> None:
         "session_id": request.path_params.get("session_id"),
         "request_bytes": int(request.headers.get("content-length", 0)),
         "response_bytes": int(response.headers.get("content-length", 0)),
-        "escalated": getattr(request.state, "escalated", False),
+        "escalated": getattr(request.state, "escalation_reason", None) is not None,
         "escalation_reason": getattr(request.state, "escalation_reason", None),
     }

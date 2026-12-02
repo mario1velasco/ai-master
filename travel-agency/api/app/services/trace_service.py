@@ -7,10 +7,10 @@ sesión (todos los componentes: API, agente, llamadas al modelo, text2sql), que 
 from datetime import UTC, datetime, timedelta
 
 from app.dto import TraceResponse, TraceTurn
+from app.events import trace_events
 from app.session.store import get_session
 from contracts.errors import ComponentError
-from contracts.metrics import Component
-from telemetry import Event, events_path, read_events
+from telemetry import Event
 
 
 def read_trace(session_id: str, client_id: str) -> TraceResponse:
@@ -23,8 +23,7 @@ def read_trace(session_id: str, client_id: str) -> TraceResponse:
     events: list[Event] = []
     day, today = session.started_on, datetime.now(UTC).date()
     while day <= today:
-        for component in Component:
-            events += [e for e in read_events(events_path(component, day)) if e.metrics.trace_id in wanted]
+        events += trace_events(wanted, day)
         day += timedelta(days=1)
 
     events.sort(key=lambda e: e.metrics.started_at)

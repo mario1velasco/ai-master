@@ -1,0 +1,253 @@
+{
+  "info": {
+    "name": "Travel Agency API (TRAVEL-014)",
+    "description": "La API del chat de Viajes Nimbo. Usa el entorno «Travel Agency local» (baseUrl, clientId, otherClientId, sessionId). Tutorial: api/docs/probar-con-postman.md",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Salud",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "description": "¿Está viva la API? ¿Responden la base y Ollama? (ollama: ok, unavailable o mock)"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 y status ok', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('ok');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Mensaje",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-Client-Id", "value": "{{clientId}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"message\": \"¿Qué reservas tengo?\"\n}" },
+        "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+        "description": "Una pregunta del cliente al agente. Con el agente real tarda 15-40 s (la primera, más: carga el modelo)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 con respuesta', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().answer).to.be.a('string');",
+              "});",
+              "// Guarda la traza del turno, por si quieres buscarla en los logs",
+              "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Traza de la sesión",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-Client-Id", "value": "{{clientId}}" }],
+        "url": "{{baseUrl}}/sessions/{{sessionId}}/trace",
+        "description": "Los eventos de cada turno: API, agente, llamadas al modelo y text2sql, con tiempos y tokens. Sin textos."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 con un turno o más', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().turns.length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Alertas de hoy",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/alerts",
+        "description": "Latencia, disponibilidad, bloqueos, escalados y tokens del día. Sin cliente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 con la lista de alertas', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().alerts).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Reglas y errores",
+      "item": [
+        {
+          "name": "Seguridad: escala sin llamar al agente",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Client-Id", "value": "{{clientId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Hemos tenido un accidente y mi hijo está herido\"\n}" },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, escalado por seguridad', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().escalate_to_human).to.eql(true);",
+                  "  pm.expect(pm.response.json().escalation_reason).to.eql('safety');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sin cabecera de cliente: 401",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Hola\"\n}" },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 missing_client', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().detail.code).to.eql('missing_client');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente que no existe: 401 (solo con el agente real)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Client-Id", "value": "C-9999" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Hola\"\n}" },
+            "url": "{{baseUrl}}/sessions/s-9999/messages",
+            "description": "Lo comprueba el agente real (sus guardarraíles). Con el agente simulado contesta 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 unknown_client', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().detail.code).to.eql('unknown_client');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sesión de otro cliente: 403",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Client-Id", "value": "{{otherClientId}}" }],
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/trace",
+            "description": "Antes, «2. Mensaje» tiene que haber creado la sesión con clientId."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 session_belongs_to_another_client', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().detail.code).to.eql('session_belongs_to_another_client');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mensaje vacío: 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Client-Id", "value": "{{clientId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"\"\n}" },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('422', () => pm.response.to.have.status(422));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sesión que no existe: 404",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Client-Id", "value": "{{clientId}}" }],
+            "url": "{{baseUrl}}/sessions/s-404/trace"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 session_not_found', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().detail.code).to.eql('session_not_found');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

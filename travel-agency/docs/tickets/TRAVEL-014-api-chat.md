@@ -8,7 +8,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`api/`) |
-| Estado | Pendiente de revisión (2026-12-02): criterios acordados con Mario |
+| Estado | Hecho (2026-12-02): 21 criterios con test (AC-21 añadido en `tdd`) |
 | Creado | 2026-11-29 (borrador) · criterios el 2026-12-02 |
 | Etiquetas | api, fase-7, seguridad, observabilidad |
 
@@ -127,9 +127,10 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 10. **Alertas** con gravedad y ventana de tiempo (el día frente a la media de la semana) y sin el arranque en frío,
     como corrige el §8 sobre `deber_base.py`; se consultan con un endpoint en vez de un comando.
 11. Sin `/demo/stream`, `GET /cases` ni `DELETE` de triage.
-12. **Errores como triage, con código** (acordado al empezar `tdd`, 2026-12-02): un `except ComponentError` en la
-    ruta con un diccionario `code → HTTP` (en vez de un `except` por excepción de Anthropic) y
-    `HTTPException(status_code, detail=exc.as_dict())`: el cuerpo es `{"detail": {code, component, message}}`.
+12. **Errores como triage, con código** (acordado al empezar `tdd`, 2026-12-02): un diccionario `code → HTTP` (en vez
+    de un `except` por excepción de Anthropic) y el cuerpo de triage, `{"detail": {code, component, message}}`. En el
+    cierre, el `except` repetido en cada ruta pasó a un solo `@app.exception_handler(ComponentError)`, como
+    `error_componente` de `asistente/api.py` del tema 7 S3.
 13. **Dependencias nuevas** en `travel-api`: `fastapi`, `uvicorn[standard]` y `pyyaml` (las de triage), `requests`
     (la comprobación de Ollama del tema 7) y `httpx` (lo usa `TestClient`).
 14. **`config.py` sin `python-dotenv`**: solo lee `config.yml`. En este proyecto ningún paquete carga su `.env`
@@ -365,11 +366,11 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 
 ## Definición de hecho
 
-- [ ] Cada AC cubierto por un test automático en verde (modo mock, sin Ollama)
-- [ ] Toda la suite del proyecto en verde (`uv run pytest`)
-- [ ] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
-- [ ] `api/AGENTS.md`, `AGENTS.md` raíz (fila 7) y la fila de `docs/AGENTS.md` actualizados
-- [ ] Commits sin atribución a la IA
+- [x] Cada AC cubierto por un test automático en verde (modo mock, sin Ollama): 73 tests en `api/tests`
+- [x] Toda la suite del proyecto en verde (`uv run pytest`)
+- [x] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
+- [x] `api/AGENTS.md`, `AGENTS.md` raíz (fila 7) y la fila de `docs/AGENTS.md` actualizados
+- [x] Commits sin atribución a la IA
 
 ## Supuestos y preguntas abiertas
 

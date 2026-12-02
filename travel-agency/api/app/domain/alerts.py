@@ -13,8 +13,11 @@ from statistics import mean
 
 from pydantic import BaseModel
 
+from app.domain.rules import llm_tokens
+from contracts.agent import AgentStatus
 from contracts.metrics import AgentMetrics, ApiMetrics, BaseMetrics, LlmCallMetrics
 
+# La ruta de los mensajes: la usan la ruta de `main.py` y aquí, para saber qué eventos son turnos
 MESSAGES_ENDPOINT = "/sessions/{session_id}/messages"
 
 
@@ -48,7 +51,9 @@ def day_metrics(events: list[BaseMetrics]) -> DayMetrics:
     """Las métricas de un día a partir de sus eventos (API, agente y text2sql)."""
     cold = {m.trace_id for m in events if isinstance(m, LlmCallMetrics) and m.ollama and m.ollama.cold_start}
     step_limit = {
-        m.trace_id for m in events if isinstance(m, AgentMetrics) and m.error_type == "recursion_limit_reached"
+        m.trace_id
+        for m in events
+        if isinstance(m, AgentMetrics) and m.error_type == AgentStatus.recursion_limit_reached.value
     }
     turns = [
         m
@@ -66,7 +71,7 @@ def day_metrics(events: list[BaseMetrics]) -> DayMetrics:
         ollama_unavailable=any(m.error_type == "ollama_unavailable" for m in turns),
         blocks=sum(m.input_blocks + m.tool_blocks + m.output_blocks for m in events if isinstance(m, AgentMetrics)),
         escalated_turns=sum(m.escalated for m in turns),
-        tokens=sum(m.input_tokens + m.output_tokens for m in events if isinstance(m, LlmCallMetrics)),
+        tokens=llm_tokens(events),
     )
 
 
@@ -107,7 +112,8 @@ def alerts(today: DayMetrics, previous_days: list[DayMetrics], thresholds: dict[
                 Alert(
                     signal="escalation_rate",
                     severity=Severity.daily,
-                    message=f"Tasa de escalado del {rate:.0%} en {today.turns} turnos (ni 0 % ni más del 50 %)",
+                    message=f"Tasa de escalado del {rate:.0%} en {today.turns} turnos "
+                    f"(ni 0 % ni más del {thresholds['escalation_max_rate']:.0%})",
                 )
             )
     # Sin historia (la API acaba de arrancar) no hay media con la que comparar

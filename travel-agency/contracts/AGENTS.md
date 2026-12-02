@@ -19,7 +19,7 @@ src/contracts/agent.py  # AgentAnswer, Source, AgentStatus, SourceType: lo que d
 src/contracts/errors.py # ComponentError: el error con código que lanzan text2sql y el agente (TRAVEL-006)
 src/contracts/metrics/
 ├── __init__.py      # reexporta todo lo público
-├── enums.py         # Status, Component
+├── enums.py         # Status, Component, EscalationReason (safety / step_limit, TRAVEL-014)
 ├── base.py          # BaseMetrics, Versions, METRICS_SCHEMA_VERSION, short_hash, check_or_fill
 ├── sql.py           # SqlMetrics (span sql.run, uno por cada SQL)
 ├── rag.py           # RagMetrics, ScoreStats (span rag.search)
@@ -49,6 +49,7 @@ from contracts.metrics import (
     Versions,
     Status,
     Component,
+    EscalationReason,
     LlmProvider,
     LlmPurpose,
     FinishReason,

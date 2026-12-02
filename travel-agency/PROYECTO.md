@@ -832,7 +832,7 @@ para medir más.
 | `RagMetrics` (rag) | `search_ms`, `rerank_ms`, `candidate_count`, `passages_returned`, `scores` (`ScoreStats`: max / min / mean), `distinct_docs`, `context_chars`, `context_tokens`, `abstained` |
 | `ConversionMetrics` (rag/conversion) | `archivo`, `formato`, `metodo` (copia / texto / PaddleOCR), `paginas`, `duracion_ms`, `ms_por_pagina`, `chars_salida`, `tablas_detectadas`, `paginas_vacias` |
 | `AgentMetrics` (agent) | `iterations`, `llm_call_count`, `tool_call_count`, `tools_used`, `input_tokens`, `output_tokens`, `total_tokens`, `llm_ms` vs `tools_ms`, `answered_without_data`. Sin lista de pasos: cada paso es su propio span hijo |
-| `ApiMetrics` (api) | `session_id`, `endpoint`, `http_method`, `status_code`, `request_bytes`, `response_bytes`, `session_turn`, `summary_applied`. La duración total es `latency_ms` y el id de la petición es `trace_id` |
+| `ApiMetrics` (api) | `session_id`, `endpoint`, `http_method`, `status_code`, `request_bytes`, `response_bytes`, `session_turn`, `summary_applied`, `escalated` ✚ y `escalation_reason` ✚ (`safety` / `step_limit`, TRAVEL-014). La duración total es `latency_ms` y el id de la petición es `trace_id` |
 | `SystemMetrics` (opcional, por petición) | CPU %, RAM usada, VRAM usada y GPU % (si hay GPU), modelos cargados en Ollama |
 
 Coste: los modelos son locales (0 €), pero se guarda un **coste estimado equivalente** configurable

@@ -5,20 +5,19 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import config
+from app.api_clients import agent_client
+from app.api_clients.agent_mock import mock_respond
+from app.main import app
+from app.services import agent_service
+from app.session.store import clear_sessions
+from app.session.token_usage import clear_token_usage
+from contracts.agent import AgentAnswer, Session
+from contracts.errors import ComponentError
+from telemetry import close_log_files, configure, get_config
 
-# Como `tests/test_api.py` de triage: el modo simulado se fuerza antes de importar la app, diga lo que diga
-# `config.yml`, para que ningún test llame al modelo real.
+# Como `tests/test_api.py` de triage: el modo simulado se fuerza para todos los tests, diga lo que diga `config.yml`,
+# para que ningún test llame al modelo real. La API lo lee en cada petición, así que basta con hacerlo aquí.
 config.USE_MOCK_AGENT = True
-
-from app.api_clients import agent_client  # noqa: E402
-from app.api_clients.agent_mock import mock_respond  # noqa: E402
-from app.main import app  # noqa: E402
-from app.services import agent_service  # noqa: E402
-from app.session.store import clear_sessions  # noqa: E402
-from app.session.token_usage import clear_token_usage  # noqa: E402
-from contracts.agent import AgentAnswer, Session  # noqa: E402
-from contracts.errors import ComponentError  # noqa: E402
-from telemetry import close_log_files, configure, get_config  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

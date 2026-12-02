@@ -4,9 +4,10 @@ Cuándo un turno pasa a una persona del equipo, como `requires_human_review` →
 """
 
 import re
+from collections.abc import Iterable
 
 from contracts.agent import AgentStatus
-from contracts.metrics import EscalationReason
+from contracts.metrics import BaseMetrics, EscalationReason, LlmCallMetrics
 
 # Red de seguridad que no depende del modelo, como `PELIGRO` de `agente/grafo.py` de Ondo (tema 10): estas palabras
 # siempre son un caso de seguridad. Trozos de palabra, sin distinguir mayúsculas (acordadas con Mario el 2026-12-02).
@@ -47,3 +48,8 @@ def limit_reached(spent: int, limit: int) -> bool:
     Se mira antes del turno: el turno que lo cruza se contesta entero y cuenta todo lo que gastó.
     """
     return spent >= limit
+
+
+def llm_tokens(events: Iterable[BaseMetrics]) -> int:
+    """Los tokens que cuentan para el límite y la alerta (LLM10): los de las llamadas al modelo, entrada más salida."""
+    return sum(m.total_tokens or 0 for m in events if isinstance(m, LlmCallMetrics))

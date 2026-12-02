@@ -71,7 +71,7 @@ def _safety_response(session_id: str, client_id: str) -> MessageResponse:
         tools_used=[],
         escalate_to_human=True,
         escalation_reason=EscalationReason.safety,
-        versions=Versions(rules_version=config.APP_CONFIG["versions"]["rules_version"]),
+        versions=Versions(rules_version=config.RULES_VERSION),
         trace_id=trace_id,
         metrics=None,
     )

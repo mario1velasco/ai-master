@@ -6,12 +6,8 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from app import config
-from app.api_clients import agent_client
 from app.session.store import get_session
 from app.session.token_usage import spent_tokens
-from contracts.agent import AgentAnswer, Session
-from contracts.errors import ComponentError
 from contracts.metrics import Component
 from telemetry import events_path, read_events
 
@@ -33,8 +29,14 @@ def test_message_answered_with_header_client(client: TestClient) -> None:
     assert "C-001" in body["answer"]
 
 
-def test_message_without_client_header_is_rejected(client: TestClient, agent_calls: list[str]) -> None:
-    response = client.post("/sessions/s-001/messages", json={"message": "¿Qué reservas tengo?"})
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [("POST", "/sessions/s-001/messages", {"message": "¿Qué reservas tengo?"}), ("GET", "/sessions/s-001/trace", None)],
+)
+def test_request_without_client_header_is_rejected(
+    client: TestClient, agent_calls: list[str], method: str, path: str, body: dict[str, str] | None
+) -> None:
+    response = client.request(method, path, json=body)
 
     assert response.status_code == 401
     assert response.json()["detail"]["code"] == "missing_client"
@@ -55,13 +57,9 @@ def test_empty_message_is_rejected(client: TestClient, agent_calls: list[str]) -
     assert len(session.trace_ids) == 1
 
 
-def test_unknown_client_is_rejected(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    # El agente real comprueba que el cliente existe; aquí se sustituye en la frontera con `agent/` (desvío 16)
-    def unknown_client(question: str, session: Session) -> AgentAnswer:
-        raise ComponentError("unknown_client", "agent", f"El cliente {session.client_id} no existe.")
-
-    monkeypatch.setattr(config, "USE_MOCK_AGENT", False)
-    monkeypatch.setattr(agent_client, "respond", unknown_client)
+def test_unknown_client_is_rejected(client: TestClient, agent_error: Callable[[str, str], None]) -> None:
+    # El agente real comprueba que el cliente existe (`Guardrails.check_session`); aquí se sustituye (desvío 16)
+    agent_error("unknown_client", "agent")
 
     response = client.post("/sessions/s-001/messages", headers={"X-Client-Id": "C-9999"}, json={"message": "Hola"})
 

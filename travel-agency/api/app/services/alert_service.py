@@ -4,14 +4,11 @@ from datetime import UTC, date, datetime, timedelta
 
 from app import config
 from app.domain.alerts import Alert, DayMetrics, alerts, day_metrics
-from contracts.metrics import Component
-from telemetry import events_path, read_events
-
-_COMPONENTS = (Component.api, Component.agent, Component.text2sql)
+from app.events import day_events
 
 
 def _metrics_of(day: date) -> DayMetrics:
-    return day_metrics([e.metrics for c in _COMPONENTS for e in read_events(events_path(c, day))])
+    return day_metrics([event.metrics for event in day_events(day)])
 
 
 def current_alerts() -> list[Alert]:

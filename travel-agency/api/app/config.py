@@ -20,6 +20,9 @@ def _load_app_config() -> dict[str, Any]:
 
 APP_CONFIG = _load_app_config()
 
+APP_NAME = APP_CONFIG["app"]["name"]
+APP_VERSION = APP_CONFIG["app"]["version"]
+RULES_VERSION = APP_CONFIG["versions"]["rules_version"]
 USE_MOCK_AGENT = bool(APP_CONFIG["agent"].get("use_mock", False))
 
 DAILY_TOKEN_LIMIT = int(APP_CONFIG["limits"]["daily_tokens_per_client"])

@@ -6,8 +6,8 @@ Desvío 1: en clase no hay límite por cliente. Vive en memoria, como `_SESSIONS
 
 from datetime import date
 
-from contracts.metrics import Component, LlmCallMetrics
-from telemetry import events_path, read_events
+from app.domain.rules import llm_tokens
+from app.events import trace_events
 
 _SPENT: dict[tuple[str, date], int] = {}
 
@@ -25,13 +25,7 @@ def clear_token_usage() -> None:
 
 
 def turn_tokens(trace_id: str, day: date) -> int:
-    """Lo que pagó la pregunta: las llamadas al modelo del agente y las de text2sql de su traza (`logs/agent/` y
-    `logs/text2sql/`), entrada más salida. Lo mismo que mide `_measures()` de `agent.evaluation`, sin depender de
-    `evaluation/` (que es para los exámenes, no para lo que corre en cada petición).
+    """Lo que pagó la pregunta: las llamadas al modelo del agente y de text2sql de su traza. Lo mismo que mide
+    `_measures()` de `agent.evaluation`, sin depender de `evaluation/` (es para los exámenes, no para cada petición).
     """
-    return sum(
-        event.metrics.input_tokens + event.metrics.output_tokens
-        for component in (Component.agent, Component.text2sql)
-        for event in read_events(events_path(component, day))
-        if event.metrics.trace_id == trace_id and isinstance(event.metrics, LlmCallMetrics)
-    )
+    return llm_tokens(event.metrics for event in trace_events({trace_id}, day))
