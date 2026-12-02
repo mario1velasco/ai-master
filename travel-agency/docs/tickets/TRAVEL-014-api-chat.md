@@ -8,25 +8,14 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`api/`) |
-| Estado | **Borrador sin criterios** (2026-11-29): solo el punto de partida, para retomarlo con `plan-ticket` |
-| Creado | 2026-11-29 |
-| Etiquetas | api, fase-7 |
-
-## Para retomarlo (2026-11-30)
-
-Se abrió el 2026-11-29, al cerrar la fase 6, y se quedó aquí: **ni preguntas ni criterios todavía**. Pasos de
-`plan-ticket` que faltan:
-
-1. Leer **enteras** las referencias de la fila 7 de `AGENTS.md` (abajo, *Referencias por leer*) y `api/AGENTS.md`.
-2. Ver qué hay en `api/`: hoy solo el esqueleto de la fase 0 (`app/__init__.py` vacío y `tests/test_app_import.py`).
-3. Hacerle a Mario las preguntas abiertas (abajo), como mucho 4 por ronda.
-4. Escribir la historia definitiva, el alcance y los criterios (camino feliz → casos límite → errores → no
-   funcionales), y revisarlos con él hasta que esté de acuerdo.
+| Estado | Pendiente de revisión (2026-12-02): criterios acordados con Mario |
+| Creado | 2026-11-29 (borrador) · criterios el 2026-12-02 |
+| Etiquetas | api, fase-7, seguridad, observabilidad |
 
 ## Historia de usuario
 
-*(Borrador, a confirmar.)* **Como** cliente de Viajes Nimbo, **quiero** hablar con el asistente por HTTP con mi
-sesión, **para que** una web o un canal de chat puedan usar el agente sin lanzar un proceso por pregunta.
+**Como** cliente de Viajes Nimbo, **quiero** hablar con el asistente por HTTP con mi identificador de cliente,
+**para que** una web o un canal de chat puedan usar el agente sin lanzar un proceso por pregunta.
 
 ## Contexto
 
@@ -36,68 +25,281 @@ paga ~5 s de arranque en cada pregunta. La fase 7 lo pone detrás de una API Fas
 `llm-customer-support-triage/`. Orden decidido con Mario el 2026-11-29: fase 7 (API) → fase 8 (RAG) → TRAVEL-013
 (patrón de Ondo).
 
-Lo que ya dice el diseño:
-- **`PROYECTO.md` §7** (*Backend FastAPI*): estructura de `api/` (capas de triage, `config.yml` y `.env`, mock
-  determinista), endpoints `GET /health`, `POST /sessions/{session_id}/messages`, `GET /sessions/{session_id}/history`,
-  `GET /sessions/{session_id}/trace` y `DELETE /sessions/{session_id}`. **El LLM no vive en la API**: la API llama
-  al paquete `agent/`.
-- **`PROYECTO.md` §10, fila 7:** entregable «`api/` estilo triage, mock incluido, `/trace`; límite de peticiones por
-  cliente (LLM10) y alertas (sección 8)»; se comprueba con `make test` (mock) y prueba manual con `curl`.
-- **Fila 7 de `AGENTS.md`:** copiar la estructura de triage; **las sesiones no se copian de triage** (ventana
-  deslizante): la memoria va en la fase 7b. Del tema 9: límite de peticiones o de coste por cliente (LLM10) y
-  alertas con gravedad y ventana de un día. **Sin `cliente_id` no hay chat** (decisión 3).
-- **De TRAVEL-011 y TRAVEL-012:** el cliente lo pone la sesión, no el modelo (por eso Ondo `identificar` no hace
-  falta); la conexión filtrada de la capa 2 tiene un nombre fijo, así que la API tendrá que abrir **una conexión por
-  sesión** o por turno (límite conocido de `agent/AGENTS.md`, «Conexión compartida»).
+Lo que ya existe y se usa: `api/` solo tiene el esqueleto de la fase 0 (`app/__init__.py` y un test de importación);
+en `contracts/` ya están `AgentAnswer`, `Session`, `ComponentError` y `ApiMetrics` (con `Component.api`); en
+`telemetry/`, `span()` y `read_events()`. `respond()` lanza `ComponentError` con `code` (`missing_client`,
+`unknown_client`, `ollama_unavailable`, `ollama_timeout`, `model_not_installed`, `ollama_error`) y acaba en
+`recursion_limit_reached` con el mensaje fijo «No he podido completar la consulta. Te paso con un compañero del
+equipo.». Límite conocido (`agent/AGENTS.md`, «Conexión compartida»): la conexión filtrada por cliente tiene un nombre
+fijo, así que dos turnos a la vez sobre la misma conexión se pisarían.
 
-**Referencias por leer** (de la fila 7 de `AGENTS.md`; aún sin leer):
-- `llm-customer-support-triage/` entero (capas, sesiones, mock, `Makefile`).
-- **Tema 4:** `04_api_sdks_ia/Clases/04` → `05` → `06` (de dónde sale triage).
-- **Tema 3:** `03_API_Integracion_servicios/final-proyect/`.
-- **Tema 9 S3** (alertas): `09_evaluacion_fiabilidad_seguridad/03_evalucacion_control_fiabilidad_seguridad/
-  Soluciones_sesion3/deber_base.py` y la actividad «diseña las alertas» de su `explicacion-09.md`.
-- Proyecto: `PROYECTO.md` §7 y §8 («Alertas»), `api/AGENTS.md`, `agent/AGENTS.md` (función pública y errores).
+Datos de la última medida del agente (2026-11-29, batería «después»): ~3.900 tokens por turno de media (agente +
+text2sql) y latencia p95 de 44 s. Los umbrales de despliegue (`THRESHOLDS` de `agent/evaluation/measure.py`):
+latencia p95 40 s y disponibilidad 99 %.
 
-**Desvíos respecto al patrón de clase:** por decidir al leer las referencias. Ya se sabe uno: las sesiones de triage
-(ventana deslizante) no se copian; en esta fase la sesión solo lleva el cliente, y la memoria es de la fase 7b.
+### Estructura de `api/` (orientativa)
+
+Copia las capas de triage (y de su origen, tema 4 `Clases/06`) y el §7 de `PROYECTO.md`, sin lo de la fase 7b.
+**Orientativa**: nombres y archivos pueden cambiar al desarrollar con `tdd`; lo que se ejecuta sigue el patrón de
+clase. Entre paréntesis, el archivo de triage o de clase del que sale.
+
+```
+api/
+├── app/
+│   ├── main.py              # rutas: cabecera X-Client-Id, validación, ComponentError → HTTP   (main.py de triage)
+│   ├── config.py            # .env + config.yml, única fuente de verdad                         (config.py)
+│   ├── dto.py               # Pydantic v2: MessageRequest, MessageResponse, HealthResponse,
+│   │                        #   TraceResponse, AlertsResponse                                   (dto.py)
+│   ├── domain/
+│   │   ├── rules.py         # reglas puras: escalado (seguridad, límite de pasos), límite de tokens (business_rules.py)
+│   │   └── alerts.py        # alertas(métricas, umbrales) con gravedad                         (deber_base.py, tema 9 S3)
+│   ├── session/
+│   │   └── store.py         # sesiones en memoria: cliente + trace_id de cada turno             (store.py + manager.py)
+│   ├── services/
+│   │   ├── chat_service.py  # un turno: sesión → límite → seguridad → agente → escalado → evento (event_service.py)
+│   │   ├── agent_service.py # elige agente real o mock                                          (llm_service.py)
+│   │   └── alert_service.py # lee los eventos del día y de la semana → domain/alerts.py
+│   ├── api_clients/
+│   │   └── agent_client.py  # único módulo que importa agent/                                   (anthropic_client.py)
+│   ├── llm/
+│   │   └── mock.py          # agente simulado determinista                                     (mock.py)
+│   └── utils/
+│       └── observability.py # span api.* con ApiMetrics de contracts/                           (observability.py)
+├── tests/                   # test_api_*.py (nombres únicos en el workspace)
+├── config.yml · Makefile · .env.example · README.md · AGENTS.md
+```
+
+Qué no se copia de triage:
+
+| De triage | Aquí | Motivo |
+|---|---|---|
+| `llm/prompts.py` | No | El LLM no vive en la API: está en `agent/` |
+| `scripts/check_keys.py`, rotación de claves | No | Modelos locales, sin claves |
+| `utils/logger.py` | No | Ya está `telemetry.get_logger` |
+| `domain/schemas.py` (`ConversationState`) | No | No hay estado de caso; `AgentAnswer` y `ApiMetrics` ya están en `contracts/` |
+| `session/manager.py` con mensajes y resumen | Reducido | Mensajes, resumen y memoria: fase 7b (`session/checkpoint.py`, `compress.py`, `memory.py`) |
+| `Dockerfile` | No | Fase 15 |
+| `eval/` con casos dorados | No | Fase 10 |
+
+**Pydantic:** los DTO de HTTP (petición y respuesta) van en `api/app/dto.py`, como en triage, y **no** en
+`contracts/`: solo los usa la API y nada importa `api`. Se apoyan en `contracts/` sin copiar sus tipos: la respuesta
+lleva los campos del `AgentAnswer` que enseña el §7 (`AgentStatus`, `Source`, `Versions`, `AgentMetrics`) más lo que
+pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo de error es `ComponentError.as_dict()`;
+`/trace` devuelve las métricas de cada evento con sus clases de `contracts/metrics/`. En `contracts/` solo cambia
+`ApiMetrics` (es una métrica: la escribe y relee `telemetry` y la leerá `export_mlflow.py`): gana `escalated` y
+`escalation_reason` (`safety` / `step_limit`) para AC-20 y la alerta `escalation_rate`.
+
+**Referencias leídas:**
+- `llm-customer-support-triage/` entero: `app/{main.py, config.py, dto.py, services/{event_service.py,
+  llm_service.py}, llm/mock.py, session/{manager.py, store.py}, utils/{observability.py, logger.py},
+  domain/{business_rules.py, schemas.py}}`, `config.yml`, `Makefile`, `tests/`, `eval/run_eval.py`.
+- **Tema 4:** `04_api_sdks_ia/Clases/04/app.py` (API con sesiones y `/trace`), `Clases/05/app.py` (mock, versiones,
+  `_log_error`, observabilidad) y `Clases/06/` (idéntica a triage).
+- **Tema 3:** `03_API_Integracion_servicios/final-proyect/` (solo `README.md`: main → service → API client, y
+  `utils/logger.py` con rotación; `main.py` y `config.py` vacíos).
+- **Tema 9 S3:** `Soluciones_sesion3/deber_base.py` (`alertas(métricas, umbrales)`), `codigo_ejercicios/sesion3/
+  observabilidad.py` (`metricas`) y `explicacion-09.md` §3 («diseña las alertas») y §8.1 (gravedad, ventana de tiempo,
+  falsa alarma por el arranque en frío).
+- **Tema 9 S2:** `explicacion-09.md` (LLM10: «no hay límite de coste ni de peticiones por cliente»).
+- **Escalado a una persona:** tema 8 S2 (`explicacion-08.md`: al agotar los pasos, «Te paso con un compañero»),
+  tema 8 S6 (`servidor_webhook.py`: `escalado_a_humano` si el agente falla), tema 9 S1 (tasa de escalado «ni 0 % ni
+  50 %») y tema 10, Ondo (`agente/grafo.py`: nodo `escalar` y la red `PELIGRO`; `ondo_mcp/server.py`:
+  `escalar_a_humano`).
+- Proyecto: `PROYECTO.md` §7, §8 («Trazas», «Alertas») y §9 (OWASP LLM10), `api/AGENTS.md`, `agent/AGENTS.md`
+  (función pública, errores, «Conexión compartida»), `contracts/metrics/api.py`.
+
+**Desvíos respecto al patrón de clase:**
+1. **Límite de tokens por cliente y día (LLM10): sin referencia en clase.** Solo aparece como riesgo pendiente en el
+   tema 9 S2. Se cuenta en memoria, por cliente y por día UTC.
+2. **Cliente en la cabecera `X-Client-Id`**: triage no tiene cliente. Sin login: la cabecera la pondría un sistema
+   de autenticación delante.
+3. **Sesiones** en memoria como `_SESSIONS` de triage, pero solo con el cliente y el `trace_id` de cada turno: ni
+   mensajes ni resumen (fase 7b).
+4. **`/trace`** se monta con los eventos de telemetría de cada `trace_id`, no con la lista `session.trace` de triage.
+5. **Escalado por seguridad**: solo la red de palabras de Ondo (`PELIGRO`), sin la intención que clasifica el modelo
+   (`interpretar`, que llega con TRAVEL-013). Mensaje fijo, sin redactarlo con el modelo y sin crear caso (no hay
+   dónde guardarlo). Pedir una persona y no entender, con TRAVEL-013.
+6. **Errores** del agente (`ComponentError` con `code`) en vez de las excepciones de Anthropic; sin rotación de claves.
+7. **Telemetría** con `span()` y `ApiMetrics` en vez de `build_observability_event` + `write_jsonl`.
+8. **Mock** del agente entero (`respond()`), no de la llamada al modelo.
+9. **`Makefile`** con `uv` del workspace en vez de `.venv` + `requirements.txt`; puerto 8200.
+10. **Alertas** con gravedad y ventana de tiempo (el día frente a la media de la semana) y sin el arranque en frío,
+    como corrige el §8 sobre `deber_base.py`; se consultan con un endpoint en vez de un comando.
+11. Sin `/demo/stream`, `GET /cases` ni `DELETE` de triage.
 
 ## Alcance
 
-*(Borrador, a confirmar con Mario.)*
+**Dentro**
+- `api/` con las capas de triage (estructura orientativa de arriba), `config.yml`, `.env.example` y `Makefile`.
+- `GET /health`, `POST /sessions/{session_id}/messages`, `GET /sessions/{session_id}/trace` y `GET /alerts`.
+- Cliente en la cabecera `X-Client-Id`; la sesión se queda con el cliente de su primer mensaje.
+- Límite de 50.000 tokens por cliente y día (LLM10), en `config.yml`.
+- `escalate_to_human` y `escalation_reason`: por seguridad (red de palabras) y por límite de pasos.
+- Errores del agente traducidos a códigos HTTP.
+- Alertas del §8 con gravedad y ventana de un día frente a la semana, umbrales en `config.yml`.
+- Agente simulado determinista para los tests.
 
-**Dentro (candidato)**
-- `api/` con las capas de triage, `config.yml`, `.env.example` y `Makefile`.
-- `GET /health` y `POST /sessions/{session_id}/messages` (con el cliente de la sesión).
-- `GET /sessions/{session_id}/trace` (lo pide la fila 7).
-- Mock determinista del agente para los tests y CI.
-- Errores del agente (`ComponentError`) traducidos a códigos HTTP.
-- Límite de peticiones o de coste por cliente (LLM10) y alertas (§8).
-
-**Fuera (candidato)**
-- Historial, compresión y memoria por cliente (`/history`, `DELETE` con extracción): fase 7b.
+**Fuera**
+- Historial, compresión y memoria por cliente (`/history`, `DELETE` con extracción, `/clients/{id}/memory`,
+  `GET /sessions`): fase 7b.
 - RAG y documentos: fase 8.
-- Cancelaciones con aprobación: fase 12.
-- Docker: fase 15.
+- Escalar por pedir una persona o por no entender, y crear un caso `CASO-NNNN`: TRAVEL-013 (patrón de Ondo).
+- Cancelaciones con aprobación y su alerta: fase 12.
+- Docker: fase 15. Casos dorados de extremo a extremo (`eval/`): fase 10.
+- Calentar el modelo al arrancar la API (`keep_alive`).
+- Login o autenticación real.
 
 ## Criterios de aceptación
 
-Pendientes: se escriben tras leer las referencias y responder las preguntas abiertas.
-
 ### Camino feliz
 
-Pendiente.
+**AC-1 — Un mensaje se responde con el cliente de la cabecera**
+- **Dado** el agente simulado y el cliente C-001, que existe
+- **Cuando** llega `POST /sessions/s-001/messages` con `X-Client-Id: C-001` y `{"message": "¿Qué reservas tengo?"}`
+- **Entonces** la API responde 200 con `session_id: "s-001"`, `answer`, `status`, `answered_without_data`,
+  `sources`, `tools_used`, `escalate_to_human: false`, `escalation_reason: null`, `versions`, `trace_id` y `metrics`
+- **Y** el agente recibe C-001 como cliente de la sesión
+
+**AC-2 — La salud dice el estado de la API y de sus dependencias**
+- **Dada** la API en marcha con Ollama parado
+- **Cuando** llega `GET /health`
+- **Entonces** la API responde 200 con `status: "ok"`, `use_mock`, las versiones (`prompt_version`, `rules_version`)
+  y el estado de la base (`ok`) y de Ollama (`unavailable`; `mock` en modo simulado)
+
+**AC-3 — La traza de una sesión trae los eventos de cada turno**
+- **Dada** la sesión s-001 de C-001 con dos turnos respondidos
+- **Cuando** llega `GET /sessions/s-001/trace` con `X-Client-Id: C-001`
+- **Entonces** la API responde 200 con una entrada por turno, en el orden en que llegaron, cada una con su `trace_id`
+  y sus eventos (API, agente, llamadas al modelo, text2sql) con sus métricas, ordenados por inicio
+- **Y** ningún evento lleva el texto de la pregunta ni de la respuesta
+
+**AC-4 — Cada alerta salta con su señal y su gravedad**
+- **Dados** los eventos de hoy y los de los 7 días anteriores
+- **Cuando** llega `GET /alerts`
+- **Entonces** la API responde 200 con una alerta (`signal`, `severity`, mensaje) por cada condición que se cumpla:
+
+  | `signal` | Salta cuando (eventos de hoy) | `severity` |
+  |---|---|---|
+  | `latency_p95` | latencia p95 de los turnos > 40 s | `daily` |
+  | `availability` | turnos sin error técnico ni `recursion_limit_reached` < 99 % | `daily`; `urgent` si hoy hubo algún `ollama_unavailable` |
+  | `blocks` | bloqueos de guardarraíles ≥ 3 **y** ≥ 3 × la media diaria de los 7 días anteriores | `urgent` |
+  | `escalation_rate` | con 10 turnos o más, turnos escalados = 0 % o > 50 % | `daily` |
+  | `tokens` | tokens del día (agente + text2sql) ≥ 3 × la media diaria de los 7 días anteriores | `urgent` |
 
 ### Casos límite
 
-Pendiente.
+**AC-5 — Un mensaje de seguridad escala sin llamar al agente**
+- **Dado** el cliente C-001
+- **Cuando** escribe «Hemos tenido un accidente y mi hijo está herido»
+- **Entonces** la API responde 200 con `escalate_to_human: true`, `escalation_reason: "safety"`, `tools_used` vacío
+  y el mensaje fijo «Si estás en peligro o hay heridos, llama ya al 112 o al número de emergencias del país. Paso tu
+  consulta a una persona del equipo con prioridad.»
+- **Y** no se llama al agente ni se suman tokens al cliente
+
+  Palabras que lo activan (sin distinguir mayúsculas; acordadas con Mario el 2026-12-02): accidente, herid-, hospital,
+  emergencia, urgencia médica, ambulancia, robo / robad- / atraco, agresión, incendio / fuego, terremoto, evacua-,
+  atentado, 112.
+
+**AC-6 — Llegar al límite de pasos escala a una persona**
+- **Dado** un turno en el que el agente acaba en `recursion_limit_reached`
+- **Cuando** la API devuelve la respuesta
+- **Entonces** responde 200 con `escalate_to_human: true`, `escalation_reason: "step_limit"` y el mensaje fijo del
+  agente
+
+**AC-7 — El turno que cruza el límite de tokens se contesta**
+- **Dado** C-001 con 49.000 tokens gastados hoy
+- **Cuando** envía un mensaje cuyo turno gasta 1.500 tokens
+- **Entonces** la API responde 200
+- **Y** C-001 queda con 50.500 tokens contados hoy
+
+**AC-8 — El límite es de cada cliente y de cada día**
+- **Dado** C-001 con el límite agotado hoy
+- **Cuando** C-002 envía un mensaje, y cuando C-001 lo envía al día siguiente (UTC)
+- **Entonces** los dos reciben 200
+
+**AC-9 — Dos turnos a la vez de clientes distintos no se mezclan**
+- **Dados** C-001 en la sesión s-001 y C-002 en la sesión s-002
+- **Cuando** los dos envían un mensaje al mismo tiempo
+- **Entonces** los dos reciben 200
+- **Y** las filas que ve cada turno son solo de su cliente
+
+**AC-10 — Sin eventos no hay alertas**
+- **Dado** un día sin eventos
+- **Cuando** llega `GET /alerts`
+- **Entonces** la API responde 200 con la lista de alertas vacía
+
+**AC-11 — El arranque en frío no cuenta para la latencia**
+- **Dados** hoy 10 turnos de 20 s y uno de 90 s marcado con `cold_start`
+- **Cuando** llega `GET /alerts`
+- **Entonces** no hay alerta `latency_p95`
 
 ### Errores
 
-Pendiente.
+**AC-12 — Sin cabecera de cliente no hay chat**
+- **Dado** un mensaje sin la cabecera `X-Client-Id`
+- **Cuando** llega a `POST /sessions/s-001/messages`
+- **Entonces** la API responde 401 con `code: "missing_client"`
+- **Y** no se llama al agente ni se crea la sesión
+
+**AC-13 — Un cliente que no existe no tiene chat**
+- **Dado** `X-Client-Id: C-9999`, que no existe
+- **Cuando** envía un mensaje
+- **Entonces** la API responde 401 con `code: "unknown_client"`
+- **Y** la sesión no se crea
+
+**AC-14 — La sesión de otro cliente no se puede usar**
+- **Dada** la sesión s-001 de C-001
+- **Cuando** C-002 envía un mensaje a s-001 o pide `GET /sessions/s-001/trace`
+- **Entonces** la API responde 403 con `code: "session_belongs_to_another_client"`
+- **Y** no se llama al agente y la sesión no cambia
+
+**AC-15 — Con el límite de tokens agotado no se llama al agente**
+- **Dado** C-001 con 50.000 tokens o más gastados hoy
+- **Cuando** envía un mensaje que no es de seguridad
+- **Entonces** la API responde 429 con `code: "daily_token_limit"`
+- **Y** no se llama al agente ni cambian sus tokens
+
+**AC-16 — Un mensaje vacío se rechaza**
+- **Dado** C-001
+- **Cuando** envía `{"message": ""}`
+- **Entonces** la API responde 422
+- **Y** la sesión no cambia
+
+**AC-17 — La traza de una sesión que no existe da 404**
+- **Dado** que no hay ninguna sesión s-404
+- **Cuando** llega `GET /sessions/s-404/trace` con `X-Client-Id: C-001`
+- **Entonces** la API responde 404
+
+**AC-18 — Los errores del agente se traducen a códigos HTTP**
+- **Dado** un turno en el que el agente lanza `ComponentError`
+- **Cuando** la API lo recibe
+- **Entonces** responde con el código HTTP de su `code` y el cuerpo `{code, component, message}`:
+
+  | `code` | HTTP |
+  |---|---|
+  | `ollama_unavailable` | 503 |
+  | `ollama_timeout` | 504 |
+  | `model_not_installed`, `ollama_error` | 502 |
+
+- **Y** se escribe el evento de la API con `status: "error"` y no se suman tokens al cliente
 
 ### No funcionales
 
-Pendiente.
+**AC-19 — En modo simulado no hace falta Ollama**
+- **Dado** `agent.use_mock: true` en `config.yml` y Ollama parado
+- **Cuando** se pasa `make test`
+- **Entonces** todos los tests de `api/` pasan
+- **Y** el mismo mensaje da siempre la misma respuesta y los mismos tokens
+
+**AC-20 — Cada petición deja un evento de la API, raíz de su traza**
+- **Dada** cualquier petición a la API
+- **Cuando** termina
+- **Entonces** se escribe un evento `api` (`ApiMetrics`) con el endpoint, el método, el código HTTP, la sesión y, en
+  los mensajes, si se escaló y por qué
+- **Y** en un mensaje respondido por el agente, ese evento es la raíz de la traza (`parent_span_id` nulo) y el evento
+  `agent.respond` cuelga de él (`parent_span_id` = el `span_id` del evento `api`), para que la fase 11
+  (`export_mlflow.py`) monte el árbol de MLflow Tracing sin cambiar la API
+- **Y** el evento no guarda el texto del mensaje ni el `client_id`
 
 ## Definición de hecho
 
@@ -110,15 +312,25 @@ Pendiente.
 ## Supuestos y preguntas abiertas
 
 **Supuestos**
-- Número 014: el siguiente libre en `docs/tickets/`. Destino por defecto, `travel-agency/docs/tickets/` (no se
-  preguntó: Mario se iba).
+- **Decidido con Mario el 2026-12-02:** endpoints `/health`, mensajes y `/trace` (más `/alerts`); cliente en la
+  cabecera `X-Client-Id`; 401 sin cabecera o con un cliente que no existe, y 403 con la sesión de otro; límite de
+  50.000 tokens por cliente y día contado en memoria; alertas por endpoint y en este mismo ticket (20 criterios,
+  sin partir); escalado por seguridad (red de palabras de Ondo) y por límite de pasos, con mensaje fijo y sin crear
+  caso; las palabras y el mensaje de AC-5; el mínimo de 10 turnos de `escalation_rate`; el ×3 de `blocks`;
+  `/alerts` sin cliente; la estructura de `api/` como orientativa.
+- El recuento de tokens vive en memoria: si se reinicia la API, vuelve a 0 (como las sesiones de triage).
+- El día es el día UTC, como los archivos de eventos de `telemetry/`.
+- Los tokens de un turno son los del agente más los de text2sql de su traza, como los mide `agent.evaluation`.
+- La sesión se crea con su primer mensaje (`get_or_create_session` de triage); no hay endpoint para crearla.
+- El mensaje de seguridad se contesta aunque el cliente tenga el límite agotado: no gasta tokens y hay que pasarlo a
+  una persona.
+- La API no corta mensajes largos: el guardarraíl de entrada del agente ya para los de más de 2.000 caracteres.
+- La respuesta no lleva `observations`, `tool_arguments` ni `blocks` del `AgentAnswer`: son la evidencia de la
+  evaluación, no algo para el cliente.
+- `/trace` pide el mismo cliente que la sesión, como los mensajes.
+- Los umbrales de latencia (40 s) y disponibilidad (99 %) son los de `THRESHOLDS` de la evaluación del agente,
+  copiados a `config.yml` de la API.
 
-**Preguntas abiertas** (para la primera ronda de mañana)
-- ¿`/trace` y `/health` entran en este ticket, o primero solo `POST /messages`?
-- ¿Cómo llega el cliente a la sesión sin login? Por ejemplo, en el cuerpo de la petición, en una cabecera o al crear
-  la sesión.
-- El límite por cliente (LLM10): ¿por número de peticiones o por coste (tokens), y con qué ventana?
-- Las alertas (§8): ¿entran aquí o en un ticket aparte de la fase 7?
-- ¿Conexión a DuckDB por sesión o por turno? Es el límite de «Conexión compartida» de `agent/AGENTS.md`.
-- ¿El modelo real se calienta al arrancar la API (`keep_alive`), o se paga el arranque en frío en la primera
-  pregunta?
+**Preguntas abiertas**
+- AC-9 necesita la base real con el modelo simulado dentro del agente (no el mock de `respond()`): se decide con
+  `tdd` cómo probarlo y si se resuelve con una conexión por turno o con un cerrojo alrededor del turno.
