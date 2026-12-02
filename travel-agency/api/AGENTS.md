@@ -26,6 +26,35 @@ make check                            # ruff y ty
 `make dev` y `make run` cargan `api/.env` si existe (copia de `.env.example`: las variables de Ollama del agente) y
 corren en la raíz `travel-agency/`, para que los eventos caigan en `logs/` junto a los del agente y text2sql.
 
+## Al añadir o cambiar un endpoint: la colección de Postman
+
+**Cada endpoint nuevo se añade a la colección de Postman** (`docs/postman/travel-agency-api.postman_collection.json`)
+en el mismo cambio, no después. Es el tutorial con el que se prueba la API: un endpoint que no está ahí no se sabe
+probar.
+
+1. **Una subcarpeta nueva para el endpoint**, con el número siguiente (p. ej. `6. Memoria`), y en su descripción
+   (pestaña **Docs**, en Markdown) para qué sirve el endpoint, qué necesita antes (otra petición, una sesión, Ollama)
+   y en qué orden lanzar sus peticiones.
+2. **Una petición por caso que se quiera ver**: el normal y, si los tiene, sus variantes y sus errores propios
+   (p. ej. «sin sesión: 404»). Cada una con su descripción detallada, como las que ya hay:
+   - **Qué hace** (o qué prueba);
+   - **Cómo lanzarla**, paso a paso: cabeceras, cuerpo (y qué cambiar para probar otra cosa) y qué debe existir antes;
+   - **Qué mirar en la respuesta**: un ejemplo del JSON y una tabla con lo que significa cada campo;
+   - **Prueba tú**: qué cambiar para ver otro comportamiento;
+   - **Si falla**: los códigos de error que puede dar y por qué.
+3. **Un test de Postman** en cada petición (pestaña **Scripts → Post-response**) que compruebe el código HTTP y el
+   dato clave (`detail.code` en los errores).
+4. **Las variables** que haga falta en el entorno (`docs/postman/travel-agency-local.postman_environment.json`),
+   nunca valores escritos a mano en la URL si ya hay una variable.
+5. **Actualizar** la tabla de carpetas de `docs/probar-con-postman.md`, la descripción general de la colección (el
+   «Orden recomendado») y la tabla de [Endpoints](#endpoints) de aquí.
+6. **Comprobarlo** contra una API simulada aparte (otro puerto y otra carpeta de logs, sin tocar `config.yml` ni la
+   API que pueda estar en marcha en el 8200): cada petición tiene que devolver el código que espera su test.
+
+La colección se puede editar en Postman y exportar encima del archivo (**Export → Collection v2.1**), o directamente
+en el JSON. Si se cambia un endpoint (ruta, cuerpo, respuesta o errores), se actualizan también sus peticiones y su
+descripción.
+
 ## Endpoints
 
 | Petición | Qué hace | Errores |

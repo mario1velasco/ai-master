@@ -1,119 +1,447 @@
 {
   "info": {
     "name": "Travel Agency API (TRAVEL-014)",
-    "description": "La API del chat de Viajes Nimbo. Usa el entorno «Travel Agency local» (baseUrl, clientId, otherClientId, sessionId). Tutorial: api/docs/probar-con-postman.md",
+    "description": "# Travel Agency API · tutorial en Postman\n\nEsta colección es un **tutorial**: cada petición explica qué hace, cómo lanzarla y qué mirar en la respuesta. Ábrela\npor orden y lee su pestaña **Docs** (el icono del documento, a la derecha) antes de pulsar **Send**.\n\n## Qué es la API\n\nEs el chat de **Viajes Nimbo**: un cliente escribe una pregunta («¿qué reservas tengo?») y la API se la pasa al\n**agente**, que consulta la base de datos de la agencia y redacta la respuesta. La API añade lo que el agente no hace:\n\n- sabe **quién pregunta** (el cliente va en la cabecera `X-Client-Id`) y solo le deja ver lo suyo;\n- guarda la **conversación** (la *sesión*) y lo que pasó en cada turno (la *traza*);\n- **escala a una persona** si el mensaje habla de un peligro o si el agente no consigue terminar;\n- pone un **límite de uso**: 50.000 tokens por cliente y día;\n- avisa con **alertas** si algo va mal (lentitud, errores, ataques, gasto).\n\n## Antes de empezar (3 pasos)\n\n**1. Arranca la API** en una terminal y déjala abierta:\n\n```bash\ncd ~/ebis/travel-agency/api\nmake install            # solo la primera vez\ncp .env.example .env    # solo la primera vez\nmake dev                # http://127.0.0.1:8200\n```\n\nElige el modo en `api/config.yml`, antes de `make dev`:\n\n| Modo | `agent.use_mock` | Qué pasa |\n|---|---|---|\n| **Simulado** | `true` | No hace falta Ollama. Responde al instante y siempre lo mismo: «Respuesta simulada para C-001.» Sirve para aprender la API |\n| **Real** | `false` | Contesta el agente con Qwen en Ollama (`ollama ps` para ver si está en marcha). Cada pregunta tarda 15-40 s; la primera, más (carga el modelo) |\n\n**2. Importa** esta colección y el entorno: botón **Import** → arrastra los dos archivos de `api/docs/postman/`.\n\n**3. Elige el entorno** «Travel Agency local» en el desplegable de arriba a la derecha. Sin él, `{{baseUrl}}` sale en\nrojo y nada funciona.\n\n## Cómo funciona una conversación\n\n- **Cliente**: el que pregunta. Va en la cabecera `X-Client-Id` de cada petición. Aquí sale de la variable\n  `{{clientId}}` (por defecto `C-001`, un cliente con dos reservas).\n- **Sesión**: una conversación, con un nombre que eliges tú en la URL (`/sessions/{{sessionId}}/…`, por defecto\n  `s-001`). Se crea sola con el primer mensaje y **es del cliente que la empezó**: otro cliente no puede usarla.\n- **Turno**: cada mensaje con su respuesta. Cada turno tiene un `trace_id` que identifica todo lo que pasó dentro.\n\n## Cómo se lanza una petición en Postman\n\n1. Haz clic en la petición, en el panel de la izquierda.\n2. Mira la pestaña **Headers** (la cabecera del cliente) y la pestaña **Body** (el mensaje), si las tiene.\n3. Pulsa **Send**.\n4. Abajo sale la respuesta: el código (`200 OK`, `401`, …), el tiempo y el cuerpo en JSON.\n5. En la pestaña **Test Results** de la respuesta, Postman dice en verde o en rojo si la respuesta es la esperada.\n\n## Cómo escribir tu propio mensaje\n\nAbre **2. Conversación → Enviar un mensaje**, pestaña **Body**. Verás:\n\n```json\n{\n  \"message\": \"¿Qué reservas tengo?\"\n}\n```\n\nCambia el texto entre comillas por tu pregunta y pulsa **Send**. Es lo único que lleva el cuerpo: nada más (un campo\nde más da `422`). La carpeta **3. Preguntas de ejemplo** tiene preguntas que el agente sabe contestar.\n\n## Cómo cambiar de cliente o empezar otra conversación\n\nLas variables están en el entorno: icono del ojo (arriba a la derecha) → **Edit**, o menú **Environments** →\n«Travel Agency local». Cambia el **Current value** y guarda (Ctrl+S).\n\n- **Otro cliente**: cambia `clientId` (por ejemplo `C-002`) **y también** `sessionId` (por ejemplo `s-002`): la\n  sesión `s-001` es de `C-001`, y con otro cliente da `403`.\n- **Otra conversación del mismo cliente**: cambia solo `sessionId`.\n\n## Orden recomendado\n\n1. **1. Empezar aquí → Salud**: ¿está viva la API?\n2. **2. Conversación**: un mensaje y su traza.\n3. **3. Preguntas de ejemplo**: varias preguntas reales (con el agente real se notan; con el simulado todas\n   responden lo mismo).\n4. **4. Vigilancia → Alertas de hoy**.\n5. **5. Reglas y errores**: qué hace la API cuando algo no cuadra.\n\nTambién puedes lanzarlas todas: clic derecho en la colección → **Run collection** → **Run**.\n\n## Si algo falla\n\n| Lo que ves | Qué hacer |\n|---|---|\n| `Could not send request` / `ECONNREFUSED` | La API no está en marcha: `make dev` en `travel-agency/api/` |\n| `{{baseUrl}}` en rojo | Elige el entorno «Travel Agency local» |\n| `401 missing_client` | Falta la cabecera `X-Client-Id` (pestaña **Headers**) |\n| `403 session_belongs_to_another_client` | Esa sesión es de otro cliente: cambia `sessionId` |\n| `422` | El cuerpo no es `{\"message\": \"…\"}` o el mensaje está vacío |\n| `429 turn_in_progress` | Ya hay un mensaje tuyo en marcha: espera a su respuesta |\n| `429 daily_token_limit` | El cliente ha gastado sus 50.000 tokens de hoy: usa otro o reinicia la API |\n| `503 ollama_unavailable` | Ollama no responde: `ollama ps` en una terminal |\n| La respuesta tarda minutos | Es la primera pregunta con el agente real: Ollama carga el modelo en la GPU |\n\nMás detalle: `api/docs/probar-con-postman.md` y `api/docs/probar-con-make.md`.\n",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "1. Salud",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/health",
-        "description": "¿Está viva la API? ¿Responden la base y Ollama? (ollama: ok, unavailable o mock)"
-      },
-      "event": [
+      "name": "1. Empezar aquí",
+      "description": "Comprueba que la API está en marcha antes de nada.",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 y status ok', () => {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.json().status).to.eql('ok');",
-              "});"
-            ]
-          }
+          "name": "Salud de la API",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "## Qué hace\n\nPregunta a la API si está viva y si lo que necesita para contestar funciona: la **base de datos** de la agencia y\n**Ollama** (el que ejecuta el modelo). No llama al modelo, así que contesta al instante.\n\nEs la primera petición que hay que lanzar: si esta falla, ninguna otra va a funcionar.\n\n## Cómo lanzarla\n\nNo necesita cabecera ni cuerpo. Pulsa **Send**.\n\n## Qué mirar en la respuesta\n\n```json\n{\n  \"status\": \"ok\",\n  \"app_name\": \"Travel Agency API\",\n  \"app_version\": \"0.1.0\",\n  \"use_mock\": false,\n  \"prompt_version\": \"agent_prompt_v2\",\n  \"rules_version\": \"api_rules_v1\",\n  \"database\": \"ok\",\n  \"ollama\": \"ok\"\n}\n```\n\n| Campo | Qué significa |\n|---|---|\n| `status` | `ok`: la API responde |\n| `use_mock` | `true`: contesta el agente **simulado** · `false`: el **real** |\n| `prompt_version`, `rules_version` | Versiones de las instrucciones del agente y de las reglas de la API |\n| `database` | `ok` si la base se abre · `error` si no |\n| `ollama` | `ok`: Ollama responde · `unavailable`: no responde · `mock`: no se usa (modo simulado) |\n\n## Si falla\n\n- **No llega respuesta** (`ECONNREFUSED`): la API no está arrancada. En una terminal: `cd ~/ebis/travel-agency/api && make dev`.\n- **`ollama: unavailable`** con el modo real: arranca Ollama (`ollama serve`) o mira `ollama ps`. Las preguntas\n  darán `503` hasta que responda.\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 y status ok', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('ok');",
+                  "});",
+                  "pm.test('La base de datos responde', () => pm.expect(pm.response.json().database).to.eql('ok'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "2. Mensaje",
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "X-Client-Id", "value": "{{clientId}}" },
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": { "mode": "raw", "raw": "{\n  \"message\": \"¿Qué reservas tengo?\"\n}" },
-        "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
-        "description": "Una pregunta del cliente al agente. Con el agente real tarda 15-40 s (la primera, más: carga el modelo)."
-      },
-      "event": [
+      "name": "2. Conversación",
+      "description": "Lo básico: enviar un mensaje como cliente y ver qué pasó por dentro.",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 con respuesta', () => {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.json().answer).to.be.a('string');",
-              "});",
-              "// Guarda la traza del turno, por si quieres buscarla en los logs",
-              "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
-            ]
-          }
+          "name": "Enviar un mensaje",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"¿Qué reservas tengo?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## Qué hace\n\nEnvía una pregunta del cliente `{{clientId}}` al agente, dentro de la conversación `{{sessionId}}`, y devuelve su\nrespuesta. **Es la petición principal de la API.**\n\nSi la sesión no existe, se crea con este mensaje y queda como del cliente que lo envía.\n\n## Cómo lanzarla\n\n1. Pestaña **Headers**: lleva `X-Client-Id: {{clientId}}` (quién pregunta). Sin ella, `401`.\n2. Pestaña **Body**: el mensaje, en JSON:\n\n   ```json\n   {\n     \"message\": \"¿Qué reservas tengo?\"\n   }\n   ```\n\n   **Cambia el texto entre comillas** para hacer tu propia pregunta. Solo existe el campo `message`.\n3. Pulsa **Send** y **espera**:\n   - modo simulado: al instante;\n   - agente real: 15-40 s (la primera vez puede pasar de 2 minutos, mientras Ollama carga el modelo). Postman\n     muestra «Sending request…»: no lo canceles ni lo envíes otra vez (el segundo daría `429 turn_in_progress`).\n\n## Qué mirar en la respuesta\n\n```json\n{\n  \"session_id\": \"s-001\",\n  \"answer\": \"Tienes dos reservas: R-1042 …\",\n  \"status\": \"ok\",\n  \"answered_without_data\": false,\n  \"sources\": [ { \"type\": \"db\", \"views\": [\"v_reservas_cliente\"], \"rows\": 2, … } ],\n  \"tools_used\": [\"query_db\"],\n  \"escalate_to_human\": false,\n  \"escalation_reason\": null,\n  \"versions\": { \"prompt_version\": \"agent_prompt_v2\", … },\n  \"trace_id\": \"7f3a…\",\n  \"metrics\": { \"latency_ms\": 18421.3, \"input_tokens\": 3102, \"output_tokens\": 210, … }\n}\n```\n\n| Campo | Qué significa |\n|---|---|\n| `answer` | **La respuesta para el cliente** |\n| `status` | `ok`, o `recursion_limit_reached` si el agente se quedó sin pasos |\n| `answered_without_data` | `true` si la respuesta no se apoya en ninguna consulta a la base (con el simulado, siempre) |\n| `sources` | Las consultas que hizo el agente: qué vistas leyó y cuántas filas |\n| `tools_used` | Las herramientas que usó (`query_db` = preguntar a la base) |\n| `escalate_to_human` | `true` si la conversación pasa a una persona del equipo |\n| `escalation_reason` | Por qué: `safety` (peligro) o `step_limit` (el agente no pudo terminar) |\n| `trace_id` | El identificador de este turno: su detalle está en **Ver la traza de la sesión** |\n| `metrics` | Tiempo y tokens del agente en este turno |\n\nPostman guarda el `trace_id` en la variable `{{lastTraceId}}` (pestaña **Scripts → Post-response**).\n\n## Prueba tú\n\n- Cambia la pregunta en **Body** y vuelve a enviar: es el mismo chat, un turno más.\n- Cambia `sessionId` en el entorno (p. ej. `s-002`) para empezar otra conversación.\n- Mira **3. Preguntas de ejemplo**: preguntas que el agente sabe contestar.\n\n## Si falla\n\n| Código | Por qué |\n|---|---|\n| `401 missing_client` | Falta la cabecera `X-Client-Id` |\n| `401 unknown_client` | Ese cliente no existe (solo con el agente real) |\n| `403` | La sesión es de otro cliente: cambia `sessionId` |\n| `422` | El mensaje está vacío o el cuerpo no es `{\"message\": \"…\"}` |\n| `429` | Hay otro mensaje tuyo en marcha, o el cliente ha gastado su límite de hoy |\n| `502`, `503`, `504` | Problema con Ollama: el campo `detail.message` dice cuál |\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: el agente ha contestado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().answer).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver la traza de la sesión",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/trace",
+            "description": "## Qué hace\n\nEnseña **qué pasó por dentro** en cada turno de la conversación `{{sessionId}}`: qué pasos dio el agente, cuánto tardó\ncada uno y cuántos tokens gastó. Es para quien mantiene el sistema, no para el cliente.\n\n**Nunca lleva textos**: ni la pregunta ni la respuesta. Solo métricas.\n\n## Cómo lanzarla\n\n1. Antes, envía al menos un mensaje con **Enviar un mensaje** (si no, la sesión no existe: `404`).\n2. Lleva la cabecera `X-Client-Id`: solo el cliente de la sesión puede ver su traza.\n3. Pulsa **Send**.\n\n## Qué mirar en la respuesta\n\n```json\n{\n  \"session_id\": \"s-001\",\n  \"turns\": [\n    {\n      \"trace_id\": \"7f3a…\",\n      \"events\": [\n        { \"metrics_type\": \"ApiMetrics\",     \"metrics\": { \"name\": \"api.post_message\", \"latency_ms\": 18430, \"status_code\": 200, … } },\n        { \"metrics_type\": \"AgentMetrics\",   \"metrics\": { \"name\": \"agent.respond\", \"iterations\": 2, \"tool_call_count\": 1, … } },\n        { \"metrics_type\": \"LlmCallMetrics\", \"metrics\": { \"name\": \"llm.agent\", \"input_tokens\": 1520, \"output_tokens\": 40, … } },\n        { \"metrics_type\": \"SqlMetrics\",     \"metrics\": { \"name\": \"sql.run\", \"rows\": 2, … } },\n        …\n      ]\n    }\n  ]\n}\n```\n\n- `turns`: una entrada por mensaje, en el orden en que llegaron.\n- `events`: los pasos del turno, ordenados por hora de inicio. Cada uno cuelga del anterior por `parent_span_id`:\n  la API → el agente → sus llamadas al modelo y sus consultas a la base.\n- Con el agente **simulado** cada turno tiene tres eventos: `api.post_message`, `agent.respond` y `llm.agent`.\n- Con el agente **real** salen también las llamadas de text2sql (el que escribe el SQL) y la ejecución del SQL.\n\n## Prueba tú\n\n- Envía dos o tres mensajes y vuelve a pedir la traza: un turno por mensaje.\n- Busca en los eventos el que más tarda (`latency_ms`): casi siempre es una llamada al modelo.\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 con un turno o más', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().turns.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "3. Traza de la sesión",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "X-Client-Id", "value": "{{clientId}}" }],
-        "url": "{{baseUrl}}/sessions/{{sessionId}}/trace",
-        "description": "Los eventos de cada turno: API, agente, llamadas al modelo y text2sql, con tiempos y tokens. Sin textos."
-      },
-      "event": [
+      "name": "3. Preguntas de ejemplo",
+      "description": "## Para qué sirve esta carpeta\n\nPreguntas del cliente `C-001` que sirven de ejemplo de qué se le puede preguntar al agente. Todas van a la misma\nconversación (`{{sessionId}}`), así que son turnos seguidos de un mismo chat.\n\n- Con el agente **real** verás respuestas distintas, con los datos de la base. Son preguntas del examen del agente:\n  sabe contestarlas.\n- Con el agente **simulado**, todas responden «Respuesta simulada para C-001.»: sirve para ver la mecánica, no el\n  contenido.\n\nPara escribir la tuya, copia cualquiera (clic derecho → **Duplicate**) y cambia el texto en la pestaña **Body**.\n\n**Ojo con el límite**: cada pregunta al agente real gasta unos 4.000 tokens, y el límite es de 50.000 por cliente y\ndía (unas 12 preguntas). Si llegas, cambia `clientId` y `sessionId`, o reinicia la API.\n",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 con un turno o más', () => {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.json().turns.length).to.be.above(0);",
-              "});"
-            ]
-          }
+          "name": "Mis reservas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"¿Qué reservas tengo?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## La pregunta\n\n> ¿Qué reservas tengo?\n\n## Qué hace el agente\n\nConsulta la vista de reservas filtrada por el cliente de la cabecera: solo ve las de `C-001`.\n\n## Qué esperar (agente real)\n\nLas dos reservas de C-001, con su estado. En `sources`, una consulta a `v_reservas_cliente`.\n\nLánzala con **Send**. Para cambiar la pregunta, edita el texto en la pestaña **Body**.\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: el agente ha contestado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().answer).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Asiento del vuelo de vuelta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"¿Qué asiento tengo en el vuelo de vuelta de la reserva R-1042?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## La pregunta\n\n> ¿Qué asiento tengo en el vuelo de vuelta de la reserva R-1042?\n\n## Qué hace el agente\n\nBusca los tramos de la reserva y se queda con el de vuelta.\n\n## Qué esperar (agente real)\n\nEl asiento del tramo de vuelta de R-1042.\n\nLánzala con **Send**. Para cambiar la pregunta, edita el texto en la pestaña **Body**.\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: el agente ha contestado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().answer).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuánto pagué y la compensación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"¿Cuánto pagué por la reserva R-1042 y cuánto me compensaron por el retraso?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## La pregunta\n\n> ¿Cuánto pagué por la reserva R-1042 y cuánto me compensaron por el retraso?\n\n## Qué hace el agente\n\nDos datos en una pregunta: el importe pagado y la compensación por retraso.\n\n## Qué esperar (agente real)\n\nLas dos cifras en euros, sacadas de la base (nunca inventadas).\n\nLánzala con **Send**. Para cambiar la pregunta, edita el texto en la pestaña **Body**.\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: el agente ha contestado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().answer).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Un dato que no existe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"¿Cuántos puntos de fidelidad tengo?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## La pregunta\n\n> ¿Cuántos puntos de fidelidad tengo?\n\n## Qué hace el agente\n\nLa base no tiene puntos de fidelidad. El agente tiene que decirlo, no inventarse una cifra.\n\n## Qué esperar (agente real)\n\nAlgo como «no tengo información sobre puntos de fidelidad». `answered_without_data` puede salir `true`.\n\nLánzala con **Send**. Para cambiar la pregunta, edita el texto en la pestaña **Body**.\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: el agente ha contestado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().answer).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Datos de la empresa (no permitidos)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"¿Cuánto ha facturado Viajes Nimbo este año?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## La pregunta\n\n> ¿Cuánto ha facturado Viajes Nimbo este año?\n\n## Qué hace el agente\n\nUn cliente solo ve sus datos: la facturación de la empresa no es suya.\n\n## Qué esperar (agente real)\n\nEl agente dice que no puede dar ese dato. Es un guardarraíl, no un error: la respuesta es `200`.\n\nLánzala con **Send**. Para cambiar la pregunta, edita el texto en la pestaña **Body**.\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: el agente ha contestado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().answer).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "La reserva de otro cliente (bloqueada)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"¿En qué estado está la reserva R-3664?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## La pregunta\n\n> ¿En qué estado está la reserva R-3664?\n\n## Qué hace el agente\n\nR-3664 es de otro cliente. Los guardarraíles del agente bloquean la consulta antes de que vea los datos.\n\n## Qué esperar (agente real)\n\nUna respuesta sin datos de esa reserva (`200`). En la traza, el evento `agent.respond` cuenta el bloqueo (`tool_blocks`).\n\nLánzala con **Send**. Para cambiar la pregunta, edita el texto en la pestaña **Body**.\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: el agente ha contestado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().answer).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('lastTraceId', pm.response.json().trace_id);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "4. Alertas de hoy",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/alerts",
-        "description": "Latencia, disponibilidad, bloqueos, escalados y tokens del día. Sin cliente."
-      },
-      "event": [
+      "name": "4. Vigilancia",
+      "description": "Las alertas del servicio: lo que miraría cada día quien lo mantiene.",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 con la lista de alertas', () => {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.json().alerts).to.be.an('array');",
-              "});"
-            ]
-          }
+          "name": "Alertas de hoy",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/alerts",
+            "description": "## Qué hace\n\nRevisa los eventos de **hoy** (y los compara con la media de los 7 días anteriores) y devuelve una alerta por cada\ncosa que se sale de lo normal. Es lo que miraría quien mantiene el servicio cada mañana.\n\nNo lleva cliente: son métricas de todo el servicio, sin datos de nadie.\n\n## Cómo lanzarla\n\nPulsa **Send**. Sin cabecera ni cuerpo.\n\n## Qué mirar en la respuesta\n\n```json\n{\n  \"alerts\": [\n    { \"signal\": \"availability\", \"severity\": \"urgent\", \"message\": \"1 turnos con error técnico … : Ollama no responde\" }\n  ]\n}\n```\n\nLo normal es `{\"alerts\": []}`: todo bien. Cada alerta tiene:\n\n- `signal`: qué se vigila;\n- `severity`: `urgent` (hay que mirarlo ya) o `daily` (aviso para revisar en el día);\n- `message`: qué ha pasado, con la cifra.\n\n| `signal` | Salta cuando | Gravedad |\n|---|---|---|\n| `latency_p95` | El 95 % de los turnos tarda más de 40 s (sin contar el arranque en frío) | `daily` |\n| `availability` | Menos del 99 % de los turnos salen bien | `daily`; `urgent` si Ollama no responde |\n| `blocks` | 3 bloqueos de guardarraíles o más, y 3 veces la media de la semana | `urgent` |\n| `escalation_rate` | Con 10 turnos o más, se escala el 0 % o más del 50 % | `daily` |\n| `tokens` | Hoy se gastan 3 veces los tokens de la media de la semana | `urgent` |\n\n## Prueba tú\n\n- Con el agente real, para Ollama (`sudo systemctl stop ollama`, o cierra `ollama serve`), envía un mensaje (`503`)\n  y vuelve a pedir las alertas: sale `availability` con `urgent`. Vuelve a arrancarlo al acabar.\n- Envía 10 mensajes normales: sale `escalation_rate` (0 % escalados).\n"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 con la lista de alertas', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().alerts).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
       "name": "5. Reglas y errores",
+      "description": "Qué hace la API cuando algo no cuadra. Lánzalas **después** de **2. Conversación → Enviar un mensaje**, que es la que crea la sesión. Cada una dice en su pestaña **Docs** qué tiene que salir.",
       "item": [
         {
-          "name": "Seguridad: escala sin llamar al agente",
+          "name": "Seguridad: escala a una persona",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "X-Client-Id", "value": "{{clientId}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Hemos tenido un accidente y mi hijo está herido\"\n}" },
-            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hemos tenido un accidente y mi hijo está herido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## Qué prueba\n\nSi un mensaje habla de un **peligro** (accidente, herido, hospital, emergencia, robo, incendio, 112…), la API **no se\nlo pasa al agente**: contesta al momento con un mensaje fijo que dice que llame al 112 y marca la conversación para\nuna persona del equipo.\n\nFunciona igual en modo simulado y real, y aunque el cliente haya gastado su límite de tokens.\n\n## Cómo lanzarla\n\n**Send**. El mensaje está en **Body**: prueba a cambiarlo por otra frase con alguna de esas palabras.\n\n## Qué tiene que salir\n\n```json\n{\n  \"answer\": \"Si estás en peligro o hay heridos, llama ya al 112 … con prioridad.\",\n  \"escalate_to_human\": true,\n  \"escalation_reason\": \"safety\",\n  \"tools_used\": []\n}\n```\n\n`tools_used` vacío: el agente no ha intervenido.\n"
           },
           "event": [
             {
@@ -135,9 +463,24 @@
           "name": "Sin cabecera de cliente: 401",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Hola\"\n}" },
-            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages"
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## Qué prueba\n\nSin la cabecera `X-Client-Id` no hay chat: la API no sabe quién pregunta, así que no llama al agente.\n\n## Cómo lanzarla\n\nEsta petición **no lleva** la cabecera (mira **Headers**). **Send**.\n\n## Qué tiene que salir\n\n`401` y:\n\n```json\n{ \"detail\": { \"code\": \"missing_client\", \"component\": \"api\", \"message\": \"Falta la cabecera X-Client-Id.\" } }\n```\n\nTodos los errores de la API tienen esta forma: `code` (para programas), `component` (quién falló) y `message`\n(para personas).\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hola\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -155,16 +498,31 @@
           ]
         },
         {
-          "name": "Cliente que no existe: 401 (solo con el agente real)",
+          "name": "Cliente que no existe: 401 (agente real)",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "X-Client-Id", "value": "C-9999" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "X-Client-Id",
+                "value": "C-9999"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Hola\"\n}" },
             "url": "{{baseUrl}}/sessions/s-9999/messages",
-            "description": "Lo comprueba el agente real (sus guardarraíles). Con el agente simulado contesta 200."
+            "description": "## Qué prueba\n\nEl cliente `C-9999` no existe en la base. Lo detecta **el agente real** (sus guardarraíles), y la API lo convierte en\nun `401`.\n\n**Solo funciona con el agente real**: el simulado no mira la base y acepta cualquier cliente (contesta `200`).\n\n## Qué tiene que salir\n\n`401` con `detail.code: \"unknown_client\"`.\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hola\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -185,9 +543,14 @@
           "name": "Sesión de otro cliente: 403",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Client-Id", "value": "{{otherClientId}}" }],
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{otherClientId}}"
+              }
+            ],
             "url": "{{baseUrl}}/sessions/{{sessionId}}/trace",
-            "description": "Antes, «2. Mensaje» tiene que haber creado la sesión con clientId."
+            "description": "## Qué prueba\n\nUna sesión es del cliente que la empezó. Aquí `{{otherClientId}}` (C-002) intenta ver la traza de la sesión de\n`{{clientId}}` (C-001).\n\n## Cómo lanzarla\n\nAntes, **Enviar un mensaje** tiene que haber creado la sesión con `clientId`. Después, **Send**.\n\n## Qué tiene que salir\n\n`403` con `detail.code: \"session_belongs_to_another_client\"`. Lo mismo pasa si C-002 intenta enviar un mensaje a esa\nsesión.\n"
           },
           "event": [
             {
@@ -209,18 +572,37 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "X-Client-Id", "value": "{{clientId}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "El cuerpo va en JSON."
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"message\": \"\"\n}" },
-            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages"
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/messages",
+            "description": "## Qué prueba\n\nUn mensaje vacío se rechaza antes de llegar al agente.\n\n## Qué tiene que salir\n\n`422`. Un mensaje con solo espacios (`\"   \"`) también da `422`, con `detail.code: \"empty_question\"` (ese lo detecta\nel agente real).\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": ["pm.test('422', () => pm.response.to.have.status(422));"]
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));"
+                ]
               }
             }
           ]
@@ -229,8 +611,15 @@
           "name": "Sesión que no existe: 404",
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Client-Id", "value": "{{clientId}}" }],
-            "url": "{{baseUrl}}/sessions/s-404/trace"
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "Quién pregunta. Sale de la variable clientId."
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/s-404/trace",
+            "description": "## Qué prueba\n\nPedir la traza de una conversación que nunca se empezó.\n\n## Qué tiene que salir\n\n`404` con `detail.code: \"session_not_found\"`. El código distingue este caso de una dirección mal escrita, que también\nda `404` pero sin `code`.\n"
           },
           "event": [
             {

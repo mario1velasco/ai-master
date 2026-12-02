@@ -1,75 +1,91 @@
 # Probar la API con Postman
 
-Las mismas peticiones que [probar-con-make.md](probar-con-make.md), pero con clics y con comprobaciones automáticas
-(cada petición dice en verde o en rojo si la respuesta es la esperada).
+La colección de [`postman/`](postman/) es un **tutorial dentro de Postman**: la colección, cada carpeta y cada
+petición tienen su explicación en la pestaña **Docs** (el icono del documento, en el panel de la derecha). Este archivo
+solo cuenta cómo empezar; el resto está allí.
 
-La API la levantas igual: desde `travel-agency/api/`, `make dev` (apartados 1 a 3 del tutorial de `make`). Postman
-solo hace de cliente.
+## 1. Arranca la API
 
-## 1. Importar (una vez)
+En una terminal, y déjala abierta (Ctrl+C para pararla):
 
-En la carpeta [`postman/`](postman/) hay dos archivos:
+```bash
+cd ~/ebis/travel-agency/api
+make install            # solo la primera vez
+cp .env.example .env    # solo la primera vez: las variables de Ollama
+make dev                # http://127.0.0.1:8200
+```
+
+Antes de `make dev`, elige el modo en `api/config.yml`:
+
+| Modo | `agent.use_mock` | Para qué |
+|---|---|---|
+| Simulado | `true` | Aprender la API sin Ollama: responde al instante y siempre «Respuesta simulada para C-001.» |
+| Real | `false` (el de git) | Preguntar al agente de verdad. Ollama en marcha (`ollama ps`); 15-40 s por pregunta |
+
+Si usas el simulado, vuelve a dejar `false` al acabar.
+
+Para saber si está viva: http://127.0.0.1:8200/health en el navegador.
+
+## 2. Importa la colección y el entorno (una vez)
+
+**Import** (arriba a la izquierda) → arrastra los dos archivos de `postman/` → **Import**:
 
 | Archivo | Qué es |
 |---|---|
-| `travel-agency-api.postman_collection.json` | La **colección**: las peticiones, con sus comprobaciones |
-| `travel-agency-local.postman_environment.json` | El **entorno**: la dirección de la API y los clientes de prueba |
+| `travel-agency-api.postman_collection.json` | Las peticiones, con su explicación y sus comprobaciones |
+| `travel-agency-local.postman_environment.json` | Las variables: dirección de la API, cliente y sesión |
 
-En Postman: **Import** (arriba a la izquierda) → arrastra los dos archivos → **Import**.
+Después, en el desplegable de entornos (arriba a la derecha), elige **Travel Agency local**.
 
-Arriba a la derecha, en el desplegable de entornos, elige **Travel Agency local**. Sin él, `{{baseUrl}}` no se
-sustituye y las peticiones fallan.
+## 3. Sigue la colección en orden
 
-## 2. Las variables del entorno
+Haz clic en el nombre de la colección y lee su **Docs**: es la explicación general. Después, carpeta a carpeta:
+
+| Carpeta | Qué aprendes |
+|---|---|
+| **1. Empezar aquí** | Comprobar que la API y sus piezas (base y Ollama) están en marcha |
+| **2. Conversación** | Enviar un mensaje como cliente, **escribir el tuyo** y ver qué pasó por dentro (la traza) |
+| **3. Preguntas de ejemplo** | Preguntas reales que el agente sabe contestar, y otras que debe negarse a contestar |
+| **4. Vigilancia** | Las alertas del día |
+| **5. Reglas y errores** | Qué hace la API cuando algo no cuadra: peligro, sin cliente, sesión ajena, mensaje vacío… |
+
+En cada petición: lee su **Docs**, pulsa **Send**, mira la respuesta y la pestaña **Test Results** (verde si la
+respuesta es la esperada).
+
+### Escribir tu propio mensaje
+
+**2. Conversación → Enviar un mensaje** → pestaña **Body** → cambia el texto de `"message"` → **Send**.
+
+### Otro cliente u otra conversación
+
+Las variables del entorno (icono del ojo, arriba a la derecha → **Edit**):
 
 | Variable | Valor | Para qué |
 |---|---|---|
 | `baseUrl` | `http://127.0.0.1:8200` | Dónde escucha `make dev` |
-| `clientId` | `C-001` | El cliente que pregunta (va en la cabecera `X-Client-Id`) |
-| `otherClientId` | `C-002` | Otro cliente, para probar que no puede usar la sesión del primero |
-| `sessionId` | `s-001` | La conversación. Cámbiala para empezar otra |
-| `lastTraceId` | (se rellena solo) | La traza de la última respuesta de «2. Mensaje» |
+| `clientId` | `C-001` | Quién pregunta (cabecera `X-Client-Id`) |
+| `otherClientId` | `C-002` | Otro cliente, para probar que no entra en la sesión del primero |
+| `sessionId` | `s-001` | La conversación |
+| `lastTraceId` | (se rellena solo) | El `trace_id` de la última respuesta |
 
-Para preguntar como otro cliente, cambia `clientId` (por ejemplo, `C-002`) y usa otro `sessionId`: una sesión es
-siempre del cliente que la empezó.
+Otro cliente → cambia `clientId` **y** `sessionId` (una sesión es del cliente que la empezó). Otra conversación →
+solo `sessionId`.
 
-## 3. En orden
+## 4. Todas de una vez
 
-| Petición | Qué hace | Qué tiene que salir |
-|---|---|---|
-| **1. Salud** | `GET /health` | `ollama: "mock"` con el agente simulado; `"ok"` con Ollama en marcha |
-| **2. Mensaje** | Pregunta «¿Qué reservas tengo?» | La respuesta del agente. Con el real, tarda 15-40 s (la primera, más) |
-| **3. Traza de la sesión** | `GET /sessions/s-001/trace` | Un turno por mensaje, con sus eventos |
-| **4. Alertas de hoy** | `GET /alerts` | Normalmente `[]` |
-
-La pestaña **Test Results** de cada respuesta dice si sus comprobaciones han pasado.
-
-## 4. La carpeta «5. Reglas y errores»
-
-Cada petición prueba una regla de la API. Lánzalas **después** de «2. Mensaje», que es la que crea la sesión:
-
-| Petición | Lo que prueba |
-|---|---|
-| Seguridad | Un mensaje de peligro escala a una persona (`safety`) con el mensaje del 112, sin llamar al agente |
-| Sin cabecera de cliente | `401 missing_client` |
-| Cliente que no existe | `401 unknown_client`. **Solo con el agente real**: el simulado acepta cualquier cliente |
-| Sesión de otro cliente | `C-002` pide la traza de la sesión de `C-001`: `403` |
-| Mensaje vacío | `422` |
-| Sesión que no existe | `404 session_not_found` |
-
-## 5. Lanzarlas todas de una vez
-
-Clic derecho en la colección → **Run collection** → **Run**. Postman las lanza en orden y enseña cuántas
-comprobaciones pasan. Con el agente simulado todo debe salir en verde salvo «Cliente que no existe» (es la única que
-necesita el agente real).
+Clic derecho en la colección → **Run collection** → **Run**. Con el agente **simulado**, todas en verde salvo
+«Cliente que no existe» (esa la comprueba el agente real). Con el **real**, todas en verde, pero tarda varios minutos
+y gasta unos 30.000 de los 50.000 tokens diarios de `C-001` (7 preguntas al agente, ~4.000 cada una).
 
 ## Si algo falla
 
-| Síntoma | Causa probable |
+La explicación general de la colección termina con una tabla de síntomas y soluciones. Las más habituales:
+
+| Lo que ves | Qué hacer |
 |---|---|
-| `Could not send request` / `ECONNREFUSED` | La API no está en marcha: `make dev` en `travel-agency/api/` |
-| `{{baseUrl}}` en rojo en la URL | No has elegido el entorno «Travel Agency local» |
-| `403` en «2. Mensaje» | Esa sesión es de otro cliente: cambia `sessionId` |
-| `429` `turn_in_progress` | Ya hay un mensaje tuyo en marcha: espera a su respuesta |
-| `429` `daily_token_limit` | El cliente ha gastado sus 50.000 tokens de hoy: usa otro cliente o reinicia la API |
-| `503` `ollama_unavailable` | Ollama no responde: `ollama ps` |
+| `ECONNREFUSED` | La API no está en marcha: `make dev` |
+| `{{baseUrl}}` en rojo | Elige el entorno «Travel Agency local» |
+| `403` | La sesión es de otro cliente: cambia `sessionId` |
+| `429 turn_in_progress` | Hay otro mensaje tuyo en marcha: espera su respuesta |
+| `429 daily_token_limit` | Límite del día gastado: otro cliente, o reinicia la API |
+| `503 ollama_unavailable` | Ollama no responde: `ollama ps` |
