@@ -11,3 +11,13 @@ versions:
 
 limits:
   daily_tokens_per_client: 50000  # LLM10: tokens del agente y de text2sql por cliente y día UTC
+
+# Alertas (PROYECTO.md §8). Latencia y disponibilidad: los umbrales de despliegue (`THRESHOLDS` de agent.evaluation);
+# el resto, de la actividad «diseña las alertas» del tema 9 S3 y del ticket TRAVEL-014
+alerts:
+  latency_p95_s: 40.0
+  availability: 0.99
+  blocks_min: 3               # bloqueos de guardarraíles para avisar...
+  spike_factor: 3.0           # ...y veces la media diaria de los 7 días anteriores (bloqueos y tokens)
+  escalation_min_turns: 10
+  escalation_max_rate: 0.5    # «ni 0 % ni 50 %» (tema 9 S1)

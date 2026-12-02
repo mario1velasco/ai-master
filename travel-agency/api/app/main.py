@@ -8,9 +8,9 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 
 from app import config
-from app.dto import HealthResponse, MessageRequest, MessageResponse, TraceResponse
+from app.dto import AlertsResponse, HealthResponse, MessageRequest, MessageResponse, TraceResponse
 from app.middleware import api_event
-from app.services import agent_service, chat_service, trace_service
+from app.services import agent_service, alert_service, chat_service, trace_service
 from contracts.errors import ComponentError
 
 # Código HTTP de cada `ComponentError`, del agente o de la API (`ESTADO_HTTP` de `asistente/api.py` del tema 7 S3, con
@@ -79,3 +79,9 @@ def read_session_trace(
     except ComponentError as exc:
         http_request.state.error_code = exc.code  # para el evento `api` del middleware
         raise HTTPException(status_code=HTTP_STATUS.get(exc.code, 503), detail=exc.as_dict()) from exc
+
+
+@app.get("/alerts", response_model=AlertsResponse)
+def read_alerts() -> AlertsResponse:
+    """Sin cliente: son métricas de todo el servicio, sin datos de nadie."""
+    return AlertsResponse(alerts=alert_service.current_alerts())

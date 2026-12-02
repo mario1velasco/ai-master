@@ -6,6 +6,7 @@ No van en `contracts/`: solo los usa la API y nada importa `api`. Se apoyan en l
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domain.alerts import Alert
 from contracts.agent import AgentStatus, Source
 from contracts.metrics import AgentMetrics, EscalationReason, Versions
 from telemetry import Event
@@ -60,3 +61,9 @@ class TraceResponse(BaseModel):
 
     session_id: str
     turns: list[TraceTurn]
+
+
+class AlertsResponse(BaseModel):
+    """Las alertas de hoy: lista vacía si todo va bien."""
+
+    alerts: list[Alert]

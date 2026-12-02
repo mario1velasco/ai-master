@@ -23,3 +23,4 @@ APP_CONFIG = _load_app_config()
 USE_MOCK_AGENT = bool(APP_CONFIG["agent"].get("use_mock", False))
 
 DAILY_TOKEN_LIMIT = int(APP_CONFIG["limits"]["daily_tokens_per_client"])
+ALERT_THRESHOLDS: dict[str, float] = {name: float(value) for name, value in APP_CONFIG["alerts"].items()}
