@@ -34,8 +34,12 @@ def _answer_turn(session_id: str, client_id: str, request: MessageRequest) -> Me
         raise ComponentError(
             "daily_token_limit", "api", "Has llegado al límite de uso de hoy. Vuelve a escribir mañana."
         )
-    answer = get_agent_answer(request.message, Session(client_id=client_id))
-    add_tokens(client_id, today, turn_tokens(answer.trace_id, today))
+    try:
+        answer = get_agent_answer(request.message, Session(client_id=client_id))
+    finally:
+        # Lo que gastó el turno, también si falló a medias: si no, repetir peticiones que fallan saltaría el límite.
+        # Se busca por la traza abierta (la de la API), de la que cuelgan los eventos del agente y de text2sql
+        add_tokens(client_id, today, turn_tokens(current_trace_id() or "", today))
     # La sesión se crea cuando el agente contesta: si falla (p. ej., un cliente que no existe) no queda nada
     session = get_or_create_session(session_id, client_id)
     session.trace_ids.append(answer.trace_id)

@@ -333,7 +333,9 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
   | `ollama_timeout` | 504 |
   | `model_not_installed`, `ollama_error` | 502 |
 
-- **Y** se escribe el evento de la API con `status: "error"` y no se suman tokens al cliente
+- **Y** se escribe el evento de la API con `status: "error"` y al cliente solo se le suman los tokens que el turno
+  llegó a gastar antes de fallar (0 si falló antes de llamar al modelo): si no, repetir peticiones que fallan
+  saltaría el límite (cambiado en el cierre, 2026-12-02)
 
 **AC-21 — Un segundo mensaje mientras hay un turno en marcha se rechaza** (añadido en el ciclo de AC-9, 2026-12-02)
 - **Dado** C-001 con un turno en marcha en la sesión s-001
@@ -363,6 +365,9 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
   `agent.respond` cuelga de él (`parent_span_id` = el `span_id` del evento `api`), para que la fase 11
   (`export_mlflow.py`) monte el árbol de MLflow Tracing sin cambiar la API
 - **Y** el evento no guarda el texto del mensaje ni el `client_id`
+- **Y** un error inesperado (un 500 que no es un `ComponentError`) también deja su evento `api`, con
+  `status_code: 500` y `status: "error"`, y cuenta como turno caído en la alerta de disponibilidad (añadido en el
+  cierre, 2026-12-02)
 
 ## Definición de hecho
 

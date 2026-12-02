@@ -2,8 +2,12 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app import config
+from app.api_clients import agent_client
+from contracts.agent import AgentAnswer, Session
 from contracts.metrics import ApiMetrics, Component
 from telemetry import events_path, read_events
 
@@ -52,3 +56,24 @@ def test_every_request_leaves_an_api_event(client: TestClient) -> None:
         ("/sessions/{session_id}/messages", 401),
         ("/sessions/{session_id}/messages", 422),
     ]
+
+
+def test_unexpected_error_leaves_api_event(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Un fallo que no es un ComponentError (p. ej. un error de programación en el agente)
+    def broken_agent(question: str, session: Session) -> AgentAnswer:
+        raise RuntimeError("fallo inesperado")
+
+    monkeypatch.setattr(config, "USE_MOCK_AGENT", False)
+    monkeypatch.setattr(agent_client, "respond", broken_agent)
+    server = TestClient(client.app, raise_server_exceptions=False)  # como un cliente de verdad: recibe el 500
+
+    response = server.post("/sessions/s-001/messages", headers={"X-Client-Id": "C-001"}, json={"message": QUESTION})
+
+    assert response.status_code == 500
+    [api] = _metrics(Component.api)
+    assert isinstance(api, ApiMetrics)
+    assert api.status_code == 500
+    assert api.status == "error"
+    assert api.error_type == "RuntimeError"
+    # Y cuenta como turno caído
+    assert [a["signal"] for a in server.get("/alerts").json()["alerts"]] == ["availability"]

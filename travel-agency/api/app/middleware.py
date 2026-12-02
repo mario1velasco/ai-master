@@ -16,7 +16,13 @@ from telemetry import Span, span
 async def api_event(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     """Abre el span raíz, deja correr la ruta (el agente cuelga de él) y lo cierra con lo que pasó."""
     with span("api.request", component=Component.api, metrics_cls=ApiMetrics) as s:
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            # Un error inesperado (no un ComponentError): el cliente recibe un 500 y el evento tiene que decirlo, o la
+            # alerta de disponibilidad no lo vería. `span` ya apunta el error y su tipo al salir
+            _fill_api_metrics(s, request, Response(status_code=500))
+            raise
         _fill_api_metrics(s, request, response)
     return response
 
