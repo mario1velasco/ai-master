@@ -1,0 +1,47 @@
+# Entorno: n8n + Postgres + Mailpit + API ebis-facturas
+#   1) cd ../ebis-facturas && docker build -t ebis-facturas-api .
+#   2) cd ../ebis-n8n && docker compose up -d
+# n8n      http://localhost:5678
+# Mailpit  http://localhost:8025
+# API      http://localhost:8000/docs
+# Desde n8n: postgres:5432 (ebis/ebis/ebis) · mailpit:1025 · http://api:8000
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    ports: ["5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: Europe/Madrid
+      TZ: Europe/Madrid
+      N8N_SECURE_COOKIE: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [postgres, mailpit, api]
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ebis
+      POSTGRES_USER: ebis
+      POSTGRES_PASSWORD: ebis
+    ports: ["5432:5432"]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init/facturas_table.sql:/docker-entrypoint-initdb.d/01_facturas.sql:ro
+
+  mailpit:
+    image: axllent/mailpit
+    ports: ["8025:8025", "1025:1025"]
+
+  api:
+    image: ebis-facturas-api   # imagen local: se construye antes en ../ebis-facturas
+    pull_policy: never
+    ports: ["8000:8000"]
+    environment:
+      EBIS_API_KEY: ebis-demo-2026
+    volumes: [api_data:/data]
+
+volumes:
+  n8n_data:
+  pg_data:
+  api_data:
