@@ -1,5 +1,7 @@
 """El chat por HTTP (TRAVEL-014): `POST /sessions/{session_id}/messages` con el agente simulado."""
 
+from collections.abc import Callable
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -76,3 +78,19 @@ def test_other_client_session_is_forbidden(client: TestClient, agent_calls: list
     assert session is not None
     assert session.client_id == "C-001"
     assert len(session.trace_ids) == 1
+
+
+@pytest.mark.parametrize(
+    ("code", "http_status"),
+    [("ollama_unavailable", 503), ("ollama_timeout", 504), ("model_not_installed", 502), ("ollama_error", 502)],
+)
+def test_agent_error_translated_to_http(
+    client: TestClient, agent_error: Callable[[str, str], None], code: str, http_status: int
+) -> None:
+    agent_error(code, "ollama")
+
+    response = client.post("/sessions/s-001/messages", headers=C001, json={"message": "¿Qué reservas tengo?"})
+
+    assert response.status_code == http_status
+    assert response.json() == {"detail": {"code": code, "component": "ollama", "message": f"Error simulado: {code}."}}
+    assert get_session("s-001") is None

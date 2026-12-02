@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -10,11 +10,13 @@ from app import config
 # `config.yml`, para que ningún test llame al modelo real.
 config.USE_MOCK_AGENT = True
 
+from app.api_clients import agent_client  # noqa: E402
 from app.api_clients.agent_mock import mock_respond  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import agent_service  # noqa: E402
 from app.session.store import clear_sessions  # noqa: E402
 from contracts.agent import AgentAnswer, Session  # noqa: E402
+from contracts.errors import ComponentError  # noqa: E402
 from telemetry import close_log_files, configure, get_config  # noqa: E402
 
 
@@ -46,3 +48,17 @@ def agent_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(agent_service, "mock_respond", spy)
     return calls
+
+
+@pytest.fixture
+def agent_error(monkeypatch: pytest.MonkeyPatch) -> Callable[[str, str], None]:
+    """Cambia el agente real por uno que lanza el `ComponentError` pedido, en la frontera con `agent/` (desvío 16)."""
+
+    def failing_agent(code: str, component: str) -> None:
+        def respond(question: str, session: Session) -> AgentAnswer:
+            raise ComponentError(code, component, f"Error simulado: {code}.")
+
+        monkeypatch.setattr(config, "USE_MOCK_AGENT", False)
+        monkeypatch.setattr(agent_client, "respond", respond)
+
+    return failing_agent

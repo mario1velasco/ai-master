@@ -14,7 +14,14 @@ from contracts.errors import ComponentError
 
 # Código HTTP de cada `ComponentError`, del agente o de la API (`ESTADO_HTTP` de `asistente/api.py` del tema 7 S3, con
 # su 503 por defecto)
-HTTP_STATUS = {"unknown_client": 401, "session_belongs_to_another_client": 403}
+HTTP_STATUS = {
+    "unknown_client": 401,
+    "session_belongs_to_another_client": 403,
+    "ollama_unavailable": 503,
+    "ollama_timeout": 504,
+    "model_not_installed": 502,
+    "ollama_error": 502,
+}
 
 app = FastAPI(title=config.APP_CONFIG["app"]["name"], version=config.APP_CONFIG["app"]["version"])
 
