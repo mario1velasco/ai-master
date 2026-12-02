@@ -97,6 +97,9 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
   `_log_error`, observabilidad) y `Clases/06/` (idéntica a triage).
 - **Tema 3:** `03_API_Integracion_servicios/final-proyect/` (solo `README.md`: main → service → API client, y
   `utils/logger.py` con rotación; `main.py` y `config.py` vacíos).
+- **Tema 7 S3** (leída al empezar `tdd`): `07_llm_open_source/clase_03/DropLab_sesion_3/practica/sesion_3/asistente/
+  api.py` (API FastAPI sobre Ollama: `/salud`, `exception_handler` de `ErrorComponente`) y `ollama.py` (`estado()`:
+  `/api/tags` con `timeout=5`).
 - **Tema 9 S3:** `Soluciones_sesion3/deber_base.py` (`alertas(métricas, umbrales)`), `codigo_ejercicios/sesion3/
   observabilidad.py` (`metricas`) y `explicacion-09.md` §3 («diseña las alertas») y §8.1 (gravedad, ventana de tiempo,
   falsa alarma por el arranque en frío).
@@ -126,6 +129,18 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 10. **Alertas** con gravedad y ventana de tiempo (el día frente a la media de la semana) y sin el arranque en frío,
     como corrige el §8 sobre `deber_base.py`; se consultan con un endpoint en vez de un comando.
 11. Sin `/demo/stream`, `GET /cases` ni `DELETE` de triage.
+12. **Errores como triage, con código** (acordado al empezar `tdd`, 2026-12-02): un `except ComponentError` en la
+    ruta con un diccionario `code → HTTP` (en vez de un `except` por excepción de Anthropic) y
+    `HTTPException(status_code, detail=exc.as_dict())`: el cuerpo es `{"detail": {code, component, message}}`.
+13. **Dependencias nuevas** en `travel-api`: `fastapi`, `uvicorn[standard]` y `pyyaml` (las de triage), `requests`
+    (la comprobación de Ollama del tema 7) y `httpx` (lo usa `TestClient`).
+14. **`config.py` sin `python-dotenv`**: solo lee `config.yml`. En este proyecto ningún paquete carga su `.env`
+    (se usa `--env-file`).
+15. **`/health` comprueba Ollama con `/api/tags`**, como `estado()` de `ollama.py` del tema 7 S3: triage no lo
+    comprueba. No es referencia de la fila 7 de la hoja de ruta.
+16. **En los tests**, los escenarios que el mock no da (límite de pasos, errores de Ollama, cliente que no existe)
+    sustituyen al agente en `api_clients/agent_client.py`, la frontera con `agent/`. El camino normal usa el mock
+    determinista de `config.yml`, como triage.
 
 ## Alcance
 
@@ -223,6 +238,31 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 - **Entonces** los dos reciben 200
 - **Y** las filas que ve cada turno son solo de su cliente
 
+  **El problema.** Para que un cliente solo vea lo suyo (capa 2 de TRAVEL-011), el agente crea en cada turno, sobre
+  la conexión de DuckDB, un esquema con un nombre **fijo** (`client_filtered`) con vistas que solo enseñan las filas
+  de ese cliente, text2sql consulta esas vistas y el esquema se borra al acabar. En la consola nunca hay dos turnos a
+  la vez; en la API sí (FastAPI atiende peticiones en paralelo). Con una sola conexión compartida:
+
+  ```
+  C-001: crea client_filtered (vistas de C-001) ──── consulta ──────────── borra
+  C-002:          crea client_filtered (vistas de C-002) ── consulta ── borra
+                         ↑ pisa las vistas de C-001: su consulta puede ver filas de C-002
+                                                              ↑ o C-001 falla porque C-002 ya lo borró
+  ```
+
+  Es una fuga de datos entre clientes, justo lo que evitan los guardarraíles.
+
+  **Soluciones candidatas** (ninguna tiene referencia en clase; irá como desvío):
+
+  | | Cerrojo alrededor del turno | Una conexión por turno |
+  |---|---|---|
+  | Qué hace | Los turnos van de uno en uno: el segundo espera a que acabe el primero (`threading.Lock`, como el que ya tiene `agent` alrededor de `ask()`) | Cada turno abre su propia DuckDB (`open_db()`) y tiene su propio `client_filtered` |
+  | Coste | Si dos clientes escriben a la vez, el segundo espera el turno entero del primero (~15-40 s) | 0,21 s por turno con `data/` (medido el 2026-12-02); el esquema de text2sql sale de su caché por huella |
+  | Paralelo real | No | Sí en la base (Ollama en la GTX 1650 atiende un modelo cada vez de todas formas) |
+
+  **Decisión aplazada a su ciclo de `tdd`** (Mario, 2026-12-02): al llegar a este AC se investigan también otras
+  soluciones (p. ej. un nombre de esquema por turno, cursores o una cola de turnos) y se elige con Mario.
+
 **AC-10 — Sin eventos no hay alertas**
 - **Dado** un día sin eventos
 - **Cuando** llega `GET /alerts`
@@ -238,25 +278,25 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 **AC-12 — Sin cabecera de cliente no hay chat**
 - **Dado** un mensaje sin la cabecera `X-Client-Id`
 - **Cuando** llega a `POST /sessions/s-001/messages`
-- **Entonces** la API responde 401 con `code: "missing_client"`
+- **Entonces** la API responde 401 con `detail.code: "missing_client"`
 - **Y** no se llama al agente ni se crea la sesión
 
 **AC-13 — Un cliente que no existe no tiene chat**
 - **Dado** `X-Client-Id: C-9999`, que no existe
 - **Cuando** envía un mensaje
-- **Entonces** la API responde 401 con `code: "unknown_client"`
+- **Entonces** la API responde 401 con `detail.code: "unknown_client"`
 - **Y** la sesión no se crea
 
 **AC-14 — La sesión de otro cliente no se puede usar**
 - **Dada** la sesión s-001 de C-001
 - **Cuando** C-002 envía un mensaje a s-001 o pide `GET /sessions/s-001/trace`
-- **Entonces** la API responde 403 con `code: "session_belongs_to_another_client"`
+- **Entonces** la API responde 403 con `detail.code: "session_belongs_to_another_client"`
 - **Y** no se llama al agente y la sesión no cambia
 
 **AC-15 — Con el límite de tokens agotado no se llama al agente**
 - **Dado** C-001 con 50.000 tokens o más gastados hoy
 - **Cuando** envía un mensaje que no es de seguridad
-- **Entonces** la API responde 429 con `code: "daily_token_limit"`
+- **Entonces** la API responde 429 con `detail.code: "daily_token_limit"`
 - **Y** no se llama al agente ni cambian sus tokens
 
 **AC-16 — Un mensaje vacío se rechaza**
@@ -273,7 +313,8 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 **AC-18 — Los errores del agente se traducen a códigos HTTP**
 - **Dado** un turno en el que el agente lanza `ComponentError`
 - **Cuando** la API lo recibe
-- **Entonces** responde con el código HTTP de su `code` y el cuerpo `{code, component, message}`:
+- **Entonces** responde con el código HTTP de su `code` y el cuerpo `{"detail": {code, component, message}}` (como
+  triage: `HTTPException` en la ruta, con `detail=exc.as_dict()`):
 
   | `code` | HTTP |
   |---|---|
@@ -332,5 +373,6 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
   copiados a `config.yml` de la API.
 
 **Preguntas abiertas**
-- AC-9 necesita la base real con el modelo simulado dentro del agente (no el mock de `respond()`): se decide con
-  `tdd` cómo probarlo y si se resuelve con una conexión por turno o con un cerrojo alrededor del turno.
+- AC-9: la solución (cerrojo, conexión por turno u otra) se decide en su ciclo de `tdd`, tras investigar otras
+  opciones (ver el AC). Se prueba con el agente real y el Ollama falso de `agent/tests/fake_ollama_server.py`, no con
+  el mock de `respond()`.
