@@ -300,8 +300,9 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 
 **AC-16 — Un mensaje vacío se rechaza**
 - **Dado** C-001
-- **Cuando** envía `{"message": ""}`
-- **Entonces** la API responde 422
+- **Cuando** envía `{"message": ""}` o un mensaje con solo espacios (`"   "`)
+- **Entonces** la API responde 422 (el de solo espacios, con `detail.code: "empty_question"`: lo detecta el agente al
+  quitar los espacios, como `PREGUNTA_VACIA: 422` en `ESTADO_HTTP` del tema 7 S3)
 - **Y** la sesión no cambia
 
 **AC-17 — La traza de una sesión que no existe da 404**

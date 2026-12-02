@@ -94,3 +94,14 @@ def test_agent_error_translated_to_http(
     assert response.status_code == http_status
     assert response.json() == {"detail": {"code": code, "component": "ollama", "message": f"Error simulado: {code}."}}
     assert get_session("s-001") is None
+
+
+def test_blank_message_is_rejected(client: TestClient, agent_error: Callable[[str, str], None]) -> None:
+    # El agente real quita los espacios y lanza `empty_question`; aquí se sustituye en la frontera (desvío 16)
+    agent_error("empty_question", "agent")
+
+    response = client.post("/sessions/s-001/messages", headers=C001, json={"message": "   "})
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "empty_question"
+    assert get_session("s-001") is None
