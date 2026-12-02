@@ -10,8 +10,11 @@ from app import config
 # `config.yml`, para que ningún test llame al modelo real.
 config.USE_MOCK_AGENT = True
 
+from app.api_clients.agent_mock import mock_respond  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services import agent_service  # noqa: E402
 from app.session.store import clear_sessions  # noqa: E402
+from contracts.agent import AgentAnswer, Session  # noqa: E402
 from telemetry import close_log_files, configure, get_config  # noqa: E402
 
 
@@ -30,3 +33,16 @@ def client() -> TestClient:
     """La API con las sesiones vacías (`setup_function` de triage)."""
     clear_sessions()
     return TestClient(app)
+
+
+@pytest.fixture
+def agent_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Apunta las preguntas que llegan al agente simulado, para comprobar cuándo no se le llama."""
+    calls: list[str] = []
+
+    def spy(question: str, session: Session) -> AgentAnswer:
+        calls.append(question)
+        return mock_respond(question, session)
+
+    monkeypatch.setattr(agent_service, "mock_respond", spy)
+    return calls

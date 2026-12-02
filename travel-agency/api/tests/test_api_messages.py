@@ -2,6 +2,8 @@
 
 from fastapi.testclient import TestClient
 
+from app.session.store import get_session
+
 C001 = {"X-Client-Id": "C-001"}
 
 
@@ -18,3 +20,12 @@ def test_message_answered_with_header_client(client: TestClient) -> None:
         assert field in body
     # El agente simulado contesta para el cliente que recibió en la sesión
     assert "C-001" in body["answer"]
+
+
+def test_message_without_client_header_is_rejected(client: TestClient, agent_calls: list[str]) -> None:
+    response = client.post("/sessions/s-001/messages", json={"message": "¿Qué reservas tengo?"})
+
+    assert response.status_code == 401
+    assert response.json()["detail"]["code"] == "missing_client"
+    assert agent_calls == []
+    assert get_session("s-001") is None
