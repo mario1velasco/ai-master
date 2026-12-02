@@ -24,12 +24,26 @@ from app.domain.rules import mentions_danger
         "Nos están evacuando del hotel",
         "Ha habido un atentado",
         "He llamado al 112",
+        # Sin tilde también
+        "Denuncio una agresion",
+        "Necesito una urgencia medica",
     ],
 )
 def test_danger_words_are_detected(message: str) -> None:
     assert mentions_danger(message)
 
 
-@pytest.mark.parametrize("message", ["¿Qué reservas tengo?", "Quiero cambiar el vuelo de mayo a Roma"])
+@pytest.mark.parametrize(
+    "message",
+    [
+        "¿Qué reservas tengo?",
+        "Quiero cambiar el vuelo de mayo a Roma",
+        # 112 dentro de otro número no es el teléfono de emergencias, ni «robo» dentro de «robot»
+        "¿Cuándo sale el vuelo IB1122?",
+        "La reserva R-1120 está pagada",
+        "Pagué 1112 euros",
+        "El robot de la web no me deja pagar",
+    ],
+)
 def test_ordinary_messages_are_not_danger(message: str) -> None:
     assert not mentions_danger(message)

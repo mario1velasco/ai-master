@@ -216,7 +216,8 @@ pone la API (`session_id`, `escalate_to_human`, `escalation_reason`); el cuerpo 
 
   Palabras que lo activan (sin distinguir mayúsculas; acordadas con Mario el 2026-12-02): accidente, herid-, hospital,
   emergencia, urgencia médica, ambulancia, robo / robad- / atraco, agresión, incendio / fuego, terremoto, evacua-,
-  atentado, 112.
+  atentado, 112. Con o sin tilde; «robo» y «112» solo como palabra suelta (no saltan con «robot», el vuelo IB1122 ni
+  la reserva R-1120).
 
 **AC-6 — Llegar al límite de pasos escala a una persona**
 - **Dado** un turno en el que el agente acaba en `recursion_limit_reached`

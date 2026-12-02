@@ -10,9 +10,11 @@ from contracts.metrics import EscalationReason
 
 # Red de seguridad que no depende del modelo, como `PELIGRO` de `agente/grafo.py` de Ondo (tema 10): estas palabras
 # siempre son un caso de seguridad. Trozos de palabra, sin distinguir mayúsculas (acordadas con Mario el 2026-12-02).
+# Desvío: con o sin tilde, y «robo» y «112» como palabra suelta, para que no salten con «robot», el vuelo IB1122 o la
+# reserva R-1120.
 DANGER = re.compile(
-    r"accidente|herid|hospital|emergencia|urgencia médica|ambulancia|robo|robad|atraco|agresión|incendio|fuego|"
-    r"terremoto|evacua|atentado|112",
+    r"accidente|herid|hospital|emergencia|urgencia m[eé]dica|ambulancia|robos?\b|robad|atraco|agresi[oó]n|"
+    r"incendio|fuego|terremoto|evacua|atentado|\b112\b",
     re.IGNORECASE,
 )
 
