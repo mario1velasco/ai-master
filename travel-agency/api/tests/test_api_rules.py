@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.domain.rules import mentions_danger
+from app.domain.rules import limit_reached, mentions_danger
 
 
 @pytest.mark.parametrize(
@@ -47,3 +47,8 @@ def test_danger_words_are_detected(message: str) -> None:
 )
 def test_ordinary_messages_are_not_danger(message: str) -> None:
     assert not mentions_danger(message)
+
+
+@pytest.mark.parametrize(("spent", "reached"), [(0, False), (49_999, False), (50_000, True), (50_500, True)])
+def test_daily_token_limit(spent: int, reached: bool) -> None:
+    assert limit_reached(spent, limit=50_000) is reached

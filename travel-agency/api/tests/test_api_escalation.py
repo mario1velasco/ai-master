@@ -1,10 +1,13 @@
 """El escalado a una persona del equipo (TRAVEL-014): por el límite de pasos del agente y por seguridad."""
 
+from datetime import UTC, datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app import config
 from app.api_clients import agent_client
+from app.session.token_usage import spent_tokens
 from contracts.agent import AgentAnswer, AgentStatus, Session
 
 # El mensaje fijo del agente al agotar los pasos (`LIMIT_MESSAGE` de `agent/respond.py`)
@@ -53,3 +56,4 @@ def test_safety_message_escalates_without_agent(client: TestClient, agent_calls:
     assert body["tools_used"] == []
     assert body["answer"] == SAFETY_MESSAGE
     assert agent_calls == []
+    assert spent_tokens("C-001", datetime.now(UTC).date()) == 0

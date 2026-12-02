@@ -20,6 +20,7 @@ HTTP_STATUS = {
     "unknown_client": 401,
     "session_belongs_to_another_client": 403,
     "session_not_found": 404,
+    "daily_token_limit": 429,
     "ollama_unavailable": 503,
     "ollama_timeout": 504,
     "model_not_installed": 502,

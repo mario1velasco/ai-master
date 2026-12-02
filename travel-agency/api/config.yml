@@ -8,3 +8,6 @@ agent:
 
 versions:
   rules_version: "api_rules_v1"  # reglas de la API (escalado, límite de tokens): cámbiala si cambian
+
+limits:
+  daily_tokens_per_client: 50000  # LLM10: tokens del agente y de text2sql por cliente y día UTC

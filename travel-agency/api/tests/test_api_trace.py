@@ -19,10 +19,9 @@ def test_trace_has_events_of_each_turn(client: TestClient) -> None:
     for turn in body["turns"]:
         events = turn["events"]
         assert {e["metrics"]["trace_id"] for e in events} == {turn["trace_id"]}
-        # La API y el agente, ordenados por inicio
-        assert [e["metrics"]["name"] for e in events] == ["api.post_message", "agent.respond"]
-        assert events[0]["metrics_type"] == "ApiMetrics"
-        assert events[1]["metrics_type"] == "AgentMetrics"
+        # La API, el agente y su llamada (simulada) al modelo, ordenados por inicio
+        assert [e["metrics"]["name"] for e in events] == ["api.post_message", "agent.respond", "llm.agent"]
+        assert [e["metrics_type"] for e in events] == ["ApiMetrics", "AgentMetrics", "LlmCallMetrics"]
     # Ni las preguntas ni las respuestas
     for text in QUESTIONS + [t["answer"] for t in turns]:
         assert text not in response.text

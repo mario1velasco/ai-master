@@ -39,3 +39,11 @@ def escalation_reason(status: AgentStatus) -> EscalationReason | None:
     if status is AgentStatus.recursion_limit_reached:
         return EscalationReason.step_limit
     return None
+
+
+def limit_reached(spent: int, limit: int) -> bool:
+    """True si el cliente ya gastó hoy su límite: el siguiente turno no llega al agente (429).
+
+    Se mira antes del turno: el turno que lo cruza se contesta entero y cuenta todo lo que gastó.
+    """
+    return spent >= limit

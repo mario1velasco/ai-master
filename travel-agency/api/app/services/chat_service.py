@@ -1,11 +1,15 @@
 """Un turno del chat, como `process_event` de `services/event_service.py` de triage: sesión → agente → respuesta."""
 
+from datetime import UTC, datetime
+
 from app import config
-from app.domain.rules import SAFETY_MESSAGE, escalation_reason, mentions_danger
+from app.domain.rules import SAFETY_MESSAGE, escalation_reason, limit_reached, mentions_danger
 from app.dto import MessageRequest, MessageResponse
 from app.services.agent_service import get_agent_answer
 from app.session.store import get_or_create_session, get_session
+from app.session.token_usage import add_tokens, spent_tokens, turn_tokens
 from contracts.agent import AgentStatus, Session
+from contracts.errors import ComponentError
 from contracts.metrics import EscalationReason, Versions
 from telemetry import current_trace_id
 
@@ -16,7 +20,13 @@ def process_message(session_id: str, client_id: str, request: MessageRequest) ->
         existing.check_owner(client_id)
     if mentions_danger(request.message):
         return _safety_response(session_id, client_id)
+    today = datetime.now(UTC).date()
+    if limit_reached(spent_tokens(client_id, today), config.DAILY_TOKEN_LIMIT):
+        raise ComponentError(
+            "daily_token_limit", "api", "Has llegado al límite de uso de hoy. Vuelve a escribir mañana."
+        )
     answer = get_agent_answer(request.message, Session(client_id=client_id))
+    add_tokens(client_id, today, turn_tokens(answer.trace_id, today))
     # La sesión se crea cuando el agente contesta: si falla (p. ej., un cliente que no existe) no queda nada
     session = get_or_create_session(session_id, client_id)
     session.trace_ids.append(answer.trace_id)

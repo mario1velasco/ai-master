@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app import config
 from app.api_clients import agent_client
 from app.session.store import get_session
+from app.session.token_usage import spent_tokens
 from contracts.agent import AgentAnswer, Session
 from contracts.errors import ComponentError
 from contracts.metrics import Component
@@ -101,6 +102,7 @@ def test_agent_error_translated_to_http(
     [event] = read_events(events_path(Component.api, datetime.now(UTC).date()))
     assert event.metrics.status == "error"
     assert event.metrics.error_type == code
+    assert spent_tokens("C-001", datetime.now(UTC).date()) == 0
 
 
 def test_blank_message_is_rejected(client: TestClient, agent_error: Callable[[str, str], None]) -> None:

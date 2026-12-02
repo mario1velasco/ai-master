@@ -27,8 +27,7 @@ def test_message_event_is_trace_root(client: TestClient) -> None:
     assert api.escalated is False
     assert api.escalation_reason is None
     # El turno del agente cuelga del evento de la API, en la misma traza
-    [agent] = _metrics(Component.agent)
-    assert agent.name == "agent.respond"
+    [agent] = [m for m in _metrics(Component.agent) if m.name == "agent.respond"]
     assert agent.parent_span_id == api.span_id
     assert agent.trace_id == api.trace_id
 

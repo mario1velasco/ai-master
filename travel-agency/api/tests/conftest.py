@@ -15,6 +15,7 @@ from app.api_clients.agent_mock import mock_respond  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import agent_service  # noqa: E402
 from app.session.store import clear_sessions  # noqa: E402
+from app.session.token_usage import clear_token_usage  # noqa: E402
 from contracts.agent import AgentAnswer, Session  # noqa: E402
 from contracts.errors import ComponentError  # noqa: E402
 from telemetry import close_log_files, configure, get_config  # noqa: E402
@@ -32,8 +33,9 @@ def log_dir(tmp_path: Path) -> Iterator[Path]:
 
 @pytest.fixture
 def client() -> TestClient:
-    """La API con las sesiones vacías (`setup_function` de triage)."""
+    """La API con las sesiones y los tokens gastados vacíos (`setup_function` de triage)."""
     clear_sessions()
+    clear_token_usage()
     return TestClient(app)
 
 
