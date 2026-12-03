@@ -155,5 +155,7 @@ uv run python -m rag.conversion                                               # 
 - Comprueba antes la huella del PDF con `SOURCES.md`: si no cuadra, para sin tocar la lectura guardada.
 - GTX 1650 (4 GB), medido el 2026-12-03: cabe a 150 ppp (pico 3,5 GB), ~10 s por página, carga 9,4 s; las 49
   páginas en ~8 min. A 300 ppp no cabe; `--device cpu` si no hay GPU (~40 s por página en clase).
-- La lectura tiene errores de letras (unos 20, anotados en AC-3 de TRAVEL-016: «H5NI» por H5N1, «pneumonia»…): por eso
-  cada página del Markdown va «sin revisar».
+- La lectura tenía errores de letras («H5NI» por H5N1, «pneumonia»…, anotados en AC-3 de TRAVEL-016). Están
+  **corregidos a mano en el JSON**, con la lista en su cabecera (`correcciones`): si se vuelve a leer con PaddleOCR,
+  hay que volver a aplicarla, porque `paddleocr_reading.py` escribe la salida del modelo tal cual. Cada página sigue
+  «sin revisar» en el Markdown.

@@ -26,20 +26,20 @@ MINISTERIO DE SANIDAD
 ## Guía de consejos y recomendaciones sanitarias
 
 ## Nuestra salud también viaja
-<!-- página 4 · PaddleOCR-VL-1.6 · sin revisar · 5/7 valores en la capa de texto; 2 solo en la imagen (SIN COMPROBAR): 33, 2377 -->
+<!-- página 4 · PaddleOCR-VL-1.6 · sin revisar · 8/8 valores coinciden con la capa de texto -->
 LA SALUD TAMBIÉN VIAJA
 
 Edita y distribuye:
 
-C MINISTERIO DE SANIDAD CENTRO DE PUBLICACIONES Paseo del Prado, I8 - 28014 MADRID
+© MINISTERIO DE SANIDAD CENTRO DE PUBLICACIONES Paseo del Prado, 18 - 28014 MADRID
 
-NIPO: I33-25-054-9
+NIPO: 133-25-054-9
 
-NIPO en línea: I33-25-055-4
+NIPO en línea: 133-25-055-4
 
-Depósito Legal: M-I2377-2025
+Depósito Legal: M-12377-2025
 
-https://cpagempr.gobes/
+https://cpage.mpr.gob.es/
 <!-- página 5 · PaddleOCR-VL-1.6 · sin revisar · 1/1 valores coinciden con la capa de texto -->
 ## Índice
 
@@ -61,7 +61,7 @@ Drogas y viajes
 Después del viaje
 Centros de vacunación internacional
 <!-- página 6 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Introducción
 
@@ -75,23 +75,23 @@ El Ministerio de Sanidad, a través de esta guía de bolsillo, quiere difundir d
 
 Las recomendaciones sanitarias han de realizar la forma individualizada, debido a que el riesgo de adquirir enfermedades,
 
-https://www.sanidad.gobes/areas/sanidadExterior/laSaludTambienViaja/home.htm
+https://www.sanidad.gob.es/areas/sanidadExterior/laSaludTambienViaja/home.htm
 <!-- página 7 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
 varía, entre otros factores, de un país a otro, de la zona que se visita, de la época del año y de la duración y tipo de viaje, así como de las características propias de cada viajero.
 
 Para conocer las medidas preventivas que el viajero debe adoptar y la situación sanitaria del país destino, antes de iniciar el viaje debe informarse en uno de los Centros de Vacunación Internacional (CVIs) distribuidos a lo largo del territorio nacional.
 
-La función de los Centros de Vacunación Internacional es la La función de los Centros de V información y atención integral al viajero internacional, a través de los consejos sanitarios, administración de vacunas, quimioprofilaxis del paludismo o malaria y demás medidas preventivas necesarias.
+La función de los Centros de Vacunación Internacional es la información y atención integral al viajero internacional, a través de los consejos sanitarios, administración de vacunas, quimioprofilaxis del paludismo o malaria y demás medidas preventivas necesarias.
 
 Está guía orienta al viajero sobre las medidas a adoptar en un viaje internacional.
 
 antes del viaje, durante y después del viaje.
 
-https://wwwsanidad.gobes/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/home.htm
+https://www.sanidad.gob.es/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/home.htm
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 8 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -109,7 +109,7 @@ En caso de padecer alguna enfermedad es aconsejable una visita a tu médico para
 <!-- página 9 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
 Antes del viaje
 
-Atención especial requiere el uso concomitantte de protectores solares y repelentes de insectos, utilizando siempre estos últimos sobre los protectores solares en la piel.
+Atención especial requiere el uso concomitante de protectores solares y repelentes de insectos, utilizando siempre estos últimos sobre los protectores solares en la piel.
 
 ■ Es conveniente que los viajeros se informen sobre el sistema local de asistencia sanitaria y que conozcan la extensión de la cobertura de su seguro. Para recibir información al respecto, debes dirigirte a las Direcciones Provinciales del Instituto Nacional de la Seguridad Social (INSS), donde te darán información sobre los acuerdos sobre prestaciones de asistencia
 
@@ -119,9 +119,9 @@ Es importante llevar ropa y calzado adecuados. En el trópico la ropa debe ser d
 
 Puede ser útil contar con un pequeño botiquín que contenga material de cura y algunos medicamentos para síntomas menores tales como analgésicos, antihistamínicos, etc. En caso necesario deberás llevar la medicación recomendada para la quimioprofilaxis del paludismo.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 10 · PaddleOCR-VL-1.6 · sin revisar · 1/1 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -145,9 +145,9 @@ Hasta el 10 de julio de 2016 la validez legal de la vacuna era de 10 años. A pa
 
 La protección que confiere una única dosis de vacuna frente a la Fiebre Amarilla es de por vida, y la validez del certificado internacional de vacunación o profilaxis con una sola dosis, también.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 12 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -167,17 +167,17 @@ Todo viajero debe asegurarse de estar protegido contra el sarampión antes de re
 <!-- página 13 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
 Antes del viaje
 
-El sarampión es una enfermedad producida por un virus que cursa con fiebre y una erupción exantemática (sarpulido), muy contagiosa. Se adquiere a través del contacto directo con las secreciones nasales o de la garganta de personas infectadas (tos, estornudos, contacto con superficies con secreciones respiratorias), o con menor frecuencia, a través de la transmisión aérea. Las personas infectadas pueden transmitir el virus del sarampión desde 4 días antes de desarrollar el exantema, así que pueden ser contagiosos antes de que se den cuenta de que tienen la enfermedad, hasta 4 días después de la aparición del exantema.
+El sarampión es una enfermedad producida por un virus que cursa con fiebre y una erupción exantemática (sarpullido), muy contagiosa. Se adquiere a través del contacto directo con las secreciones nasales o de la garganta de personas infectadas (tos, estornudos, contacto con superficies con secreciones respiratorias), o con menor frecuencia, a través de la transmisión aérea. Las personas infectadas pueden transmitir el virus del sarampión desde 4 días antes de desarrollar el exantema, así que pueden ser contagiosos antes de que se den cuenta de que tienen la enfermedad, hasta 4 días después de la aparición del exantema.
 
 Esta enfermedad se puede adquirir en prácticamente cualquier lugar del mundo. Sigue siendo común en gran parte de Asia, África y el sub-continente indio.
 
 El riesgo de contagio es mayor cuando se vive o se trabaja con gente local del país al que se viaje o cuando se viaja para asistir a eventos multitudinarios, por ejemplo, eventos deportivos y musicales.
 
-La medida preventiva más eficaz es la vacunación. La vacuna triple vírica (sarampión/rubéola/parotiditis) está incluida en el calendario común de vacunación a lo largo de toda la vida. En el caso de personas que no han pasado la enfermedad y sin historia documentada de vacunación, se recomienda la administración de 2 dosíns de esta vacuna con un intervalo mínimo de 4 semanas entre dosíns. En caso de haber recibido una dosón con anterioridad se administrará solo una dosón de vacuna triple vírica.
+La medida preventiva más eficaz es la vacunación. La vacuna triple vírica (sarampión/rubéola/parotiditis) está incluida en el calendario común de vacunación a lo largo de toda la vida. En el caso de personas que no han pasado la enfermedad y sin historia documentada de vacunación, se recomienda la administración de 2 dosis de esta vacuna con un intervalo mínimo de 4 semanas entre dosis. En caso de haber recibido una dosis con anterioridad se administrará solo una dosis de vacuna triple vírica.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 14 · PaddleOCR-VL-1.6 · sin revisar · 1/1 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -203,9 +203,9 @@ La fiebre tifoidea es una enfermedad de distribución mundial que se propaga a t
 
 Es más frecuente en los países en desarrollo, se recomienda la vacunación sobre todo a los viajeros que se dirijan a zonas rurales.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 16 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -229,13 +229,13 @@ Se trata de una enfermedad grave que puede producir meningitis y septicemia. Se 
 
 La vacunación está indicada en viajeros que vayan a estar en contacto con la población en zonas de alto riesgo, sobre todo durante los meses de invierno y primavera.
 
-## Vacunación contra la HEPATTTIS B
+## Vacunación contra la HEPATITIS B
 
 La hepatitis B es una enfermedad de distribución mundial, que se transmite mediante relaciones sexuales y por contacto con sangre. La vacunación se encuentra incluida en el calendario común de vacunación.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 18 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -263,9 +263,9 @@ La vacunación pre-exposición se recomienda a viajeros a zonas endémicas que v
 
 La Encefalitis transmitida por garrapatas es una enfermedad producida por un virus que afecta al sistema nervioso central. Se transmite por ciertas especies de garrapatas del género Ixodes. En diferentes regiones, se conoce con diversos nombres, entre los que se incluyen los
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 20 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -291,9 +291,9 @@ La transmisión puede tener lugar durante todo el año, aunque se suele intensif
 
 Se aconseja la vacunación a los viajeros mayores de 2 meses de edad, que se dirijan a zonas endémicas, en estancias prolongadas, con gran exposición al aire libre en zonas rurales y agrícolas. También aquellos profesionales que por motivos de trabajo tengan que frecuentar zonas infectadas (veterinarios, biólogos, agricultores, etc.). Como norma general no es necesario vacunarse en estancias cortas (salvo en temporada de transmisión) ni en zonas urbanas como itinerario de viaje. La indicación personalizada debe realizarse en un Centro de Vacunación Internacional.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 22 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 Antes del viaje
 
@@ -331,17 +331,17 @@ Conocer la importancia del diagnóstico y tratamiento precoz
 
 Dado que el tipo de profilaxis varía según la zona a visitar y de los antecedentes personales del viajero, la prescripción de los mismos deberá ser realizada de forma individualizada por un profesional sanitario médico.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 24 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
-Es importante cumplir el régimen quimioprolíactico prescrito. En general se debe comenzar a tomar la medicación recomendada antes de la entrada en la zona paludica, durante la estancia en la misma y después de haber salido de dicha zona, según la indicación del fármaco empleado.
+Es importante cumplir el régimen quimioprofiláctico prescrito. En general se debe comenzar a tomar la medicación recomendada antes de la entrada en la zona palúdica, durante la estancia en la misma y después de haber salido de dicha zona, según la indicación del fármaco empleado.
 
 A pesar de tomar cualquier medicación preventiva, la posibilidad de contraer paludismo no desaparece de forma absoluta.
 
-Si durante o después del viaje aparecieran síntomas de paludismo, como fiebre, sudoración y escalofrios, aún tomando la quimioprofilaxis, debes consultar rápidamente a un médico.
+Si durante o después del viaje aparecieran síntomas de paludismo, como fiebre, sudoración y escalofríos, aún tomando la quimioprofilaxis, debes consultar rápidamente a un médico.
 
 ## Prevención del DENGUE, CHIKUNGUNYA y VIRUS ZIKA
 
@@ -359,9 +359,9 @@ Existe un riesgo significativo para los viajeros en áreas donde es endémico y 
 
 <div style="text-align: center;">Zonas en las que se han notificado casos de dengue o hay riesgo de dengue. Fuente OMS.</div>
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 26 · PaddleOCR-VL-1.6 · sin revisar · 2/2 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -389,9 +389,9 @@ No existe ninguna profilaxis. Los viajeros deben adoptar medidas para evitar las
 
 En relación con las recomendaciones relativas a la posible transmisión sexual del virus Zika, se debe considerar lo siguiente:
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 28 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -421,13 +421,13 @@ Países y territorios con vector competente establecido, pero sin casos de infec
 
 Países y territorios sin casos conocidos de infección por virus Zika ni vector competente establecido.
 
-☐ No applicable.
+☐ No aplicable.
 
 ## Fuente: OMS
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 30 · PaddleOCR-VL-1.6 · sin revisar · 2/2 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -435,9 +435,9 @@ LA SALUD TAMBIEN VIAJA
 
 La emergencia de la COVID-19 a nivel mundial (inicio en diciembre de 2019), así como las consecuencias derivadas de las medidas de salud pública requeridas para su control, han supuesto un cambio en el comportamiento estacional de los virus respiratorios.
 
-La mayoría de los casos de COVID-19 son leves, produce fiebre, tos y sensación de falta de aire, y en algunos casos también puede haber disminución del olfato y del gusto, escalofrios, dolor de garganta, dolores musculares, dolor de cabeza, debilidad general, diarrea o vómitos. Existen también casos que no presentan síntomas (asintomáticos). En los casos más graves, la infección puede causar pneumonia, dificultad importante para respirar, fallo renal e incluso la muerte.
+La mayoría de los casos de COVID-19 son leves, produce fiebre, tos y sensación de falta de aire, y en algunos casos también puede haber disminución del olfato y del gusto, escalofríos, dolor de garganta, dolores musculares, dolor de cabeza, debilidad general, diarrea o vómitos. Existen también casos que no presentan síntomas (asintomáticos). En los casos más graves, la infección puede causar neumonía, dificultad importante para respirar, fallo renal e incluso la muerte.
 
-Gripe. Puede haber transmisión durante todo el año en zonas tropicales. Se han producido brotes en cruceros. Los nuevos virus de la gripe (p.ej., los virus de la gripe aviar H5NI y H7N9) pueden transmitirse a los viajeros que visitan zonas en las que circulan estos virus.
+Gripe. Puede haber transmisión durante todo el año en zonas tropicales. Se han producido brotes en cruceros. Los nuevos virus de la gripe (p.ej., los virus de la gripe aviar H5N1 y H7N9) pueden transmitirse a los viajeros que visitan zonas en las que circulan estos virus.
 
 La gripe aviar es una enfermedad vírica de amplia distribución mundial, mantenida principalmente entre las aves silvestres acuáticas. La mayoría de los subtipos del virus de la gripe A causantes de la gripe aviar son relativamente inofensivos para las aves y no suelen infectar a los seres humanos. Pero también pueden transformarse en altamente patógenos y causar brotes en granjas avícolas con altas tasas de morbilidad y mortalidad en las aves afectadas.
 
@@ -449,9 +449,9 @@ Estas infecciones respiratorias se transmiten de persona a persona a través del
 
 Para protegerse, y proteger a los demás, las medidas genéricas de protección individual frente a enfermedades respiratorias incluyen:
 
-■ Utilizar mascarilla siempre que no se pueda salvaguardar la distancia mínima de seguridad de I'5-2 metros.
+■ Utilizar mascarilla siempre que no se pueda salvaguardar la distancia mínima de seguridad de 1’5-2 metros.
 
-Realizar una higiene de manos frecuente (lavado con agua y jabón o soluciones alcoholicas).
+Realizar una higiene de manos frecuente (lavado con agua y jabón o soluciones alcohólicas).
 
 Al toser o estornudar, cubrirse la boca y la nariz con el codo flexionado.
 
@@ -467,9 +467,9 @@ La vacunación es fundamental para la prevención de estas enfermedades.
 
 Mpox es una enfermedad zoonótica viral poco frecuente, endémica en algunos países de África occidental y central. El principal mecanismo de transmisión descrito en humanos ocurría a través de contacto directo o indirecto con mamíferos vivos o muertos, principalmente roedores o primates de zonas endémicas. Se había asociado con una transmisión limitada de persona a persona.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 32 · PaddleOCR-VL-1.6 · sin revisar · 1/1 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -507,9 +507,9 @@ Hay disponible una vacuna para profilaxis preexposición y posexposición. Actua
 
 <div style="text-align: center;">Fuente: OMS</div>
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 34 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Antes del viaje
 
@@ -571,9 +571,9 @@ Enfermedades de transmisión sexual
 
 Jet Lag
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 36 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Durante el viaje
 
@@ -623,9 +623,9 @@ segura.
 
 10. Se debe evitar la comida de los vendedores callejeros.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 38 · PaddleOCR-VL-1.6 · sin revisar · 1/1 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Durante el viaje
 
@@ -653,7 +653,7 @@ El yodo y el uso de pastillas potabilizadoras pueden ser también un sistema efi
 
 Para reducir su riesgo se deben cumplir las medidas preventivas básicas con el agua y los alimentos.
 
-Las causas que originan la diarreia son múltiples, no existe ninguna vacuna eficaz y no se recomienda el uso preventivo de antibióticos.
+Las causas que originan la diarrea son múltiples, no existe ninguna vacuna eficaz y no se recomienda el uso preventivo de antibióticos.
 <!-- página 39 · PaddleOCR-VL-1.6 · sin revisar · 2/2 valores coinciden con la capa de texto -->
 ## Durante el viaje
 
@@ -675,9 +675,9 @@ El excesivo calor y humedad pueden provocar agotamiento, deshidratación o un go
 
 Golpe de calor
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 40 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Durante el viaje
 
@@ -701,7 +701,7 @@ En el exterior, al anochecer y al amanecer, se recomienda vestir ropa de manga l
 <!-- página 41 · PaddleOCR-VL-1.6 · sin revisar · 3/3 valores coinciden con la capa de texto -->
 ## Durante el viaje
 
-En las partes del cuerpo que no estén protegidas por la ropa y en las prendas de vestir se deben usar repelentes de insectos que contengan DEET (N, N-dietil-moluamida), IR3535 (N-acetil-N-butil-beta-alaninato de etilo), Icaridina (ácido 1-piperidincarboxílico, 2-(2-hidroxetil)-1-metilpropilester), o Citriodiol, con una concentración mínima entre el 20-30%. En el caso de su aplicación en niños, sigue las indicaciones de la etiqueta del producto.
+En las partes del cuerpo que no estén protegidas por la ropa y en las prendas de vestir se deben usar repelentes de insectos que contengan DEET (N, N-dietil-m-toluamida), IR3535 (N-acetil-N-butil-beta-alaninato de etilo), Icaridina (ácido 1-piperidincarboxílico, 2-(2-hidroxetil)-1-metilpropilester), o Citriodiol, con una concentración mínima entre el 20-30%. En el caso de su aplicación en niños, sigue las indicaciones de la etiqueta del producto.
 
 Cuando permanezcas en el interior, es aconsejable usar sprays, serpentinas antimosquitos o vaporizadores que contengan piretrinas.
 
@@ -713,9 +713,9 @@ Es aconsejable el uso de mosquiteros alrededor de las camas fijándolos bajo el 
 
 Es conveniente evitar el contacto con cualquier tipo de animales, incluidos los domésticos, ya que pueden no estar controlados sanitariamente. Para protegerse de la mordedura de serpientes y otros animales se debe usar calzado cerrado, no debiendo caminar por zonas oscuras.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 42 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Durante el viaje
 
@@ -761,9 +761,9 @@ Caminar despacio, no hagas ejercicios intensos.
 
 El “Jet Lag” consiste en una serie de síntomas físicos y psicológicos asociados con el cruce rápido de varias zonas horarias (meridianos), pudiendo aparecer: insomnio, irritabilidad, astenia, etc. Ello se debe tener en cuenta la llegada al país de destino a fin de adoptar medidas para minimizar estos síntomas.
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 44 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Durante el viaje
 
@@ -799,9 +799,9 @@ Recuerda que, a tu regreso de países o territorios terceros, no puedes traer an
 
 Las plantas, frutas, hortalizas, flores o semillas, deben venir
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 46 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 ## Durante y después del viaje
 
@@ -817,13 +817,13 @@ Informa a tu médico del viaje
 
 realizado en los 3 meses posteriores al mismo
 
-Algunas enfermedades no se manifestan inmediatamente, por lo que puede ocurrir que se presenten bastante tiempo después del viaje. En el caso de que necesites acudir al médico, debes informarle de que has realizado un viaje en los últimos 3 meses a una zona tropical o a un país en vías de desarrollo.
+Algunas enfermedades no se manifiestan inmediatamente, por lo que puede ocurrir que se presenten bastante tiempo después del viaje. En el caso de que necesites acudir al médico, debes informarle de que has realizado un viaje en los últimos 3 meses a una zona tropical o a un país en vías de desarrollo.
 <!-- página 47 · PaddleOCR-VL-1.6 · sin revisar · 0/0 valores coinciden con la capa de texto -->
 Centros de Vacunación Internacional
 
 Recuerda pedir cita en tu
 
-Centro de Vacunación Internacional (CVIIs)
+Centro de Vacunación Internacional (CVIs)
 
 más cercano
 
@@ -831,7 +831,7 @@ más cercano
 
 La relación de Centros de Vacunación Internacional (CVIs) se encuentra disponible y actualizada permanentemente en el siguiente enlace:
 
-https://www.sanidad.gob.es/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/centrosvacuum
+https://www.sanidad.gob.es/areas/sanidadExterior/laSaludTambienViaja/centrosVacunacionInternacional/centrosvacu.htm
 
 CVIs a lo largo del
 
@@ -839,9 +839,9 @@ territorio nacional
 
 (Cita previa)
 
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 <!-- página 48 · PaddleOCR-VL-1.6 · sin revisar · escaneada, sin capa de texto: 0 valores SIN COMPROBAR -->
-LA SALUD TAMBIEN VIAJA
+LA SALUD TAMBIÉN VIAJA
 
 Notas
 

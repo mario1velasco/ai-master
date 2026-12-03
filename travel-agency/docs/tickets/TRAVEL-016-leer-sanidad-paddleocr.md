@@ -107,6 +107,12 @@ Jetson) y `clase_03/CLAUDE.md` (tiempos: ~25 s/página en el Jetson y ~40 s/pág
     PaddleOCR-VL no saca ninguna tabla HTML en todo el documento.
   - A 200 ppp (prueba en 11 páginas) solo se arreglan 3 de estos errores y aparece otro («aconseljable»); a 300 ppp
     no cabe en la GPU. Se queda a 150 ppp, como en clase: la causa es el modelo (0,9B), no la resolución.
+  - **Corregidos a mano el 2026-12-03** (decidido con Mario): los errores de letras de arriba, más «C MINISTERIO» (©),
+    la URL de la p. 6 y la cabecera lateral «LA SALUD TAMBIEN VIAJA» sin tilde (p. 6–48), en `vl.markdown` de la
+    lectura guardada, cada uno comprobado con la capa de texto o con la imagen. La lista va en la cabecera del JSON
+    (`correcciones`: páginas, leído, corregido y con qué se comprobó); si se vuelve a leer con PaddleOCR, hay que
+    volver a aplicarla. Siguen sin corregir las omisiones (números del índice de la p. 5, leyenda del mapa de la
+    p. 19). Las páginas siguen «sin revisar»: solo se han corregido los errores encontrados.
 
 ### Casos límite
 
