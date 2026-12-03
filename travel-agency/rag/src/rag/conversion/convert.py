@@ -236,22 +236,22 @@ def method_for(source: Path, relative: str, ocr_documents: frozenset[str]) -> Co
     return ConversionMethod.text
 
 
-def read_document(source: Path, method: ConversionMethod, readings_dir: Path) -> Document:
+def read_document(source: Path, method: ConversionMethod, reading: Path) -> Document:
     """Lee el original con el lector de su método; si el lector falla, el documento es ilegible (`unreadable`)."""
     try:
-        return _read(source, method, readings_dir)
+        return _read(source, method, reading)
     except ConversionFailedError:
         raise
     except Exception as exc:  # como pdf_pages de inventory.py: un documento dañado se cuenta y el lote sigue
         raise ConversionFailedError(UNREADABLE, f"{type(exc).__name__}: {exc}") from exc
 
 
-def _read(source: Path, method: ConversionMethod, readings_dir: Path) -> Document:
+def _read(source: Path, method: ConversionMethod, reading: Path) -> Document:
     match method:
         case ConversionMethod.copy:
             return Document(source.read_text(encoding="utf-8"))
         case ConversionMethod.paddleocr_vl:
-            return read_saved_reading(readings_dir / f"{source.stem}.json")
+            return read_saved_reading(reading)
         case ConversionMethod.html:
             return read_html_main(source)
         case ConversionMethod.text:
@@ -268,7 +268,8 @@ def convert_corpus(
     Args:
         corpus_dir: Carpeta del corpus original, con su `SOURCES.md`.
         output_dir: Carpeta donde se escriben los Markdown.
-        readings_dir: Carpeta con las lecturas guardadas de PaddleOCR-VL (TRAVEL-016).
+        readings_dir: Carpeta con las lecturas guardadas de PaddleOCR-VL (TRAVEL-016), cada una en la misma ruta
+            que su PDF en el corpus, con `.json` (`salud/<nombre>.json`).
         ocr_documents: Rutas, relativas a `corpus_dir`, de los PDF que se leen con PaddleOCR-VL.
 
     Returns:
@@ -285,7 +286,7 @@ def convert_corpus(
                 s.fields = {"file": relative, "format": source.suffix.lstrip("."), "method": method}
                 try:
                     row = checked_row(source, relative, sources)
-                    doc = read_document(source, method, readings_dir)
+                    doc = read_document(source, method, (readings_dir / relative).with_suffix(".json"))
                 except ConversionFailedError as exc:
                     s.reject(exc.reason)
                     if exc.reason == UNREADABLE:

@@ -20,8 +20,8 @@ Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](.
   comando y la lista `OCR_DOCUMENTS`).
 - `tests/`: tests con pytest. `test_rag_conversion.py` monta un corpus pequeño en `tmp_path` (`conversion_corpus.py`:
   PDF creados con PyMuPDF, HTML y `SOURCES.md` con sus huellas, y una lectura guardada).
-- `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF (`<nombre>.json`, formato de
-  `08_leer_documentos.py --guardar`). Las genera TRAVEL-016.
+- `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF, en la misma ruta que el PDF en
+  `corpus/` con `.json` (`salud/<nombre>.json`; formato de `08_leer_documentos.py --guardar`). Las genera TRAVEL-016.
 - `corpus/leyes/`
 - `corpus/seguridad/`
 - `corpus/salud/`

@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 import pymupdf
 
@@ -53,7 +54,7 @@ OCR_MARKDOWN = (
     "Internacional 45 días antes del viaje.\n\n<table><tr><th>Vacuna</th><th>Validez</th></tr>"
     "<tr><td>Fiebre amarilla</td><td>10 años</td></tr></table>\n"
 )
-OCR_READING = {
+OCR_READING: dict[str, Any] = {
     "pdf": "sanidad_la_salud_tambien_viaja_2025.pdf",
     "fecha": "03/12/2026 10:00",
     "equipo": "x86_64",
@@ -112,6 +113,13 @@ def pdf_bytes(pages: tuple[str, ...]) -> bytes:
         return doc.tobytes()
 
 
+def write_reading(readings_dir: Path, relative: str, reading: dict[str, Any]) -> None:
+    """Guarda la lectura de PaddleOCR-VL del PDF `relative`: en su misma ruta dentro de las lecturas, con `.json`."""
+    path = (readings_dir / relative).with_suffix(".json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(reading), encoding="utf-8")
+
+
 def build_corpus(root: Path) -> Path:
     """Escribe los originales y su `SOURCES.md` en `root` y lo devuelve."""
     company = root / COMPANY_DOC
@@ -119,9 +127,7 @@ def build_corpus(root: Path) -> Path:
     company.write_text(COMPANY_TEXT, encoding="utf-8")
     write_pdf(root / LAW_DOC, LAW_PAGES)
     write_pdf(root / OCR_DOC, (OCR_TEXT_LAYER,))
-    readings = root.parent / READINGS_DIR
-    readings.mkdir(exist_ok=True)
-    (readings / "sanidad_la_salud_tambien_viaja_2025.json").write_text(json.dumps(OCR_READING), encoding="utf-8")
+    write_reading(root.parent / READINGS_DIR, OCR_DOC, OCR_READING)
     (root / HTML_DOC).parent.mkdir(parents=True)
     (root / HTML_DOC).write_text(HTML_TEXT, encoding="utf-8")
     rows = [

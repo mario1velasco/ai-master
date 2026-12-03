@@ -17,10 +17,12 @@ from conversion_corpus import (
     LAW_PAGES,
     LAW_URL,
     OCR_DOC,
+    OCR_READING,
     READINGS_DIR,
     add_source,
     pdf_bytes,
     sha256,
+    write_reading,
 )
 from pypdf.errors import PdfReadError
 
@@ -332,6 +334,26 @@ def test_ocr_pdf_without_saved_reading_fails(corpus: Path, tmp_path: Path) -> No
     assert "TRAVEL-016" in detail
     assert (event.status, event.error_type) == (Status.rejected, "missing_reading")
     assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
+
+
+def test_saved_reading_is_found_by_corpus_path(corpus: Path, tmp_path: Path) -> None:
+    texts = {"salud/guia.pdf": "Guía de salud: vacunas al día.", "seguridad/guia.pdf": "Guía de seguridad: zonas."}
+    for doc, text in texts.items():
+        add_source(corpus, doc, pdf_bytes((text,)), folder=doc.split("/")[0])
+        page = OCR_READING["paginas"][0] | {"capa_texto": text, "vl": {"markdown": text, "segundos": 1.0}}
+        write_reading(tmp_path / READINGS_DIR, doc, OCR_READING | {"pdf": "guia.pdf", "paginas": [page]})
+
+    summary = convert_corpus(
+        corpus,
+        tmp_path / "markdown",
+        readings_dir=tmp_path / READINGS_DIR,
+        ocr_documents=frozenset({OCR_DOC, *texts}),
+    )
+
+    assert summary.failed == {}
+    for doc, text in texts.items():
+        _, body = split_front_matter((tmp_path / "markdown" / doc).with_suffix(".md").read_bytes())
+        assert pages_of(body.decode("utf-8")) == {1: text + "\n"}
 
 
 def test_command_converts_corpus_without_ocr(corpus: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

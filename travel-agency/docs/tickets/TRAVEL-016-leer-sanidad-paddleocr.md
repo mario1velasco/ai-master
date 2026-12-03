@@ -111,7 +111,9 @@ Jetson) y `clase_03/CLAUDE.md` (tiempos: ~25 s/página en el Jetson y ~40 s/pág
 **Supuestos**
 - Configuración de PaddleOCR-VL igual que en clase (`use_chart_recognition=True`, `markdown_ignore_labels=["number"]`,
   página a 150 ppp), con `device="gpu:0"` o `"cpu"` según AC-1.
-- El JSON va en `rag/conversion/readings/` y el script en `rag/conversion/`; TRAVEL-015 los lee desde ahí.
+- El JSON va en `rag/conversion/readings/`, en la misma ruta que el PDF en `corpus/`
+  (`readings/salud/sanidad_la_salud_tambien_viaja_2025.json`, AC-16 de TRAVEL-015), y el script en `rag/conversion/`;
+  TRAVEL-015 los lee desde ahí.
 - En CPU, unos 30–40 min para las 49 páginas: aceptable, porque se hace una vez y se guarda.
 
 **Preguntas abiertas**
