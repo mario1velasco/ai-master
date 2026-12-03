@@ -113,6 +113,7 @@ _EXTRA_FIELDS: dict[str, dict[str, object]] = {
         "request_bytes": 0,
         "response_bytes": 120,
     },
+    "ConversionMetrics": {"file": "leyes/reglamento_ce_261_2004.pdf", "format": "pdf", "method": "text", "pages": 7},
 }
 
 

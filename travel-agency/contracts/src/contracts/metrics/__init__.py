@@ -3,6 +3,7 @@
 from contracts.metrics.agent import AgentMetrics
 from contracts.metrics.api import ApiMetrics
 from contracts.metrics.base import METRICS_SCHEMA_VERSION, BaseMetrics, Versions, short_hash
+from contracts.metrics.conversion import ConversionMethod, ConversionMetrics
 from contracts.metrics.enums import Component, EscalationReason, Status
 from contracts.metrics.llm import (
     CostEstimate,
@@ -22,6 +23,8 @@ __all__ = [
     "ApiMetrics",
     "BaseMetrics",
     "Component",
+    "ConversionMethod",
+    "ConversionMetrics",
     "CostEstimate",
     "CostRate",
     "EscalationReason",

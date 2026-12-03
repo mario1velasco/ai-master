@@ -10,6 +10,7 @@ pie del sitio, como `ruido_pdf` de 10_corpus.py quita logotipo y pie), con MarkI
 
 import io
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -18,13 +19,41 @@ import yaml
 from bs4 import BeautifulSoup
 from markitdown import MarkItDown, StreamInfo
 
+from contracts.metrics import Component, ConversionMethod, ConversionMetrics
 from rag.conversion.reading import READER, check_with_text_layer, clean_markdown, load_reading, review_summary
+from telemetry import span
 
 SOURCES_FILE = "SOURCES.md"
 # Una fila de archivo empieza por «| » y una minúscula (la ruta), como el `grep '^| [a-z]'` de rag/AGENTS.md.
 SOURCE_ROW = re.compile(r"^\| [a-z]")
 MISSING = "—"
 COMPANY_FOLDER = "empresa"
+TABLE_ROW = re.compile(r"^\|")
+
+
+@dataclass(slots=True)
+class ConversionSummary:
+    """Resumen del lote (como `conversion.json` de any-to-any): qué se convirtió, qué falló y con qué avisos.
+
+    Attributes:
+        converted: Rutas de los originales convertidos, relativas al corpus.
+        failed: Ruta → motivo del fallo.
+        warnings: Ruta → avisos de un documento convertido (solo los que tienen alguno).
+    """
+
+    converted: list[str] = field(default_factory=list)
+    failed: dict[str, str] = field(default_factory=dict)
+    warnings: dict[str, list[str]] = field(default_factory=dict)
+
+
+def count_tables(text: str) -> int:
+    """Tablas Markdown: bloques de líneas seguidas que empiezan por «|»."""
+    tables, inside = 0, False
+    for line in text.splitlines():
+        row = bool(TABLE_ROW.match(line))
+        tables += row and not inside
+        inside = row
+    return tables
 
 
 def read_sources(corpus_dir: Path) -> dict[str, dict[str, str]]:
@@ -96,7 +125,9 @@ def front_matter(metadata: dict[str, Any]) -> bytes:
     return b"---\n" + yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True).encode("utf-8") + b"---\n"
 
 
-def convert_corpus(corpus_dir: Path, output_dir: Path, *, readings_dir: Path, ocr_documents: frozenset[str]) -> None:
+def convert_corpus(
+    corpus_dir: Path, output_dir: Path, *, readings_dir: Path, ocr_documents: frozenset[str]
+) -> ConversionSummary:
     """Convierte cada original de `corpus_dir` a `output_dir/<misma ruta>.md`.
 
     Args:
@@ -104,27 +135,56 @@ def convert_corpus(corpus_dir: Path, output_dir: Path, *, readings_dir: Path, oc
         output_dir: Carpeta donde se escriben los Markdown.
         readings_dir: Carpeta con las lecturas guardadas de PaddleOCR-VL (TRAVEL-016).
         ocr_documents: Rutas, relativas a `corpus_dir`, de los PDF que se leen con PaddleOCR-VL.
+
+    Returns:
+        El resumen del lote. Cada documento deja un evento `ConversionMetrics` (span `conversion.document`) y el
+        lote, el span padre `conversion.corpus` con los recuentos.
     """
+    summary = ConversionSummary()
     sources = read_sources(corpus_dir)
-    for source in sorted(path for path in corpus_dir.rglob("*") if path.is_file()):
-        relative = source.relative_to(corpus_dir)
-        if relative == Path(SOURCES_FILE):
-            continue
-        metadata = source_metadata(sources[relative.as_posix()])
-        if source.suffix == ".md":
-            metadata |= {"method": "copy", "reviewed": True}
-            body = source.read_bytes()
-        elif relative.as_posix() in ocr_documents:
-            text, pages = read_saved_reading(readings_dir / f"{source.stem}.json")
-            metadata |= {"method": "paddleocr-vl", "pages": pages, "reviewed": False}
-            body = text.encode("utf-8")
-        elif source.suffix == ".html":
-            metadata |= {"method": "html", "reviewed": True}
-            body = read_html_main(source).encode("utf-8")
-        else:
-            text, pages = read_pdf_text(source)
-            metadata |= {"method": "text", "pages": pages, "reviewed": True}
-            body = text.encode("utf-8")
-        target = (output_dir / relative).with_suffix(".md")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(front_matter(metadata) + body)
+    with span("conversion.corpus", component=Component.conversion) as batch:
+        for source in sorted(path for path in corpus_dir.rglob("*") if path.is_file()):
+            relative = source.relative_to(corpus_dir)
+            if relative == Path(SOURCES_FILE):
+                continue
+            with span("conversion.document", component=Component.conversion, metrics_cls=ConversionMetrics) as s:
+                metadata = source_metadata(sources[relative.as_posix()])
+                pages: int | None = None
+                if source.suffix == ".md":
+                    method = ConversionMethod.copy
+                    body = source.read_bytes()
+                elif relative.as_posix() in ocr_documents:
+                    method = ConversionMethod.paddleocr_vl
+                    text, pages = read_saved_reading(readings_dir / f"{source.stem}.json")
+                    body = text.encode("utf-8")
+                elif source.suffix == ".html":
+                    method = ConversionMethod.html
+                    body = read_html_main(source).encode("utf-8")
+                else:
+                    method = ConversionMethod.text
+                    text, pages = read_pdf_text(source)
+                    body = text.encode("utf-8")
+                metadata["method"] = str(method)
+                if pages is not None:
+                    metadata["pages"] = pages
+                metadata["reviewed"] = method is not ConversionMethod.paddleocr_vl
+                target = (output_dir / relative).with_suffix(".md")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(front_matter(metadata) + body)
+                output = body.decode("utf-8")
+                s.output_text = output
+                s.fields = {
+                    "file": relative.as_posix(),
+                    "format": source.suffix.lstrip("."),
+                    "method": method,
+                    "pages": pages,
+                    "tables": count_tables(output),
+                }
+                summary.converted.append(relative.as_posix())
+        batch.attributes = {
+            "documents": len(summary.converted) + len(summary.failed),
+            "converted": len(summary.converted),
+            "failed": len(summary.failed),
+            "with_warnings": len(summary.warnings),
+        }
+    return summary

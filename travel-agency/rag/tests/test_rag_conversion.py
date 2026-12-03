@@ -1,6 +1,7 @@
 """TRAVEL-015: convertir el corpus del RAG a Markdown con metadata (front matter y páginas marcadas)."""
 
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,9 @@ from conversion_corpus import (
     sha256,
 )
 
-from rag.conversion import convert_corpus
+from contracts.metrics import Component, ConversionMetrics
+from rag.conversion import ConversionSummary, convert_corpus
+from telemetry import Event, events_path, read_events
 
 
 def split_front_matter(markdown: bytes) -> tuple[dict[str, Any], bytes]:
@@ -40,8 +43,18 @@ def pages_of(body: str) -> dict[int, str]:
 
 def convert(corpus: Path, tmp_path: Path) -> Path:
     output = tmp_path / "markdown"
-    convert_corpus(corpus, output, readings_dir=tmp_path / READINGS_DIR, ocr_documents=frozenset({OCR_DOC}))
+    run(corpus, tmp_path)
     return output
+
+
+def run(corpus: Path, tmp_path: Path) -> ConversionSummary:
+    return convert_corpus(
+        corpus, tmp_path / "markdown", readings_dir=tmp_path / READINGS_DIR, ocr_documents=frozenset({OCR_DOC})
+    )
+
+
+def conversion_events() -> list[Event]:
+    return read_events(events_path(Component.conversion, datetime.now(UTC).date()))
 
 
 def test_company_doc_body_is_identical(corpus: Path, tmp_path: Path) -> None:
@@ -117,3 +130,34 @@ def test_ocr_pdf_is_built_from_saved_reading_unreviewed(corpus: Path, tmp_path: 
     assert front["method"] == "paddleocr-vl"
     assert front["pages"] == 1
     assert front["reviewed"] is False
+
+
+def test_each_document_writes_event_and_batch_summary(corpus: Path, tmp_path: Path) -> None:
+    summary = run(corpus, tmp_path)
+
+    events = conversion_events()
+    documents = {e.metrics.file: e.metrics for e in events if isinstance(e.metrics, ConversionMetrics)}
+    batch = [e.metrics for e in events if e.metrics.name == "conversion.corpus"]
+
+    assert {file: (m.format, m.method) for file, m in documents.items()} == {
+        COMPANY_DOC: ("md", "copy"),
+        LAW_DOC: ("pdf", "text"),
+        HTML_DOC: ("html", "html"),
+        OCR_DOC: ("pdf", "paddleocr-vl"),
+    }
+    law = documents[LAW_DOC]
+    assert law.pages == 2
+    assert law.ms_per_page is not None
+    assert law.output_chars is not None
+    assert law.output_chars > 0
+    assert law.empty_pages == []
+    assert (law.missing_words, law.added_words) == (0, 0)
+    assert documents[OCR_DOC].tables == 1
+    assert documents[COMPANY_DOC].pages is None
+    # El resumen del lote: un evento padre de los cuatro y el valor devuelto.
+    assert len(batch) == 1
+    assert {m.parent_span_id for m in documents.values()} == {batch[0].span_id}
+    assert batch[0].attributes == {"documents": 4, "converted": 4, "failed": 0, "with_warnings": 0}
+    assert sorted(summary.converted) == sorted(documents)
+    assert summary.failed == {}
+    assert summary.warnings == {}
