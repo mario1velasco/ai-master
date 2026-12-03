@@ -268,3 +268,28 @@ def test_unlisted_or_changed_original_is_not_converted(corpus: Path, tmp_path: P
     assert (event.status, event.error_type) == (Status.rejected, reason)
     assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
     assert len(summary.converted) == 4
+
+
+@pytest.mark.parametrize(
+    ("doc", "content", "folder"),
+    [
+        ("leyes/ley_rota.pdf", b"%PDF-1.4\nesto no es un PDF", "leyes"),
+        ("salud/pagina_sin_main.html", b"<html><body><nav>Inicio</nav><p>Sin main</p></body></html>", "salud"),
+    ],
+)
+def test_unreadable_document_fails_without_partial_markdown(
+    corpus: Path, tmp_path: Path, doc: str, content: bytes, folder: str
+) -> None:
+    add_source(corpus, doc, content, folder=folder)
+
+    summary = run(corpus, tmp_path)
+
+    [event] = [
+        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
+    ]
+    reason, detail = summary.failed[doc].split(":", 1)
+    assert reason == "unreadable"
+    assert detail.strip()
+    assert (event.status, event.error_type) == (Status.error, "unreadable")
+    assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
+    assert len(summary.converted) == 4

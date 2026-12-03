@@ -20,7 +20,7 @@ import yaml
 from bs4 import BeautifulSoup
 from markitdown import MarkItDown, StreamInfo
 
-from contracts.metrics import Component, ConversionMethod, ConversionMetrics
+from contracts.metrics import Component, ConversionMethod, ConversionMetrics, Status
 from rag.conversion.reading import READER, check_with_text_layer, clean_markdown, load_reading, review_summary
 from rag.conversion.second_reader import compare_second, second_reader, second_reader_warnings
 from telemetry import span
@@ -32,6 +32,7 @@ MISSING = "—"
 COMPANY_FOLDER = "empresa"
 # tabiji (Parquet, registros y no documentos) tiene su propio lector en la fase 8: no pasa por la conversión.
 SKIPPED_FOLDERS = frozenset({"general"})
+UNREADABLE = "unreadable"
 TABLE_ROW = re.compile(r"^\|")
 # Una página con menos caracteres se considera sin capa de texto (MIN_PAGE_CHARS de inventory.py, any-to-any).
 MIN_PAGE_CHARS = 25
@@ -147,6 +148,8 @@ def read_saved_reading(path: Path) -> tuple[str, int, list[int]]:
 def read_html_main(path: Path) -> str:
     """El `<main>` de la página, en Markdown."""
     main = BeautifulSoup(path.read_bytes(), "html.parser").find("main")
+    if main is None:
+        raise ConversionFailedError(UNREADABLE, "la página no tiene <main>")
     stream = io.BytesIO(str(main).encode("utf-8"))
     result = MarkItDown(enable_plugins=False).convert_stream(stream, stream_info=StreamInfo(extension=".html"))
     return (result.text_content or "").strip() + "\n"
@@ -196,7 +199,16 @@ def method_for(source: Path, relative: str, ocr_documents: frozenset[str]) -> Co
 
 
 def read_document(source: Path, method: ConversionMethod, readings_dir: Path) -> Document:
-    """Lee el original con el lector de su método."""
+    """Lee el original con el lector de su método; si el lector falla, el documento es ilegible (`unreadable`)."""
+    try:
+        return _read(source, method, readings_dir)
+    except ConversionFailedError:
+        raise
+    except Exception as exc:  # como pdf_pages de inventory.py: un documento dañado se cuenta y el lote sigue
+        raise ConversionFailedError(UNREADABLE, f"{type(exc).__name__}: {exc}") from exc
+
+
+def _read(source: Path, method: ConversionMethod, readings_dir: Path) -> Document:
     match method:
         case ConversionMethod.copy:
             return Document(source.read_text(encoding="utf-8"))
@@ -238,7 +250,9 @@ def convert_corpus(
                     doc = read_document(source, method, readings_dir)
                 except ConversionFailedError as exc:
                     s.reject(exc.reason)
-                    s.error_message = exc.detail
+                    if exc.reason == UNREADABLE:
+                        s.status = Status.error  # no es una regla que lo rechace: el lector falló
+                    s.error_message = exc.detail[:500]
                     summary.failed[relative] = str(exc)
                     continue
                 metadata = source_metadata(row) | {"method": str(method)}
