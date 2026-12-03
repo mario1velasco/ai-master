@@ -113,12 +113,17 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   `reviewed` y `empty_pages`. Cada página de un PDF empieza con `<!-- página N -->` (con la nota «sin revisar» si la
   leyó PaddleOCR-VL): la fase 8 la usa para citar. Código, versión y vigencia de `empresa/` se leen de su cabecera.
 - **Fallos sin parar el lote**, con su motivo en el resumen y en `error_type`: `not_in_sources` y `sha256_mismatch`
-  (el original no cuadra con `SOURCES.md`: vuelve a descargarlo o actualiza su fila), `unreadable` y
-  `missing_reading`. No queda nunca un `.md` a medias. tabiji (`general/`) y los ocultos (`.gitkeep`) no se convierten.
+  (el original no cuadra con `SOURCES.md`: vuelve a descargarlo o actualiza su fila), `unreadable`, `missing_reading`
+  y `incomplete_reading` (a la lectura guardada le faltan páginas del PDF). Antes de convertir un documento se borra
+  su `.md` anterior, así uno que ahora falla no deja el viejo; y cada `.md` se escribe en `.md.tmp` y se renombra, así
+  nunca queda uno cortado (un `.md.tmp` suelto es de una escritura fallida: está en `.gitignore`). Si el segundo lector
+  falla, el documento se convierte con el aviso «el segundo lector falló: …». tabiji (`general/`) y los ocultos
+  (`.gitkeep`) no se convierten. La extensión no distingue mayúsculas; `.htm` y `.xhtml` son HTML.
 - **Avisos esperados del segundo lector** (son para la revisión, no fallos): en las leyes, pypdf pega palabras
   (`ConveniodeMontreal`) y cambia el orden de la cabecera del Diario Oficial, y los números de lista salen
   renumerados; en Exteriores, BeautifulSoup parte las capitulares (`<span>E</span><span>xisten`); en AESA, los enlaces
   internos con espacios cuentan como palabras. Una página con menos de 25 caracteres se avisa como «sin texto».
 - **Git**: `markdown/` va a git salvo `seguridad/aesa/` y `seguridad/exteriores/` (uso privado; el repo es público).
   Las cabeceras y pies repetidos de los PDF siguen en el Markdown: se quitan al trocear (fase 8), como `ruido_pdf`.
-- Si cambia un original, vuelve a lanzar el comando: reescribe todos los `.md`.
+- Si cambia un original, vuelve a lanzar el comando: reescribe todos los `.md`. Si un original sale del corpus, su
+  `.md` no se borra solo: bórralo a mano.

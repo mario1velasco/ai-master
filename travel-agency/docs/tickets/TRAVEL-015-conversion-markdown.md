@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`, `contracts/`) |
-| Estado | Hecho salvo la revisión de la muestra (2026-12-03): 14 criterios en verde; Sanidad espera TRAVEL-016 |
+| Estado | Hecho salvo la revisión de la muestra (2026-12-03): 20 criterios en verde (AC-15 a AC-20, tras la revisión del código); Sanidad espera TRAVEL-016 |
 | Creado | 2026-12-02 (borrador) · criterios el 2026-12-03 |
 | Etiquetas | rag, fase-4, conversión, corpus, observabilidad |
 
@@ -269,8 +269,8 @@ fragmento son la ficha de cada trozo: se montan al trocear, en la fase 8.
 
 ## Definición de hecho
 
-- [x] Cada AC cubierto por un test en verde (AC-14, con los comandos que dice): 18 tests en `rag/tests/test_rag_conversion.py`
-- [x] Toda la suite del proyecto en verde (`uv run pytest`): 495 passed
+- [x] Cada AC cubierto por un test en verde (AC-14, con los comandos que dice): 25 tests en `rag/tests/test_rag_conversion.py`
+- [x] Toda la suite del proyecto en verde (`uv run pytest`): 503 passed
 - [x] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
 - [x] Corpus real convertido (con la lectura de TRAVEL-016 para Sanidad, o fallido `missing_reading` si aún no está):
       42 convertidos, 1 fallido (Sanidad, `missing_reading`), 12 con avisos (los esperados, en `rag/AGENTS.md`)

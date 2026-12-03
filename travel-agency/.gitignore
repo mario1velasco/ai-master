@@ -22,6 +22,8 @@ rag/corpus/seguridad/exteriores/
 # …y su Markdown convertido (TRAVEL-015): el repo es público. El resto de rag/markdown/ sí va a git
 rag/markdown/seguridad/aesa/
 rag/markdown/seguridad/exteriores/
+# Lo que deja una escritura de un .md que falla a medias (escritura atómica, TRAVEL-015 AC-19)
+rag/markdown/**/*.tmp
 
 # Corpus de más de 10 MB (TRAVEL-003): se vuelve a descargar desde la URL de su fila en SOURCES.md
 rag/corpus/salud/sanidad_la_salud_tambien_viaja_2025.pdf
