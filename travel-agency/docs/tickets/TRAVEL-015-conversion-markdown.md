@@ -100,6 +100,9 @@ fragmento son la ficha de cada trozo: se montan al trocear, en la fase 8.
   (segundo lector de any-to-any).
 - **`ConversionMetrics` con nombres en inglés** (`PROYECTO.md` §8 los da en castellano y dice que se pasan al
   implementar) y con los recuentos del segundo lector, que §8 no tenía.
+- **Lecturas guardadas en la misma ruta que el corpus** (`readings/salud/<nombre>.json`; AC-16, tras la revisión del
+  2026-12-03): en clase la carpeta es plana, por alias (`documentos/informe.json`), y no contempla dos documentos con
+  el mismo nombre.
 
 ## Alcance
 
@@ -221,6 +224,22 @@ fragmento son la ficha de cada trozo: se montan al trocear, en la fase 8.
 - **Entonces** todas las huellas siguen OK
 - **Y** los `.md` de `seguridad/aesa/` y `seguridad/exteriores/` están ignorados por git, y los demás (Sanidad
   incluido) no
+
+### Añadidos tras la revisión del código (2026-12-03)
+
+**AC-15 — Si el segundo lector falla, se avisa y el lote sigue**
+- **Dado** un PDF que PyMuPDF lee y el segundo lector (pypdf) no puede abrir
+- **Cuando** se convierte el corpus
+- **Entonces** el documento se convierte igual, con el aviso «el segundo lector falló: …» y sin palabras omitidas ni
+  añadidas en su evento
+- **Y** el resto del corpus se convierte (como `second_reader` de `convert_docs.py`: es solo un control)
+
+**AC-16 — Cada PDF de PaddleOCR se monta desde su propia lectura**
+- **Dados** dos PDF con el mismo nombre en carpetas distintas, los dos marcados para PaddleOCR-VL, cada uno con su
+  lectura guardada
+- **Cuando** se convierte el corpus
+- **Entonces** el cuerpo de cada `.md` sale de su lectura, que está en la misma ruta que el PDF dentro de la carpeta
+  de lecturas, con `.json`
 
 ## Definición de hecho
 

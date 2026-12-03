@@ -90,15 +90,21 @@ def text_words(text: str) -> list[str]:
 
 
 def second_reader(path: Path) -> str:
-    """Extracción independiente: pypdf para PDF; BeautifulSoup sobre el `<main>` para HTML."""
-    if path.suffix == ".pdf":
-        return "\n".join((p.extract_text() or "") for p in PdfReader(str(path)).pages)
-    main = BeautifulSoup(path.read_bytes(), "html.parser").find("main")
-    if main is None:
-        return ""
-    for t in main(["script", "style", "noscript", "head"]):
-        t.decompose()
-    return main.get_text("\n")
+    """Extracción independiente: pypdf para PDF; BeautifulSoup sobre el `<main>` para HTML.
+
+    Si falla, devuelve `__ERROR__ <error>` en vez del texto, como `second_reader` de convert_docs.py.
+    """
+    try:
+        if path.suffix == ".pdf":
+            return "\n".join((p.extract_text() or "") for p in PdfReader(str(path)).pages)
+        main = BeautifulSoup(path.read_bytes(), "html.parser").find("main")
+        if main is None:
+            return ""
+        for t in main(["script", "style", "noscript", "head"]):
+            t.decompose()
+        return main.get_text("\n")
+    except Exception as e:  # el segundo lector es solo un control: si falla, se avisa y se sigue
+        return f"__ERROR__ {e}"
 
 
 def compare_second(markdown: str, second: str, list_numbers: bool) -> dict[str, Any]:

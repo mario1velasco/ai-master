@@ -308,10 +308,12 @@ def convert_corpus(
                 words = {"missing_count": 0, "extra_count": 0}
                 if method in (ConversionMethod.text, ConversionMethod.html):
                     # En PDF los números de las listas son texto; en HTML, numeración automática (convert_docs.py).
-                    words = compare_second(
-                        doc.body, second_reader(source), list_numbers=method is ConversionMethod.text
-                    )
-                    warnings += second_reader_warnings(words)
+                    second = second_reader(source)
+                    if second.startswith("__ERROR__"):
+                        warnings.append("el segundo lector falló: " + second[10:])
+                    else:
+                        words = compare_second(doc.body, second, list_numbers=method is ConversionMethod.text)
+                        warnings += second_reader_warnings(words)
                 target = (output_dir / relative).with_suffix(".md")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(front_matter(metadata) + doc.body.encode("utf-8"))

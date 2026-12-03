@@ -22,6 +22,7 @@ from conversion_corpus import (
     pdf_bytes,
     sha256,
 )
+from pypdf.errors import PdfReadError
 
 from contracts.metrics import Component, ConversionMetrics, Status
 from rag.conversion import ConversionSummary, convert_corpus
@@ -241,6 +242,23 @@ def test_second_reader_flags_missing_or_added_words(
     assert event.warnings == [warning]
     assert summary.warnings[doc] == [warning]
     assert doc in summary.converted
+
+
+def test_second_reader_failure_is_a_warning(corpus: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # No hay un PDF fiable que PyMuPDF lea y pypdf no: se hace fallar a pypdf, como un PDF que no sabe abrir.
+    def broken_reader(path: str) -> None:
+        raise PdfReadError("EOF marker not found")
+
+    monkeypatch.setattr("rag.conversion.second_reader.PdfReader", broken_reader)
+
+    summary = run(corpus, tmp_path)
+
+    event = document_event(LAW_DOC)
+    assert summary.warnings[LAW_DOC] == ["el segundo lector falló: EOF marker not found"]
+    assert event.warnings == summary.warnings[LAW_DOC]
+    assert (event.missing_words, event.added_words) == (0, 0)
+    assert len(summary.converted) == 4
+    assert summary.failed == {}
 
 
 def test_tabiji_folder_and_hidden_files_are_skipped(corpus: Path, tmp_path: Path) -> None:
