@@ -1,13 +1,16 @@
 """Del corpus original (`rag/corpus/`) a Markdown con front matter (`rag/markdown/`).
 
 Cada documento se escribe con un bloque YAML delante con los datos de su fuente; el cuerpo es el documento.
-Los Markdown propios se copian tal cual, como la rama «text» de `convert_docs.py` (skill any-to-any).
+Los Markdown propios se copian tal cual, como la rama «text» de `convert_docs.py` (skill any-to-any). Los PDF con
+capa de texto se leen página a página con PyMuPDF, como `leer_pdf` de S2/10_corpus.py, y cada página empieza con
+su marca `<!-- página N -->` para poder citarla.
 """
 
 import re
 from pathlib import Path
 from typing import Any
 
+import pymupdf
 import yaml
 
 SOURCES_FILE = "SOURCES.md"
@@ -46,6 +49,21 @@ def source_metadata(row: dict[str, str]) -> dict[str, Any]:
     return metadata
 
 
+def page_marker(number: int) -> str:
+    """Comentario invisible que abre cada página de un PDF (estilo de los comentarios de any-to-any)."""
+    return f"<!-- página {number} -->\n"
+
+
+def read_pdf_text(path: Path) -> tuple[str, int]:
+    """El texto de la capa de texto de cada página, tal cual, con su marca delante; y el número de páginas."""
+    parts: list[str] = []
+    with pymupdf.open(path) as doc:
+        for number, page in enumerate(doc, 1):
+            text = page.get_text()
+            parts.append(page_marker(number) + text + ("" if text.endswith("\n") or not text else "\n"))
+        return "".join(parts), len(doc)
+
+
 def front_matter(metadata: dict[str, Any]) -> bytes:
     """El bloque YAML que abre cada Markdown convertido, en el orden de las claves."""
     return b"---\n" + yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True).encode("utf-8") + b"---\n"
@@ -61,11 +79,18 @@ def convert_corpus(corpus_dir: Path, output_dir: Path, *, readings_dir: Path, oc
         ocr_documents: Rutas, relativas a `corpus_dir`, de los PDF que se leen con PaddleOCR-VL.
     """
     sources = read_sources(corpus_dir)
-    for source in sorted(corpus_dir.rglob("*.md")):
+    for source in sorted(path for path in corpus_dir.rglob("*") if path.is_file()):
         relative = source.relative_to(corpus_dir)
         if relative == Path(SOURCES_FILE):
             continue
-        metadata = source_metadata(sources[relative.as_posix()]) | {"method": "copy", "reviewed": True}
-        target = output_dir / relative
+        metadata = source_metadata(sources[relative.as_posix()])
+        if source.suffix == ".md":
+            metadata |= {"method": "copy", "reviewed": True}
+            body = source.read_bytes()
+        else:
+            text, pages = read_pdf_text(source)
+            metadata |= {"method": "text", "pages": pages, "reviewed": True}
+            body = text.encode("utf-8")
+        target = (output_dir / relative).with_suffix(".md")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(front_matter(metadata) + source.read_bytes())
+        target.write_bytes(front_matter(metadata) + body)

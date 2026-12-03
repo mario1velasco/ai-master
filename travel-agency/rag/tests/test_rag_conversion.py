@@ -1,10 +1,11 @@
 """TRAVEL-015: convertir el corpus del RAG a Markdown con metadata (front matter y páginas marcadas)."""
 
+import re
 from pathlib import Path
 from typing import Any
 
 import yaml
-from conversion_corpus import COMPANY_DOC
+from conversion_corpus import COMPANY_DOC, LAW_DOC, LAW_PAGES, LAW_URL, sha256
 
 from rag.conversion import convert_corpus
 
@@ -14,6 +15,16 @@ def split_front_matter(markdown: bytes) -> tuple[dict[str, Any], bytes]:
     empty, front, body = markdown.split(b"---\n", 2)
     assert empty == b"", "el Markdown no empieza con el front matter"
     return yaml.safe_load(front), body
+
+
+PAGE_MARKER = re.compile(r"^<!-- página (\d+)[^>]*-->$", re.M)
+
+
+def pages_of(body: str) -> dict[int, str]:
+    """El texto de cada página del cuerpo, por el número de su marca `<!-- página N -->`."""
+    parts = PAGE_MARKER.split(body)
+    assert parts[0] == "", "hay texto antes de la primera marca de página"
+    return {int(number): text for number, text in zip(parts[1::2], parts[2::2], strict=True)}
 
 
 def convert(corpus: Path, tmp_path: Path) -> Path:
@@ -47,3 +58,20 @@ def test_front_matter_comes_from_sources_row(corpus: Path, tmp_path: Path) -> No
         "method": "copy",
         "reviewed": True,
     }
+
+
+def test_law_pdf_keeps_text_layer_with_page_markers(corpus: Path, tmp_path: Path) -> None:
+    output = convert(corpus, tmp_path)
+
+    front, body = split_front_matter((output / LAW_DOC).with_suffix(".md").read_bytes())
+    pages = pages_of(body.decode("utf-8"))
+
+    assert list(pages) == [1, 2]
+    assert [text.split() for text in pages.values()] == [text.split() for text in LAW_PAGES]
+    assert front["method"] == "text"
+    assert front["pages"] == 2
+    assert front["reviewed"] is True
+    # La otra mitad del AC-5: una fuente oficial con URL y huella en su fila.
+    assert front["url"] == LAW_URL
+    assert front["sha256"] == sha256(corpus / LAW_DOC)
+    assert front["official"] is True
