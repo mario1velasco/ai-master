@@ -8,6 +8,7 @@ pie del sitio, como `ruido_pdf` de 10_corpus.py quita logotipo y pie), con MarkI
 `convert_docs.py`.
 """
 
+import hashlib
 import io
 import re
 from dataclasses import dataclass, field
@@ -49,6 +50,24 @@ class ConversionSummary:
     converted: list[str] = field(default_factory=list)
     failed: dict[str, str] = field(default_factory=dict)
     warnings: dict[str, list[str]] = field(default_factory=dict)
+
+
+class ConversionFailedError(Exception):
+    """Un documento que no se convierte: `reason` es el motivo (en el resumen y en `error_type`)."""
+
+    def __init__(self, reason: str, detail: str) -> None:
+        super().__init__(f"{reason}: {detail}")
+        self.reason = reason
+        self.detail = detail
+
+
+@dataclass(slots=True)
+class Document:
+    """Un documento ya leído: su cuerpo en Markdown, sus páginas (si es un PDF) y las que no tienen texto."""
+
+    body: str
+    pages: int | None = None
+    empty_pages: list[int] = field(default_factory=list)
 
 
 def count_tables(text: str) -> int:
@@ -151,10 +170,50 @@ def corpus_files(corpus_dir: Path) -> list[Path]:
     return files
 
 
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def checked_row(source: Path, relative: str, sources: dict[str, dict[str, str]]) -> dict[str, str]:
+    """La fila del original en `SOURCES.md`, si la tiene y su huella cuadra (las de empresa/ no llevan huella)."""
+    row = sources.get(relative)
+    if row is None:
+        raise ConversionFailedError("not_in_sources", "no tiene fila en SOURCES.md")
+    if "sha256" in row and (digest := file_sha256(source)) != row["sha256"]:
+        raise ConversionFailedError("sha256_mismatch", f"la huella es {digest} y SOURCES.md dice {row['sha256']}")
+    return row
+
+
+def method_for(source: Path, relative: str, ocr_documents: frozenset[str]) -> ConversionMethod:
+    if source.suffix == ".md":
+        return ConversionMethod.copy
+    if relative in ocr_documents:
+        return ConversionMethod.paddleocr_vl
+    if source.suffix == ".html":
+        return ConversionMethod.html
+    return ConversionMethod.text
+
+
+def read_document(source: Path, method: ConversionMethod, readings_dir: Path) -> Document:
+    """Lee el original con el lector de su método."""
+    match method:
+        case ConversionMethod.copy:
+            return Document(source.read_text(encoding="utf-8"))
+        case ConversionMethod.paddleocr_vl:
+            return Document(*read_saved_reading(readings_dir / f"{source.stem}.json"))
+        case ConversionMethod.html:
+            return Document(read_html_main(source))
+        case ConversionMethod.text:
+            return Document(*read_pdf_text(source))
+
+
 def convert_corpus(
     corpus_dir: Path, output_dir: Path, *, readings_dir: Path, ocr_documents: frozenset[str]
 ) -> ConversionSummary:
     """Convierte cada original de `corpus_dir` a `output_dir/<misma ruta>.md`.
+
+    Un documento que falla no para el lote: queda en `failed` con su motivo y no se escribe su Markdown.
 
     Args:
         corpus_dir: Carpeta del corpus original, con su `SOURCES.md`.
@@ -170,58 +229,47 @@ def convert_corpus(
     sources = read_sources(corpus_dir)
     with span("conversion.corpus", component=Component.conversion) as batch:
         for source in corpus_files(corpus_dir):
-            relative = source.relative_to(corpus_dir)
+            relative = source.relative_to(corpus_dir).as_posix()
+            method = method_for(source, relative, ocr_documents)
             with span("conversion.document", component=Component.conversion, metrics_cls=ConversionMetrics) as s:
-                metadata = source_metadata(sources[relative.as_posix()])
-                pages: int | None = None
-                empty: list[int] = []
-                if source.suffix == ".md":
-                    method = ConversionMethod.copy
-                    body = source.read_bytes()
-                elif relative.as_posix() in ocr_documents:
-                    method = ConversionMethod.paddleocr_vl
-                    text, pages, empty = read_saved_reading(readings_dir / f"{source.stem}.json")
-                    body = text.encode("utf-8")
-                elif source.suffix == ".html":
-                    method = ConversionMethod.html
-                    body = read_html_main(source).encode("utf-8")
-                else:
-                    method = ConversionMethod.text
-                    text, pages, empty = read_pdf_text(source)
-                    body = text.encode("utf-8")
-                metadata["method"] = str(method)
-                if pages is not None:
-                    metadata["pages"] = pages
+                s.fields = {"file": relative, "format": source.suffix.lstrip("."), "method": method}
+                try:
+                    row = checked_row(source, relative, sources)
+                    doc = read_document(source, method, readings_dir)
+                except ConversionFailedError as exc:
+                    s.reject(exc.reason)
+                    s.error_message = exc.detail
+                    summary.failed[relative] = str(exc)
+                    continue
+                metadata = source_metadata(row) | {"method": str(method)}
+                if doc.pages is not None:
+                    metadata["pages"] = doc.pages
                 metadata["reviewed"] = method is not ConversionMethod.paddleocr_vl
-                if empty:
-                    metadata["empty_pages"] = empty
-                warnings = [f"página {n} sin texto" for n in empty]
+                if doc.empty_pages:
+                    metadata["empty_pages"] = doc.empty_pages
+                warnings = [f"página {n} sin texto" for n in doc.empty_pages]
                 words = {"missing_count": 0, "extra_count": 0}
                 if method in (ConversionMethod.text, ConversionMethod.html):
                     # En PDF los números de las listas son texto; en HTML, numeración automática (convert_docs.py).
                     words = compare_second(
-                        body.decode("utf-8"), second_reader(source), list_numbers=method is ConversionMethod.text
+                        doc.body, second_reader(source), list_numbers=method is ConversionMethod.text
                     )
                     warnings += second_reader_warnings(words)
                 target = (output_dir / relative).with_suffix(".md")
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(front_matter(metadata) + body)
-                output = body.decode("utf-8")
-                s.output_text = output
-                s.fields = {
-                    "file": relative.as_posix(),
-                    "format": source.suffix.lstrip("."),
-                    "method": method,
-                    "pages": pages,
-                    "tables": count_tables(output),
-                    "empty_pages": empty,
+                target.write_bytes(front_matter(metadata) + doc.body.encode("utf-8"))
+                s.output_text = doc.body
+                s.fields |= {
+                    "pages": doc.pages,
+                    "tables": count_tables(doc.body),
+                    "empty_pages": doc.empty_pages,
                     "missing_words": words["missing_count"],
                     "added_words": words["extra_count"],
                     "warnings": warnings,
                 }
-                summary.converted.append(relative.as_posix())
+                summary.converted.append(relative)
                 if warnings:
-                    summary.warnings[relative.as_posix()] = warnings
+                    summary.warnings[relative] = warnings
         batch.attributes = {
             "documents": len(summary.converted) + len(summary.failed),
             "converted": len(summary.converted),

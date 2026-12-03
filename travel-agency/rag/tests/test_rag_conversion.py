@@ -23,7 +23,7 @@ from conversion_corpus import (
     sha256,
 )
 
-from contracts.metrics import Component, ConversionMetrics
+from contracts.metrics import Component, ConversionMetrics, Status
 from rag.conversion import ConversionSummary, convert_corpus
 from telemetry import Event, events_path, read_events
 
@@ -247,4 +247,24 @@ def test_tabiji_folder_and_hidden_files_are_skipped(corpus: Path, tmp_path: Path
     assert not (tmp_path / "markdown" / "general").exists()
     assert not list((tmp_path / "markdown").rglob(".gitkeep*"))
     assert summary.failed == {}
+    assert len(summary.converted) == 4
+
+
+@pytest.mark.parametrize("reason", ["not_in_sources", "sha256_mismatch"])
+def test_unlisted_or_changed_original_is_not_converted(corpus: Path, tmp_path: Path, reason: str) -> None:
+    doc = "leyes/reglamento_nuevo.pdf"
+    content = pdf_bytes(("REGLAMENTO NUEVO\nArtículo 1\nTexto que no se ha comprobado.",))
+    if reason == "not_in_sources":
+        (corpus / doc).write_bytes(content)
+    else:
+        add_source(corpus, doc, content, folder="leyes", row_sha256="0" * 64)
+
+    summary = run(corpus, tmp_path)
+
+    [event] = [
+        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
+    ]
+    assert summary.failed[doc].split(":", 1)[0] == reason
+    assert (event.status, event.error_type) == (Status.rejected, reason)
+    assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
     assert len(summary.converted) == 4
