@@ -30,3 +30,20 @@ def test_company_doc_body_is_identical(corpus: Path, tmp_path: Path) -> None:
     assert body == (corpus / COMPANY_DOC).read_bytes()
     assert front["method"] == "copy"
     assert front["reviewed"] is True
+
+
+def test_front_matter_comes_from_sources_row(corpus: Path, tmp_path: Path) -> None:
+    output = convert(corpus, tmp_path)
+
+    front, _ = split_front_matter((output / COMPANY_DOC).read_bytes())
+
+    # La fila de empresa/ lleva «—» en URL y huella: esas claves no aparecen.
+    assert front == {
+        "source": COMPANY_DOC,
+        "title": "Viajes Nimbo · Política de cancelación y reembolsos",
+        "license": "Apache 2.0 (nuestros)",
+        "folder": "empresa",
+        "official": False,
+        "method": "copy",
+        "reviewed": True,
+    }
