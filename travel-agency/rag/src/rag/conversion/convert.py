@@ -18,6 +18,8 @@ import yaml
 from bs4 import BeautifulSoup
 from markitdown import MarkItDown, StreamInfo
 
+from rag.conversion.reading import READER, check_with_text_layer, clean_markdown, load_reading, review_summary
+
 SOURCES_FILE = "SOURCES.md"
 # Una fila de archivo empieza por «| » y una minúscula (la ruta), como el `grep '^| [a-z]'` de rag/AGENTS.md.
 SOURCE_ROW = re.compile(r"^\| [a-z]")
@@ -54,9 +56,9 @@ def source_metadata(row: dict[str, str]) -> dict[str, Any]:
     return metadata
 
 
-def page_marker(number: int) -> str:
+def page_marker(number: int, note: str = "") -> str:
     """Comentario invisible que abre cada página de un PDF (estilo de los comentarios de any-to-any)."""
-    return f"<!-- página {number} -->\n"
+    return f"<!-- página {number}{' · ' + note if note else ''} -->\n"
 
 
 def read_pdf_text(path: Path) -> tuple[str, int]:
@@ -67,6 +69,18 @@ def read_pdf_text(path: Path) -> tuple[str, int]:
             text = page.get_text()
             parts.append(page_marker(number) + text + ("" if text.endswith("\n") or not text else "\n"))
         return "".join(parts), len(doc)
+
+
+def read_saved_reading(path: Path) -> tuple[str, int]:
+    """Las páginas de una lectura guardada de PaddleOCR-VL, limpias, cada una con su marca «sin revisar» y la
+    comprobación de sus cifras con la capa de texto (el campo `lectura` de `fichas()` en lectura.py)."""
+    pages = load_reading(path)["paginas"]
+    parts: list[str] = []
+    for page in pages:
+        text = clean_markdown(page["vl"]["markdown"])
+        note = f"{READER} · sin revisar · " + review_summary(check_with_text_layer(text, page["capa_texto"]))
+        parts.append(page_marker(page["n"], note) + text + ("\n" if text else ""))
+    return "".join(parts), len(pages)
 
 
 def read_html_main(path: Path) -> str:
@@ -100,6 +114,10 @@ def convert_corpus(corpus_dir: Path, output_dir: Path, *, readings_dir: Path, oc
         if source.suffix == ".md":
             metadata |= {"method": "copy", "reviewed": True}
             body = source.read_bytes()
+        elif relative.as_posix() in ocr_documents:
+            text, pages = read_saved_reading(readings_dir / f"{source.stem}.json")
+            metadata |= {"method": "paddleocr-vl", "pages": pages, "reviewed": False}
+            body = text.encode("utf-8")
         elif source.suffix == ".html":
             metadata |= {"method": "html", "reviewed": True}
             body = read_html_main(source).encode("utf-8")

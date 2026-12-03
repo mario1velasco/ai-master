@@ -13,6 +13,8 @@ from conversion_corpus import (
     LAW_DOC,
     LAW_PAGES,
     LAW_URL,
+    OCR_DOC,
+    READINGS_DIR,
     sha256,
 )
 
@@ -38,7 +40,7 @@ def pages_of(body: str) -> dict[int, str]:
 
 def convert(corpus: Path, tmp_path: Path) -> Path:
     output = tmp_path / "markdown"
-    convert_corpus(corpus, output, readings_dir=tmp_path / "readings", ocr_documents=frozenset())
+    convert_corpus(corpus, output, readings_dir=tmp_path / READINGS_DIR, ocr_documents=frozenset({OCR_DOC}))
     return output
 
 
@@ -95,3 +97,23 @@ def test_html_keeps_only_main(corpus: Path, tmp_path: Path) -> None:
     assert all(phrase in text for phrase in HTML_MAIN_TEXT)
     assert not [phrase for phrase in HTML_MENU_TEXT if phrase in text]
     assert front["method"] == "html"
+
+
+def test_ocr_pdf_is_built_from_saved_reading_unreviewed(corpus: Path, tmp_path: Path) -> None:
+    output = convert(corpus, tmp_path)
+
+    front, body = split_front_matter((output / OCR_DOC).with_suffix(".md").read_bytes())
+    text = body.decode("utf-8")
+
+    # La marca dice quién leyó la página y cómo salió la comprobación con la capa de texto (resumen_revision de
+    # lectura.py): el 45 está en la capa; el 10 de la tabla, no.
+    assert text.splitlines()[0] == (
+        "<!-- página 1 · PaddleOCR-VL-1.6 · sin revisar · "
+        "1/2 valores en la capa de texto; 1 solo en la imagen (SIN COMPROBAR): 10 -->"
+    )
+    assert "| Vacuna | Validez |" in text.splitlines()
+    assert "| Fiebre amarilla | 10 años |" in text.splitlines()
+    assert "<table" not in text
+    assert front["method"] == "paddleocr-vl"
+    assert front["pages"] == 1
+    assert front["reviewed"] is False

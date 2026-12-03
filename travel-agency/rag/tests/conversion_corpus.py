@@ -1,6 +1,7 @@
 """Corpus pequeño para los tests de la conversión (TRAVEL-015), con la forma de `rag/corpus/`."""
 
 import hashlib
+import json
 from pathlib import Path
 
 import pymupdf
@@ -39,6 +40,36 @@ HTML_TEXT = f"""<!DOCTYPE html>
 </body></html>
 """
 
+# PDF que se lee con PaddleOCR-VL (capa de texto rota) y su lectura guardada, con el formato de `08 --guardar`.
+OCR_DOC = "salud/sanidad_la_salud_tambien_viaja_2025.pdf"
+READINGS_DIR = "readings"  # junto a la carpeta del corpus
+OCR_TEXT_LAYER = (
+    "Antes del viaje\nNo dejes para el f\n dejes para el final los aspectos sanitarios.\n"
+    "Consulta un Centro de Vacunación Internacional 45 días antes del viaje.\nFiebre amarilla\n"
+    "Vacuna recomendada en zonas de riesgo\n"
+)
+OCR_MARKDOWN = (
+    "## Antes del viaje\n\nNo dejes para el final los aspectos sanitarios. Consulta un Centro de Vacunación "
+    "Internacional 45 días antes del viaje.\n\n<table><tr><th>Vacuna</th><th>Validez</th></tr>"
+    "<tr><td>Fiebre amarilla</td><td>10 años</td></tr></table>\n"
+)
+OCR_READING = {
+    "pdf": "sanidad_la_salud_tambien_viaja_2025.pdf",
+    "fecha": "03/12/2026 10:00",
+    "equipo": "x86_64",
+    "modelos": {"vl": "PaddleOCR-VL-1.6 0.9B (motor transformers, GPU)"},
+    "carga": {"PaddleOCR-VL": 9.5},
+    "paginas": [
+        {
+            "n": 1,
+            "clase": "digital",
+            "capa_texto": OCR_TEXT_LAYER,
+            "texto_segundos": 0.01,
+            "vl": {"markdown": OCR_MARKDOWN, "segundos": 24.6},
+        }
+    ],
+}
+
 SOURCES_HEADER = (
     "# Fuentes del corpus\n"
     "\n"
@@ -67,6 +98,10 @@ def build_corpus(root: Path) -> Path:
     company.parent.mkdir(parents=True)
     company.write_text(COMPANY_TEXT, encoding="utf-8")
     write_pdf(root / LAW_DOC, LAW_PAGES)
+    write_pdf(root / OCR_DOC, (OCR_TEXT_LAYER,))
+    readings = root.parent / READINGS_DIR
+    readings.mkdir(exist_ok=True)
+    (readings / "sanidad_la_salud_tambien_viaja_2025.json").write_text(json.dumps(OCR_READING), encoding="utf-8")
     (root / HTML_DOC).parent.mkdir(parents=True)
     (root / HTML_DOC).write_text(HTML_TEXT, encoding="utf-8")
     rows = [
@@ -76,6 +111,9 @@ def build_corpus(root: Path) -> Path:
         f"Reutilización libre UE (Decisión 2011/833/UE) | leyes | sí | {sha256(root / LAW_DOC)} |",
         f"| {HTML_DOC} | EASA · Travelling with children | https://www.easa.europa.eu/en/travelling-with-children | "
         f"2026-11-07 | Reutilización con cita (aviso legal de EASA) | seguridad | sí | {sha256(root / HTML_DOC)} |",
+        f"| {OCR_DOC} | Ministerio de Sanidad · Nuestra salud también viaja | https://www.sanidad.gob.es/guia.pdf | "
+        "2026-11-07 | Reutilización libre (aviso legal del Ministerio de Sanidad) | salud | no | "
+        f"{sha256(root / OCR_DOC)} |",
     ]
     (root / "SOURCES.md").write_text(SOURCES_HEADER + "\n".join(rows) + "\n", encoding="utf-8")
     return root
