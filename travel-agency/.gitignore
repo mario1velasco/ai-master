@@ -19,6 +19,9 @@ text2sql/finetune/outputs/
 # Corpus de uso privado (PROYECTO.md §4): se descarga en local, no se sube; la URL está en rag/corpus/SOURCES.md
 rag/corpus/seguridad/aesa/
 rag/corpus/seguridad/exteriores/
+# …y su Markdown convertido (TRAVEL-015): el repo es público. El resto de rag/markdown/ sí va a git
+rag/markdown/seguridad/aesa/
+rag/markdown/seguridad/exteriores/
 
 # Corpus de más de 10 MB (TRAVEL-003): se vuelve a descargar desde la URL de su fila en SOURCES.md
 rag/corpus/salud/sanidad_la_salud_tambien_viaja_2025.pdf
