@@ -208,6 +208,15 @@ def front_matter(metadata: dict[str, Any]) -> bytes:
     return b"---\n" + yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True).encode("utf-8") + b"---\n"
 
 
+def write_markdown(path: Path, content: bytes) -> None:
+    """Escritura atómica: primero un `.tmp` y después `replace`, así nunca queda un Markdown a medias con su nombre
+    (`_write_json` de `database/schema.py`, de `write_json` del tema 5)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_bytes(content)
+    temporary.replace(path)
+
+
 def corpus_files(corpus_dir: Path) -> list[Path]:
     """Los originales que se convierten: sin `SOURCES.md`, sin ocultos (`.gitkeep`, como inventory.py) ni tabiji."""
     files = []
@@ -329,8 +338,7 @@ def convert_corpus(
                     else:
                         words = compare_second(doc.body, second, list_numbers=method is ConversionMethod.text)
                         warnings += second_reader_warnings(words)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(front_matter(metadata) + doc.body.encode("utf-8"))
+                write_markdown(target, front_matter(metadata) + doc.body.encode("utf-8"))
                 s.output_text = doc.body
                 s.fields |= {
                     "pages": doc.pages,

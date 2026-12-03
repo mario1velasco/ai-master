@@ -305,6 +305,23 @@ def test_document_that_now_fails_leaves_no_old_markdown(corpus: Path, tmp_path: 
     assert not old_markdown.exists()
 
 
+def test_failed_write_leaves_no_truncated_markdown(
+    corpus: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_bytes = Path.write_bytes
+
+    def disk_full(path: Path, data: bytes) -> int:
+        write_bytes(path, data[: len(data) // 2])
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(Path, "write_bytes", disk_full)
+
+    with pytest.raises(OSError, match="No space left"):
+        run(corpus, tmp_path)
+
+    assert list((tmp_path / "markdown").rglob("*.md")) == []
+
+
 @pytest.mark.parametrize(
     ("doc", "content", "folder"),
     [
