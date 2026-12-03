@@ -4,15 +4,16 @@ PaddleOCR no está en el workspace (va en `.venv-ocr`): los tests cambian `_padd
 devuelve un Markdown conocido para cada página.
 """
 
+import json
 import re
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from conversion_corpus import OCR_DOC, READINGS_DIR, pdf_bytes
+from conversion_corpus import OCR_DOC, READINGS_DIR, add_source, pdf_bytes
 
-from rag.conversion import paddleocr_reading
+from rag.conversion import convert_corpus, paddleocr_reading
 
 
 class FakePaddleOCRVL:
@@ -57,3 +58,43 @@ def test_pdf_not_matching_sources_is_not_read(corpus: Path, tmp_path: Path, padd
 
     assert saved.read_bytes() == before
     assert paddle == []
+
+
+def test_saved_reading_has_every_page_and_converts(corpus: Path, tmp_path: Path, paddle: list[FakePaddleOCRVL]) -> None:
+    doc = "salud/guia_ocr.pdf"
+    pages = ("Página 1 de la guía, con su capa de texto.", "", "Página 3 de la guía.")
+    add_source(corpus, doc, pdf_bytes(pages), folder="salud")
+
+    read(corpus, tmp_path, doc, "--device", "cpu")
+
+    reading = json.loads((tmp_path / READINGS_DIR / doc).with_suffix(".json").read_text(encoding="utf-8"))
+    # La configuración de PaddleOCR-VL de clase (modelo() de 08), una sola carga para todo el documento.
+    [model] = paddle
+    assert model.kwargs == {
+        "engine": "transformers",
+        "device": "cpu",
+        "use_doc_orientation_classify": False,
+        "use_doc_unwarping": False,
+        "use_chart_recognition": True,
+        "markdown_ignore_labels": ["number"],
+    }
+    # El formato de guardar() de 08: la cabecera y, por página, su número, clase, capa de texto y lectura.
+    assert {"pdf", "fecha", "equipo", "modelos", "carga", "paginas"} <= reading.keys()
+    assert reading["pdf"] == "guia_ocr.pdf"
+    assert "PaddleOCR-VL" in reading["carga"]
+    assert [page["n"] for page in reading["paginas"]] == [1, 2, 3]
+    first, empty, _ = reading["paginas"]
+    assert first["capa_texto"].startswith(pages[0])
+    assert empty["capa_texto"] == ""
+    assert first["vl"]["markdown"] == "Texto leído de la página 1."
+    assert {"clase", "texto_segundos"} <= first.keys()
+    assert "segundos" in first["vl"]
+
+    summary = convert_corpus(
+        corpus,
+        tmp_path / "markdown",
+        readings_dir=tmp_path / READINGS_DIR,
+        ocr_documents=frozenset({OCR_DOC, doc}),
+    )
+
+    assert doc in summary.converted
