@@ -14,9 +14,10 @@ sobre DuckDB) o la documentación (RAG con búsqueda híbrida), con modelos open
 | 0–1. Esqueleto, contratos y telemetría | ✅ uv workspace, esquemas Pydantic con sus métricas, logs y trazas en JSONL |
 | 2. Base de datos | ✅ Filas escritas a mano con trampas a propósito, conjunto grande generado con semilla fija (~15.000 filas) y capa semántica de vistas DuckDB con comentarios |
 | 3. Corpus | ✅ Corpus externo reunido en `rag/corpus/` (leyes, salud, seguridad y general), con fuente, licencia y huella de cada archivo en [`SOURCES.md`](rag/corpus/SOURCES.md); lo de uso privado, fuera de git. Y 26 documentos propios de la agencia (políticas, condiciones, FAQ…) en `rag/corpus/empresa/` |
+| 4. Conversión a Markdown | 🚧 `python -m rag.conversion` convierte el corpus a `rag/markdown/`, con metadata de `SOURCES.md` en un bloque YAML y la marca de cada página de los PDF: 42 de 43 documentos. Falta la guía de Sanidad, que se lee con PaddleOCR-VL ([TRAVEL-016](docs/tickets/TRAVEL-016-leer-sanidad-paddleocr.md)) |
 | 5. Text-to-SQL | 🚧 Línea base hecha: `text2sql.ask()` (pregunta → SQL con Qwen3-4B → validador → DuckDB, con bucle de corrección) y el validador (una sentencia, solo `SELECT`, solo vistas permitidas, 50 filas como mucho); falta medirla con el Qwen real |
 | 6. Agente | 🚧 Agente mínimo hecho: LangGraph con la tool `query_db` → `text2sql.ask()`, respuesta con fuentes (y su SQL) y la traza de cada paso; faltan citas y verificador, otra estrategia y casos dorados |
-| 4, 7, 7b, 8 y 10–15 | Pendientes: hoja de ruta en [`PROYECTO.md`](PROYECTO.md) §10. La 9 (fine-tuning) es opcional, para el futuro |
+| 7, 7b, 8 y 10–15 | Pendientes: hoja de ruta en [`PROYECTO.md`](PROYECTO.md) §10. La 9 (fine-tuning) es opcional, para el futuro |
 
 ## Paquetes
 
@@ -27,7 +28,7 @@ sobre DuckDB) o la documentación (RAG con búsqueda híbrida), con modelos open
 | [`database/`](database/) | `data/` (los datos de la app), `fixtures/` (las filas a mano, datos de los tests), capa semántica y generador |
 | [`text2sql/`](text2sql/) | Pregunta → SQL validado → DuckDB |
 | [`agent/`](agent/) | El agente: decide si consulta la base, llama a `text2sql` y redacta la respuesta |
-| [`rag/`](rag/) | El corpus de documentos (la búsqueda, por hacer) |
+| [`rag/`](rag/) | El corpus de documentos y su conversión a Markdown (la búsqueda, por hacer) |
 | [`api/`](api/) | La API FastAPI (por hacer) |
 
 ## Puesta en marcha
@@ -128,3 +129,11 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # l
 
 Las huellas SHA-256 de cada archivo se comprueban contra `SOURCES.md` con los comandos de
 [`rag/AGENTS.md`](rag/AGENTS.md) («Comprobar el corpus»).
+
+**Conversión a Markdown** (`rag/conversion/`): cada original de `rag/corpus/` pasa a `rag/markdown/` con su metadata
+delante. No usa PaddleOCR ni red y tarda unos segundos. Avisos y fallos esperados, en [`rag/AGENTS.md`](rag/AGENTS.md).
+
+```bash
+uv run python -m rag.conversion                     # corpus/ → markdown/; eventos en logs/conversion/
+uv run python -m rag.conversion --out /tmp/md       # a otra carpeta (--corpus, --out, --readings)
+```

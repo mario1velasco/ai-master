@@ -1,7 +1,8 @@
 # AGENTS.md — `contracts/`
 
-> Estado: **fase 1c + `SqlResult` (fase 5) + `AgentAnswer` y `ComponentError` (fase 6)**. Hechas las métricas
-> `BaseMetrics`, `LlmCallMetrics`, `SqlMetrics`, `RagMetrics`, `AgentMetrics` y `ApiMetrics`, el resultado de text2sql
+> Estado: **fase 1c + `SqlResult` (fase 5) + `AgentAnswer` y `ComponentError` (fase 6) + `ConversionMetrics` (fase 4)**.
+> Hechas las métricas `BaseMetrics`, `LlmCallMetrics`, `SqlMetrics`, `RagMetrics`, `AgentMetrics`, `ApiMetrics` y
+> `ConversionMetrics`, el resultado de text2sql
 > `SqlResult`, el del agente `AgentAnswer` y el error con código `ComponentError`. Lo que falta se crea en la fase de
 > su paquete: ver **Pendiente** al final.
 
@@ -25,6 +26,7 @@ src/contracts/metrics/
 ├── rag.py           # RagMetrics, ScoreStats (span rag.search)
 ├── agent.py         # AgentMetrics (span agent.respond; solo totales)
 ├── api.py           # ApiMetrics (span raíz de cada petición)
+├── conversion.py    # ConversionMetrics, ConversionMethod (span conversion.document, uno por documento; TRAVEL-015)
 └── llm/
     ├── enums.py     # LlmProvider, LlmPurpose, FinishReason
     ├── ollama.py    # OllamaTimings (tiempos en ns de la API nativa de Ollama + derivados)
@@ -43,6 +45,8 @@ from contracts.metrics import (
     ScoreStats,
     AgentMetrics,
     ApiMetrics,
+    ConversionMetrics,
+    ConversionMethod,
     OllamaTimings,
     CostRate,
     CostEstimate,
@@ -139,7 +143,7 @@ del `AGENTS.md` raíz).
 
 | Qué | Fase | Depende de |
 |---|---|---|
-| `ConversionMetrics` (archivo, formato, método, páginas, ms/página, tablas, páginas vacías) | 4 | Herramienta de conversión: referencia en el tema 7, sesión 3 (fila 4 del `AGENTS.md` raíz); decidir con Mario |
+| ~~`ConversionMetrics`~~ hecho en TRAVEL-015 (`metrics/conversion.py`: `file`, `format`, `method`, `pages`, `ms_per_page` derivado, `tables`, `empty_pages`, `missing_words`, `added_words`, `warnings`; un fallo va como `status` rejected/error con el motivo en `error_type`) | 4 | — |
 | ~~`SqlResult`~~ hecho en TRAVEL-005 (`contracts/sql.py`; `metrics` en cada `SqlQuery`) | 5 | — |
 | ~~`AgentAnswer`~~ hecho en TRAVEL-006 (`contracts/agent.py`; `metrics: AgentMetrics`) | 6 | — |
 | `SystemMetrics` (CPU, RAM, VRAM, GPU, modelos cargados), opcional | 7 | Si compensa medirlo por petición |

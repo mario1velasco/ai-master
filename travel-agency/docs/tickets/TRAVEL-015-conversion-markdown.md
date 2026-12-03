@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`, `contracts/`) |
-| Estado | Listo para desarrollar (criterios acordados con Mario el 2026-12-03) |
+| Estado | Hecho salvo la revisión de la muestra (2026-12-03): 14 criterios en verde; Sanidad espera TRAVEL-016 |
 | Creado | 2026-12-02 (borrador) · criterios el 2026-12-03 |
 | Etiquetas | rag, fase-4, conversión, corpus, observabilidad |
 
@@ -224,15 +224,16 @@ fragmento son la ficha de cada trozo: se montan al trocear, en la fase 8.
 
 ## Definición de hecho
 
-- [ ] Cada AC cubierto por un test en verde (AC-14, con los comandos que dice)
-- [ ] Toda la suite del proyecto en verde (`uv run pytest`)
-- [ ] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
-- [ ] Corpus real convertido (con la lectura de TRAVEL-016 para Sanidad, o fallido `missing_reading` si aún no está)
-- [ ] Revisión de una muestra con Mario (`PROYECTO.md` §9): una ley, Sanidad, un HTML de cada sitio y un documento de
+- [x] Cada AC cubierto por un test en verde (AC-14, con los comandos que dice): 18 tests en `rag/tests/test_rag_conversion.py`
+- [x] Toda la suite del proyecto en verde (`uv run pytest`): 495 passed
+- [x] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
+- [x] Corpus real convertido (con la lectura de TRAVEL-016 para Sanidad, o fallido `missing_reading` si aún no está):
+      42 convertidos, 1 fallido (Sanidad, `missing_reading`), 12 con avisos (los esperados, en `rag/AGENTS.md`)
+- [ ] **Pendiente:** revisión de una muestra con Mario (`PROYECTO.md` §9): una ley, Sanidad, un HTML de cada sitio y un documento de
       `empresa/`, frente al original (títulos, tablas, páginas vacías, texto perdido)
-- [ ] `rag/AGENTS.md`, `contracts/AGENTS.md`, `AGENTS.md` raíz (fila 4 y contratos pendientes) y la fila de
+- [x] `rag/AGENTS.md`, `contracts/AGENTS.md`, `AGENTS.md` raíz (fila 4 y contratos pendientes) y la fila de
       `docs/AGENTS.md` actualizados; decisión pendiente 2 de `PROYECTO.md` marcada como resuelta
-- [ ] Commits sin atribución a la IA
+- [x] Commits sin atribución a la IA
 
 ## Supuestos y preguntas abiertas
 

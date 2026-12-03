@@ -32,6 +32,9 @@ MISSING = "—"
 COMPANY_FOLDER = "empresa"
 # tabiji (Parquet, registros y no documentos) tiene su propio lector en la fase 8: no pasa por la conversión.
 SKIPPED_FOLDERS = frozenset({"general"})
+# Motivos de fallo de un documento (en el resumen y en `error_type`).
+NOT_IN_SOURCES = "not_in_sources"
+SHA256_MISMATCH = "sha256_mismatch"
 UNREADABLE = "unreadable"
 MISSING_READING = "missing_reading"
 TABLE_ROW = re.compile(r"^\|")
@@ -121,7 +124,7 @@ def is_empty_page(text: str) -> bool:
     return len(text.strip()) < MIN_PAGE_CHARS
 
 
-def read_pdf_text(path: Path) -> tuple[str, int, list[int]]:
+def read_pdf_text(path: Path) -> Document:
     """El texto de la capa de texto de cada página, tal cual, con su marca delante; las páginas y las vacías."""
     parts: list[str] = []
     empty: list[int] = []
@@ -131,10 +134,10 @@ def read_pdf_text(path: Path) -> tuple[str, int, list[int]]:
             if is_empty_page(text):
                 empty.append(number)
             parts.append(page_marker(number) + text + ("" if text.endswith("\n") or not text else "\n"))
-        return "".join(parts), len(doc), empty
+        return Document("".join(parts), len(doc), empty)
 
 
-def read_saved_reading(path: Path) -> tuple[str, int, list[int]]:
+def read_saved_reading(path: Path) -> Document:
     """Las páginas de una lectura guardada de PaddleOCR-VL, limpias, cada una con su marca «sin revisar» y la
     comprobación de sus cifras con la capa de texto (el campo `lectura` de `fichas()` en lectura.py)."""
     if not path.exists():
@@ -151,7 +154,7 @@ def read_saved_reading(path: Path) -> tuple[str, int, list[int]]:
         text = clean_markdown(page["vl"]["markdown"])
         note = f"{READER} · sin revisar · " + review_summary(check_with_text_layer(text, page["capa_texto"]))
         parts.append(page_marker(page["n"], note) + text + ("\n" if text else ""))
-    return "".join(parts), len(pages), empty
+    return Document("".join(parts), len(pages), empty)
 
 
 def comment_safe(s: str) -> str:
@@ -179,14 +182,15 @@ def clean_markitdown(md: str) -> tuple[str, int]:
     return md.strip() + "\n", count
 
 
-def read_html_main(path: Path) -> tuple[str, int]:
+def read_html_main(path: Path) -> Document:
     """El `<main>` de la página, en Markdown, y cuántas imágenes tenía (quedan como comentario)."""
     main = BeautifulSoup(path.read_bytes(), "html.parser").find("main")
     if main is None:
         raise ConversionFailedError(UNREADABLE, "la página no tiene <main>")
     stream = io.BytesIO(str(main).encode("utf-8"))
     result = MarkItDown(enable_plugins=False).convert_stream(stream, stream_info=StreamInfo(extension=".html"))
-    return clean_markitdown(result.text_content or "")
+    body, images = clean_markitdown(result.text_content or "")
+    return Document(body, images=images)
 
 
 def front_matter(metadata: dict[str, Any]) -> bytes:
@@ -216,9 +220,9 @@ def checked_row(source: Path, relative: str, sources: dict[str, dict[str, str]])
     """La fila del original en `SOURCES.md`, si la tiene y su huella cuadra (las de empresa/ no llevan huella)."""
     row = sources.get(relative)
     if row is None:
-        raise ConversionFailedError("not_in_sources", "no tiene fila en SOURCES.md")
+        raise ConversionFailedError(NOT_IN_SOURCES, "no tiene fila en SOURCES.md")
     if "sha256" in row and (digest := file_sha256(source)) != row["sha256"]:
-        raise ConversionFailedError("sha256_mismatch", f"la huella es {digest} y SOURCES.md dice {row['sha256']}")
+        raise ConversionFailedError(SHA256_MISMATCH, f"la huella es {digest} y SOURCES.md dice {row['sha256']}")
     return row
 
 
@@ -247,12 +251,11 @@ def _read(source: Path, method: ConversionMethod, readings_dir: Path) -> Documen
         case ConversionMethod.copy:
             return Document(source.read_text(encoding="utf-8"))
         case ConversionMethod.paddleocr_vl:
-            return Document(*read_saved_reading(readings_dir / f"{source.stem}.json"))
+            return read_saved_reading(readings_dir / f"{source.stem}.json")
         case ConversionMethod.html:
-            body, images = read_html_main(source)
-            return Document(body, images=images)
+            return read_html_main(source)
         case ConversionMethod.text:
-            return Document(*read_pdf_text(source))
+            return read_pdf_text(source)
 
 
 def convert_corpus(

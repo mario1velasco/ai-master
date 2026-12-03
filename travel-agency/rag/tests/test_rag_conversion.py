@@ -62,6 +62,14 @@ def conversion_events() -> list[Event]:
     return read_events(events_path(Component.conversion, datetime.now(UTC).date()))
 
 
+def document_event(doc: str) -> ConversionMetrics:
+    """El único evento `ConversionMetrics` del documento `doc`."""
+    [event] = [
+        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
+    ]
+    return event
+
+
 def test_company_doc_body_is_identical(corpus: Path, tmp_path: Path) -> None:
     output = convert(corpus, tmp_path)
 
@@ -180,9 +188,7 @@ def test_textless_page_is_flagged_not_filled(corpus: Path, tmp_path: Path) -> No
     summary = run(corpus, tmp_path)
 
     front, body = split_front_matter((tmp_path / "markdown" / doc).with_suffix(".md").read_bytes())
-    [event] = [
-        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
-    ]
+    event = document_event(doc)
     assert pages_of(body.decode("utf-8"))[2] == ""
     assert front["empty_pages"] == [2]
     assert event.empty_pages == [2]
@@ -230,9 +236,7 @@ def test_second_reader_flags_missing_or_added_words(
 
     summary = run(corpus, tmp_path)
 
-    [event] = [
-        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
-    ]
+    event = document_event(doc)
     assert (event.missing_words, event.added_words) == words
     assert event.warnings == [warning]
     assert summary.warnings[doc] == [warning]
@@ -262,9 +266,7 @@ def test_unlisted_or_changed_original_is_not_converted(corpus: Path, tmp_path: P
 
     summary = run(corpus, tmp_path)
 
-    [event] = [
-        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
-    ]
+    event = document_event(doc)
     assert summary.failed[doc].split(":", 1)[0] == reason
     assert (event.status, event.error_type) == (Status.rejected, reason)
     assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
@@ -285,9 +287,7 @@ def test_unreadable_document_fails_without_partial_markdown(
 
     summary = run(corpus, tmp_path)
 
-    [event] = [
-        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
-    ]
+    event = document_event(doc)
     reason, detail = summary.failed[doc].split(":", 1)
     assert reason == "unreadable"
     assert detail.strip()
@@ -307,9 +307,7 @@ def test_ocr_pdf_without_saved_reading_fails(corpus: Path, tmp_path: Path) -> No
         ocr_documents=frozenset({OCR_DOC, doc}),
     )
 
-    [event] = [
-        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
-    ]
+    event = document_event(doc)
     reason, detail = summary.failed[doc].split(":", 1)
     assert reason == "missing_reading"
     assert "otra_guia.json" in detail
@@ -341,9 +339,7 @@ def test_html_images_become_comments(corpus: Path, tmp_path: Path) -> None:
     summary = run(corpus, tmp_path)
 
     _, body = split_front_matter((tmp_path / "markdown" / doc).with_suffix(".md").read_bytes())
-    [event] = [
-        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
-    ]
+    event = document_event(doc)
     assert "<!-- imagen: Se abre en ventana nueva (/icons/external.svg) -->" in body.decode("utf-8")
     assert event.added_words == 0
     # El aviso de convert_docs.py, y ningún OMITIDO?/AÑADIDO?.

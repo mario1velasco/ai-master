@@ -1,18 +1,27 @@
 # AGENTS.md — `rag/`
 
-> Estado: **fase 3 terminada**. Corpus externo con `rag/corpus/SOURCES.md` (TRAVEL-003) y 26 documentos propios en
-> `corpus/empresa/` (TRAVEL-004). El paquete sigue vacío: la fase 3 es solo de datos. Siguiente: fase 4 (conversión).
+> Estado: **fase 4 hecha salvo Sanidad** (TRAVEL-015, 2026-12-03). `python -m rag.conversion` convierte el corpus a
+> `markdown/` con metadata: 42 de 43 documentos; la guía de Sanidad espera su lectura con PaddleOCR-VL (TRAVEL-016).
+> Siguiente: TRAVEL-016 y la fase 8 (búsqueda).
 
 ## Propósito
 
-Corpus documental (`corpus/`), conversión a Markdown con PaddleOCR (`conversion/` → `markdown/`) y búsqueda híbrida BM25 + FAISS + RRF + reranker (sección 4).
+Corpus documental (`corpus/`), conversión a Markdown con metadata (`corpus/` → `markdown/`, código en
+`src/rag/conversion/`) y búsqueda híbrida BM25 + FAISS + RRF + reranker (sección 4, fase 8).
 
 Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md).
 
 ## Archivos clave
 
 - `src/rag/__init__.py`: punto de entrada del paquete (`import rag`).
-- `tests/`: tests con pytest.
+- `src/rag/conversion/` (TRAVEL-015): `convert.py` (`convert_corpus()`, `ConversionSummary`, lectores de PDF y HTML,
+  `SOURCES.md` y front matter), `reading.py` (lecturas guardadas de PaddleOCR-VL: copia de `lectura.py` del tema 7
+  S3), `second_reader.py` (segundo lector: copia de `_md.py` y `convert_docs.py` de any-to-any), `__main__.py` (el
+  comando y la lista `OCR_DOCUMENTS`).
+- `tests/`: tests con pytest. `test_rag_conversion.py` monta un corpus pequeño en `tmp_path` (`conversion_corpus.py`:
+  PDF creados con PyMuPDF, HTML y `SOURCES.md` con sus huellas, y una lectura guardada).
+- `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF (`<nombre>.json`, formato de
+  `08_leer_documentos.py --guardar`). Las genera TRAVEL-016.
 - `corpus/leyes/`
 - `corpus/seguridad/`
 - `corpus/salud/`
@@ -23,7 +32,9 @@ Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](.
 
 ## Función pública
 
-Todavía ninguna. Cuando exista, se documenta aquí con sus tipos de `contracts/`.
+La búsqueda (`rag.search()`) llega en la fase 8. La conversión es un proceso por lotes, como `database.seed`:
+`rag.conversion.convert_corpus(corpus_dir, output_dir, *, readings_dir, ocr_documents) -> ConversionSummary` y el
+comando `python -m rag.conversion` (opciones `--corpus`, `--out`, `--readings`; por defecto, las carpetas de `rag/`).
 
 ## Ejecutar y testear
 
@@ -32,6 +43,7 @@ Desde la raíz `travel-agency/`:
 ```bash
 uv sync
 uv run pytest rag/tests
+uv run python -m rag.conversion        # corpus/ → markdown/ (unos 6 s, sin PaddleOCR ni red); eventos en logs/conversion/
 ```
 
 Variables en `.env` (copiar de `.env.example`): `RAG_EMBEDDING_MODEL`, `RAG_RERANKER_MODEL`.
@@ -87,3 +99,26 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   registros y no documentos: la fase 4 tiene que pasarlos a texto). Detalle y licencias en `SOURCES.md`.
 - El Yellow Book de CDC no se puede descargar gratis (y CDC bloquea `curl`): se descartó, ver `PROYECTO.md` §4.
 - Las páginas HTML cambian en origen: una nueva descarga da otra huella y hay que actualizar su fila.
+
+## Conversión a Markdown (TRAVEL-015)
+
+- **Un lector por documento.** Leyes: capa de texto con PyMuPDF, página a página y tal cual (sin escapar); MarkItDown
+  pega las palabras de los PDF de EUR-Lex. HTML: MarkItDown sobre el `<main>` (fuera menús, cabecera y pie); cada
+  imagen queda como `<!-- imagen: alt (ruta) -->`. `empresa/`: copia. Sanidad (`OCR_DOCUMENTS`): su capa de texto está
+  rota (frases duplicadas, palabras partidas), así que se monta desde la lectura guardada de PaddleOCR-VL, con cada
+  página «sin revisar» y sus cifras comprobadas con la capa de texto. Si falta la lectura, falla con
+  `missing_reading`: nunca se usa la capa de texto rota en su lugar.
+- **Metadata.** Cada `.md` empieza con un bloque YAML sacado de su fila de `SOURCES.md` (`source`, `title`, `url`,
+  `license`, `folder`, `official`, `sha256`) más `method` (`copy` / `text` / `html` / `paddleocr-vl`), `pages`,
+  `reviewed` y `empty_pages`. Cada página de un PDF empieza con `<!-- página N -->` (con la nota «sin revisar» si la
+  leyó PaddleOCR-VL): la fase 8 la usa para citar. Código, versión y vigencia de `empresa/` se leen de su cabecera.
+- **Fallos sin parar el lote**, con su motivo en el resumen y en `error_type`: `not_in_sources` y `sha256_mismatch`
+  (el original no cuadra con `SOURCES.md`: vuelve a descargarlo o actualiza su fila), `unreadable` y
+  `missing_reading`. No queda nunca un `.md` a medias. tabiji (`general/`) y los ocultos (`.gitkeep`) no se convierten.
+- **Avisos esperados del segundo lector** (son para la revisión, no fallos): en las leyes, pypdf pega palabras
+  (`ConveniodeMontreal`) y cambia el orden de la cabecera del Diario Oficial, y los números de lista salen
+  renumerados; en Exteriores, BeautifulSoup parte las capitulares (`<span>E</span><span>xisten`); en AESA, los enlaces
+  internos con espacios cuentan como palabras. Una página con menos de 25 caracteres se avisa como «sin texto».
+- **Git**: `markdown/` va a git salvo `seguridad/aesa/` y `seguridad/exteriores/` (uso privado; el repo es público).
+  Las cabeceras y pies repetidos de los PDF siguen en el Markdown: se quitan al trocear (fase 8), como `ruido_pdf`.
+- Si cambia un original, vuelve a lanzar el comando: reescribe todos los `.md`.

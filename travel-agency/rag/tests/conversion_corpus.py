@@ -81,10 +81,7 @@ SOURCES_HEADER = (
 def write_pdf(path: Path, pages: tuple[str, ...]) -> None:
     """Un PDF con capa de texto: una página por texto (las líneas, con «\\n»)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with pymupdf.open() as doc:
-        for text in pages:
-            doc.new_page().insert_text((72, 72), text)
-        doc.save(path)
+    path.write_bytes(pdf_bytes(pages))
 
 
 def sha256(path: Path) -> str:

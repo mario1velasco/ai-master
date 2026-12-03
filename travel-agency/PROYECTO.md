@@ -830,7 +830,7 @@ para medir más.
 | `LlmCallMetrics` (cada llamada a un LLM) | `provider` (ollama / mock), `model`, `model_digest` ✚, `parameter_size` ✚, `quantization`, `purpose` ✚ (route_tool / generate_sql / answer / summarize / judge / extract_memory, este último en la fase 7b), `temperature`, `max_tokens`, `top_p` ✚, `seed` ✚, `num_ctx` ✚, `message_count` ✚, `system_prompt_chars` ✚, salida estructurada ✚ (`structured_output`, `output_schema`, `output_valid`, `validation_errors`), `tools_offered` ✚, `tool_calls` ✚, `thinking_enabled` ✚, `thinking_tokens` ✚, `input_tokens`, `output_tokens`, `total_tokens`, `context_usage_pct` ✚, `time_to_first_token_ms`, `tokens_per_second`, `finish_reason` (stop / length / tool_call), `truncated` ✚, `retries`, `cost` (`CostEstimate`) y `ollama` (`OllamaTimings`: `load_duration`, `prompt_eval_count`, `prompt_eval_duration`, `eval_count`, `eval_duration`, `total_duration` en ns, más sus derivados en ms, tokens/s y `cold_start` ✚) |
 | `SqlMetrics` (text2sql, uno por cada SQL) | `sql_valid`, `rejection_reason`, `views_used`, `sql_chars`, `rows_returned`, `column_count`, `limit_applied`, `timed_out` |
 | `RagMetrics` (rag) | `search_ms`, `rerank_ms`, `candidate_count`, `passages_returned`, `scores` (`ScoreStats`: max / min / mean), `distinct_docs`, `context_chars`, `context_tokens`, `abstained` |
-| `ConversionMetrics` (rag/conversion) | `archivo`, `formato`, `metodo` (copia / texto / PaddleOCR), `paginas`, `duracion_ms`, `ms_por_pagina`, `chars_salida`, `tablas_detectadas`, `paginas_vacias` |
+| `ConversionMetrics` (rag/conversion, hecho en TRAVEL-015) | `file`, `format`, `method` (copy / text / html / paddleocr-vl), `pages`, `ms_per_page`, `tables`, `empty_pages`, `missing_words` y `added_words` ✚ (segundo lector), `warnings` ✚; la duración es `latency_ms` y los caracteres, `output_chars` |
 | `AgentMetrics` (agent) | `iterations`, `llm_call_count`, `tool_call_count`, `tools_used`, `input_tokens`, `output_tokens`, `total_tokens`, `llm_ms` vs `tools_ms`, `answered_without_data`. Sin lista de pasos: cada paso es su propio span hijo |
 | `ApiMetrics` (api) | `session_id`, `endpoint`, `http_method`, `status_code`, `request_bytes`, `response_bytes`, `session_turn`, `summary_applied`, `escalated` ✚ y `escalation_reason` ✚ (`safety` / `step_limit`, TRAVEL-014). La duración total es `latency_ms` y el id de la petición es `trace_id` |
 | `SystemMetrics` (opcional, por petición) | CPU %, RAM usada, VRAM usada y GPU % (si hay GPU), modelos cargados en Ollama |
@@ -1195,7 +1195,9 @@ examen del tema 9»), como la fase 5 con TRAVEL-007 y TRAVEL-008.
 
 1. Chunking del RAG. *(Embeddings, índice, búsqueda híbrida y reranking ya decididos el 2026-10-25, sección 4;
    falta registrarlos como ADR.)*
-2. Herramienta para `.docx` / `.html` (MarkItDown u otra).
+2. ~~Herramienta para `.docx` / `.html` (MarkItDown u otra).~~ **Decidido el 2026-12-03 (TRAVEL-015): MarkItDown**
+   sobre el `<main>` de cada HTML. Los PDF de leyes, con la capa de texto (PyMuPDF); la guía de Sanidad, con
+   PaddleOCR-VL-1.6 (TRAVEL-016), porque su capa de texto está rota. Falta registrarlo como ADR.
 3. ~~Modo cliente / empleado: si se implementan los dos o solo empleado al principio.~~ **Decidido el 2026-11-16:
    solo cliente.** El chat es para clientes: `cliente_id` obligatorio en la sesión y el alcance (sus reservas, vuelos,
    pagos e incidencias) impuesto en el código (sección 9). Sin perfil de empleado. Las preguntas «de gestión» del
