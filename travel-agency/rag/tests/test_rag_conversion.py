@@ -328,3 +328,25 @@ def test_command_converts_corpus_without_ocr(corpus: Path, tmp_path: Path, capsy
         Path(doc).with_suffix(".md").as_posix() for doc in (COMPANY_DOC, LAW_DOC, HTML_DOC, OCR_DOC)
     )
     assert "4 convertidos, 0 fallidos" in capsys.readouterr().out
+
+
+def test_html_images_become_comments(corpus: Path, tmp_path: Path) -> None:
+    doc = "seguridad/exteriores/exteriores_francia.html"
+    html = (
+        '<html><body><main><p>Registro de viajeros <a href="https://registro.example">web'
+        '<img alt="Se abre en ventana nueva" src="/icons/external.svg"></a></p></main></body></html>'
+    )
+    add_source(corpus, doc, html.encode("utf-8"), folder="seguridad")
+
+    summary = run(corpus, tmp_path)
+
+    _, body = split_front_matter((tmp_path / "markdown" / doc).with_suffix(".md").read_bytes())
+    [event] = [
+        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
+    ]
+    assert "<!-- imagen: Se abre en ventana nueva (/icons/external.svg) -->" in body.decode("utf-8")
+    assert event.added_words == 0
+    # El aviso de convert_docs.py, y ningún OMITIDO?/AÑADIDO?.
+    assert summary.warnings[doc] == [
+        "1 imagen(es) referenciadas: quedan como comentario <!-- imagen … --> (no se lee su texto)"
+    ]

@@ -70,6 +70,7 @@ class Document:
     body: str
     pages: int | None = None
     empty_pages: list[int] = field(default_factory=list)
+    images: int = 0
 
 
 def count_tables(text: str) -> int:
@@ -153,14 +154,39 @@ def read_saved_reading(path: Path) -> tuple[str, int, list[int]]:
     return "".join(parts), len(pages), empty
 
 
-def read_html_main(path: Path) -> str:
-    """El `<main>` de la página, en Markdown."""
+def comment_safe(s: str) -> str:
+    return re.sub(r"-{2,}", "-", s).replace(">", "")
+
+
+def clean_markitdown(md: str) -> tuple[str, int]:
+    """Quita lo que MarkItDown añade y no está en el original: cada imagen pasa a un comentario invisible.
+
+    Copia de `clean_markitdown` de `convert_docs.py` (any-to-any), sin lo de PowerPoint ni Word (aquí solo hay HTML).
+    Devuelve el Markdown y el número de imágenes.
+    """
+    count = 0
+
+    def image(m: re.Match[str]) -> str:
+        nonlocal count
+        count += 1
+        alt, src = m.group(1).strip(), m.group(2).strip()
+        src = "" if src.startswith("data:") else src
+        return "<!-- imagen{}{} -->".format(
+            ": " + comment_safe(alt) if alt else "", f" ({comment_safe(src)})" if src else ""
+        )
+
+    md = re.sub(r"!\[([^\]]*)\]\(([^)]*)\)", image, md)
+    return md.strip() + "\n", count
+
+
+def read_html_main(path: Path) -> tuple[str, int]:
+    """El `<main>` de la página, en Markdown, y cuántas imágenes tenía (quedan como comentario)."""
     main = BeautifulSoup(path.read_bytes(), "html.parser").find("main")
     if main is None:
         raise ConversionFailedError(UNREADABLE, "la página no tiene <main>")
     stream = io.BytesIO(str(main).encode("utf-8"))
     result = MarkItDown(enable_plugins=False).convert_stream(stream, stream_info=StreamInfo(extension=".html"))
-    return (result.text_content or "").strip() + "\n"
+    return clean_markitdown(result.text_content or "")
 
 
 def front_matter(metadata: dict[str, Any]) -> bytes:
@@ -223,7 +249,8 @@ def _read(source: Path, method: ConversionMethod, readings_dir: Path) -> Documen
         case ConversionMethod.paddleocr_vl:
             return Document(*read_saved_reading(readings_dir / f"{source.stem}.json"))
         case ConversionMethod.html:
-            return Document(read_html_main(source))
+            body, images = read_html_main(source)
+            return Document(body, images=images)
         case ConversionMethod.text:
             return Document(*read_pdf_text(source))
 
@@ -270,6 +297,11 @@ def convert_corpus(
                 if doc.empty_pages:
                     metadata["empty_pages"] = doc.empty_pages
                 warnings = [f"página {n} sin texto" for n in doc.empty_pages]
+                if doc.images:
+                    warnings.append(
+                        f"{doc.images} imagen(es) referenciadas: quedan como comentario <!-- imagen … --> "
+                        "(no se lee su texto)"
+                    )
                 words = {"missing_count": 0, "extra_count": 0}
                 if method in (ConversionMethod.text, ConversionMethod.html):
                     # En PDF los números de las listas son texto; en HTML, numeración automática (convert_docs.py).
