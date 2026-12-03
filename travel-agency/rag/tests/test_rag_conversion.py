@@ -5,7 +5,16 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from conversion_corpus import COMPANY_DOC, LAW_DOC, LAW_PAGES, LAW_URL, sha256
+from conversion_corpus import (
+    COMPANY_DOC,
+    HTML_DOC,
+    HTML_MAIN_TEXT,
+    HTML_MENU_TEXT,
+    LAW_DOC,
+    LAW_PAGES,
+    LAW_URL,
+    sha256,
+)
 
 from rag.conversion import convert_corpus
 
@@ -75,3 +84,14 @@ def test_law_pdf_keeps_text_layer_with_page_markers(corpus: Path, tmp_path: Path
     assert front["url"] == LAW_URL
     assert front["sha256"] == sha256(corpus / LAW_DOC)
     assert front["official"] is True
+
+
+def test_html_keeps_only_main(corpus: Path, tmp_path: Path) -> None:
+    output = convert(corpus, tmp_path)
+
+    front, body = split_front_matter((output / HTML_DOC).with_suffix(".md").read_bytes())
+    text = body.decode("utf-8")
+
+    assert all(phrase in text for phrase in HTML_MAIN_TEXT)
+    assert not [phrase for phrase in HTML_MENU_TEXT if phrase in text]
+    assert front["method"] == "html"

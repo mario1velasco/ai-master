@@ -3,15 +3,20 @@
 Cada documento se escribe con un bloque YAML delante con los datos de su fuente; el cuerpo es el documento.
 Los Markdown propios se copian tal cual, como la rama «text» de `convert_docs.py` (skill any-to-any). Los PDF con
 capa de texto se leen página a página con PyMuPDF, como `leer_pdf` de S2/10_corpus.py, y cada página empieza con
-su marca `<!-- página N -->` para poder citarla.
+su marca `<!-- página N -->` para poder citarla. De cada HTML solo se convierte su `<main>` (fuera menús, cabecera y
+pie del sitio, como `ruido_pdf` de 10_corpus.py quita logotipo y pie), con MarkItDown como `markitdown_text` de
+`convert_docs.py`.
 """
 
+import io
 import re
 from pathlib import Path
 from typing import Any
 
 import pymupdf
 import yaml
+from bs4 import BeautifulSoup
+from markitdown import MarkItDown, StreamInfo
 
 SOURCES_FILE = "SOURCES.md"
 # Una fila de archivo empieza por «| » y una minúscula (la ruta), como el `grep '^| [a-z]'` de rag/AGENTS.md.
@@ -64,6 +69,14 @@ def read_pdf_text(path: Path) -> tuple[str, int]:
         return "".join(parts), len(doc)
 
 
+def read_html_main(path: Path) -> str:
+    """El `<main>` de la página, en Markdown."""
+    main = BeautifulSoup(path.read_bytes(), "html.parser").find("main")
+    stream = io.BytesIO(str(main).encode("utf-8"))
+    result = MarkItDown(enable_plugins=False).convert_stream(stream, stream_info=StreamInfo(extension=".html"))
+    return (result.text_content or "").strip() + "\n"
+
+
 def front_matter(metadata: dict[str, Any]) -> bytes:
     """El bloque YAML que abre cada Markdown convertido, en el orden de las claves."""
     return b"---\n" + yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True).encode("utf-8") + b"---\n"
@@ -87,6 +100,9 @@ def convert_corpus(corpus_dir: Path, output_dir: Path, *, readings_dir: Path, oc
         if source.suffix == ".md":
             metadata |= {"method": "copy", "reviewed": True}
             body = source.read_bytes()
+        elif source.suffix == ".html":
+            metadata |= {"method": "html", "reviewed": True}
+            body = read_html_main(source).encode("utf-8")
         else:
             text, pages = read_pdf_text(source)
             metadata |= {"method": "text", "pages": pages, "reviewed": True}
