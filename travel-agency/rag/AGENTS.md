@@ -1,8 +1,9 @@
 # AGENTS.md — `rag/`
 
-> Estado: **fase 4 hecha salvo Sanidad** (TRAVEL-015, 2026-12-03). `python -m rag.conversion` convierte el corpus a
-> `markdown/` con metadata: 42 de 43 documentos; la guía de Sanidad espera su lectura con PaddleOCR-VL (TRAVEL-016).
-> Siguiente: TRAVEL-016 y la fase 8 (búsqueda).
+> Estado: **fase 4 hecha** (TRAVEL-015 y TRAVEL-016, 2026-12-03). `python -m rag.conversion` convierte los 43
+> documentos del corpus a `markdown/` con metadata; la guía de Sanidad, desde su lectura guardada de PaddleOCR-VL
+> (con errores de letras anotados en TRAVEL-016, cada página «sin revisar»). Falta la revisión de la muestra de
+> TRAVEL-015 con Mario. Siguiente: la fase 8 (búsqueda).
 
 ## Propósito
 
@@ -17,11 +18,14 @@ Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](.
 - `src/rag/conversion/` (TRAVEL-015): `convert.py` (`convert_corpus()`, `ConversionSummary`, lectores de PDF y HTML,
   `SOURCES.md` y front matter), `reading.py` (lecturas guardadas de PaddleOCR-VL: copia de `lectura.py` del tema 7
   S3), `second_reader.py` (segundo lector: copia de `_md.py` y `convert_docs.py` de any-to-any), `__main__.py` (el
-  comando y la lista `OCR_DOCUMENTS`).
+  comando y la lista `OCR_DOCUMENTS`), `paddleocr_reading.py` (TRAVEL-016: lee un PDF con PaddleOCR-VL y guarda la
+  lectura, como `08_leer_documentos.py --guardar`; se lanza con `.venv-ocr`, no con el workspace).
 - `tests/`: tests con pytest. `test_rag_conversion.py` monta un corpus pequeño en `tmp_path` (`conversion_corpus.py`:
   PDF creados con PyMuPDF, HTML y `SOURCES.md` con sus huellas, y una lectura guardada).
+  `test_rag_paddleocr_reading.py` prueba el script con un PaddleOCR falso.
 - `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF, en la misma ruta que el PDF en
-  `corpus/` con `.json` (`salud/<nombre>.json`; formato de `08_leer_documentos.py --guardar`). Las genera TRAVEL-016.
+  `corpus/` con `.json` (`salud/<nombre>.json`; formato de `08_leer_documentos.py --guardar`). Van a git: son caras
+  de repetir. `conversion/requirements_ocr.txt`: el entorno aparte de PaddleOCR (sección «Leer con PaddleOCR-VL»).
 - `corpus/leyes/`
 - `corpus/seguridad/`
 - `corpus/salud/`
@@ -127,3 +131,29 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   Las cabeceras y pies repetidos de los PDF siguen en el Markdown: se quitan al trocear (fase 8), como `ruido_pdf`.
 - Si cambia un original, vuelve a lanzar el comando: reescribe todos los `.md`. Si un original sale del corpus, su
   `.md` no se borra solo: bórralo a mano.
+
+## Leer con PaddleOCR-VL (TRAVEL-016)
+
+Solo para la guía de Sanidad (capa de texto rota). PaddleOCR va en un **entorno aparte**, `travel-agency/.venv-ocr`
+(fuera del uv workspace y de git), como `.venv-ocr` del tema 7 S3. Se crea una vez, desde `travel-agency/`:
+
+```bash
+uv venv --python 3.12 .venv-ocr
+export UV_HTTP_TIMEOUT=600 UV_HTTP_RETRIES=10       # pypi.nvidia.com corta a veces: relanzar sigue donde se quedó
+uv pip install --python .venv-ocr/bin/python --index-url https://download.pytorch.org/whl/cu126 torch==2.8.0 torchvision==0.23.0
+uv pip install --python .venv-ocr/bin/python -r rag/conversion/requirements_ocr.txt
+```
+
+Leer (la primera vez baja ~2 GB de modelos a `~/.paddlex/official_models/`):
+
+```bash
+.venv-ocr/bin/python rag/src/rag/conversion/paddleocr_reading.py --page 34    # una página, sin guardar (medir)
+.venv-ocr/bin/python rag/src/rag/conversion/paddleocr_reading.py              # las 49 páginas → readings/…json
+uv run python -m rag.conversion                                               # y después, convertir
+```
+
+- Comprueba antes la huella del PDF con `SOURCES.md`: si no cuadra, para sin tocar la lectura guardada.
+- GTX 1650 (4 GB), medido el 2026-12-03: cabe a 150 ppp (pico 3,5 GB), ~10 s por página, carga 9,4 s; las 49
+  páginas en ~8 min. A 300 ppp no cabe; `--device cpu` si no hay GPU (~40 s por página en clase).
+- La lectura tiene errores de letras (unos 20, anotados en AC-3 de TRAVEL-016: «H5NI» por H5N1, «pneumonia»…): por eso
+  cada página del Markdown va «sin revisar».
