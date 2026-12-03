@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Corpus documental, conversión a Markdown y búsqueda híbrida"
 requires-python = ">=3.12"
 dependencies = [
+    "pyyaml>=6.0.3",
     "travel-contracts",
     "travel-telemetry",
 ]

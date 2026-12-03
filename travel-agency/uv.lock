@@ -1337,12 +1337,14 @@ name = "travel-rag"
 version = "0.1.0"
 source = { editable = "rag" }
 dependencies = [
+    { name = "pyyaml" },
     { name = "travel-contracts" },
     { name = "travel-telemetry" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "travel-contracts", editable = "contracts" },
     { name = "travel-telemetry", editable = "telemetry" },
 ]
