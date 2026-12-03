@@ -25,6 +25,7 @@ from conversion_corpus import (
 
 from contracts.metrics import Component, ConversionMetrics, Status
 from rag.conversion import ConversionSummary, convert_corpus
+from rag.conversion.__main__ import main
 from telemetry import Event, events_path, read_events
 
 
@@ -315,3 +316,15 @@ def test_ocr_pdf_without_saved_reading_fails(corpus: Path, tmp_path: Path) -> No
     assert "TRAVEL-016" in detail
     assert (event.status, event.error_type) == (Status.rejected, "missing_reading")
     assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
+
+
+def test_command_converts_corpus_without_ocr(corpus: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    output = tmp_path / "markdown"
+
+    main(["--corpus", str(corpus), "--out", str(output), "--readings", str(tmp_path / READINGS_DIR)])
+
+    converted = sorted(path.relative_to(output).as_posix() for path in output.rglob("*.md"))
+    assert converted == sorted(
+        Path(doc).with_suffix(".md").as_posix() for doc in (COMPANY_DOC, LAW_DOC, HTML_DOC, OCR_DOC)
+    )
+    assert "4 convertidos, 0 fallidos" in capsys.readouterr().out
