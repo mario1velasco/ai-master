@@ -33,6 +33,7 @@ COMPANY_FOLDER = "empresa"
 # tabiji (Parquet, registros y no documentos) tiene su propio lector en la fase 8: no pasa por la conversión.
 SKIPPED_FOLDERS = frozenset({"general"})
 UNREADABLE = "unreadable"
+MISSING_READING = "missing_reading"
 TABLE_ROW = re.compile(r"^\|")
 # Una página con menos caracteres se considera sin capa de texto (MIN_PAGE_CHARS de inventory.py, any-to-any).
 MIN_PAGE_CHARS = 25
@@ -135,6 +136,13 @@ def read_pdf_text(path: Path) -> tuple[str, int, list[int]]:
 def read_saved_reading(path: Path) -> tuple[str, int, list[int]]:
     """Las páginas de una lectura guardada de PaddleOCR-VL, limpias, cada una con su marca «sin revisar» y la
     comprobación de sus cifras con la capa de texto (el campo `lectura` de `fichas()` en lectura.py)."""
+    if not path.exists():
+        # Como lectura_guardada de clase: decir qué falta y cómo se genera. Nunca se usa la capa de texto en su lugar.
+        raise ConversionFailedError(
+            MISSING_READING,
+            f"falta la lectura guardada {path.name} en {path.parent}: genérala con PaddleOCR-VL en su entorno aparte "
+            "(TRAVEL-016, rag/conversion/)",
+        )
     pages = load_reading(path)["paginas"]
     parts: list[str] = []
     empty = [page["n"] for page in pages if is_empty_page(page["capa_texto"])]

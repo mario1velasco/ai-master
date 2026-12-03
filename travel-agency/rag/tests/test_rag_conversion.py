@@ -293,3 +293,25 @@ def test_unreadable_document_fails_without_partial_markdown(
     assert (event.status, event.error_type) == (Status.error, "unreadable")
     assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
     assert len(summary.converted) == 4
+
+
+def test_ocr_pdf_without_saved_reading_fails(corpus: Path, tmp_path: Path) -> None:
+    doc = "salud/otra_guia.pdf"
+    add_source(corpus, doc, pdf_bytes(("Guía con una capa de texto que no se debe usar en su lugar.",)), folder="salud")
+
+    summary = convert_corpus(
+        corpus,
+        tmp_path / "markdown",
+        readings_dir=tmp_path / READINGS_DIR,
+        ocr_documents=frozenset({OCR_DOC, doc}),
+    )
+
+    [event] = [
+        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
+    ]
+    reason, detail = summary.failed[doc].split(":", 1)
+    assert reason == "missing_reading"
+    assert "otra_guia.json" in detail
+    assert "TRAVEL-016" in detail
+    assert (event.status, event.error_type) == (Status.rejected, "missing_reading")
+    assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
