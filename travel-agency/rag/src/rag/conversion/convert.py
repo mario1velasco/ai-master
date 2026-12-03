@@ -29,6 +29,8 @@ SOURCES_FILE = "SOURCES.md"
 SOURCE_ROW = re.compile(r"^\| [a-z]")
 MISSING = "—"
 COMPANY_FOLDER = "empresa"
+# tabiji (Parquet, registros y no documentos) tiene su propio lector en la fase 8: no pasa por la conversión.
+SKIPPED_FOLDERS = frozenset({"general"})
 TABLE_ROW = re.compile(r"^\|")
 # Una página con menos caracteres se considera sin capa de texto (MIN_PAGE_CHARS de inventory.py, any-to-any).
 MIN_PAGE_CHARS = 25
@@ -136,6 +138,19 @@ def front_matter(metadata: dict[str, Any]) -> bytes:
     return b"---\n" + yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True).encode("utf-8") + b"---\n"
 
 
+def corpus_files(corpus_dir: Path) -> list[Path]:
+    """Los originales que se convierten: sin `SOURCES.md`, sin ocultos (`.gitkeep`, como inventory.py) ni tabiji."""
+    files = []
+    for path in sorted(corpus_dir.rglob("*")):
+        relative = path.relative_to(corpus_dir)
+        if not path.is_file() or relative == Path(SOURCES_FILE) or path.name.startswith("."):
+            continue
+        if relative.parts[0] in SKIPPED_FOLDERS:
+            continue
+        files.append(path)
+    return files
+
+
 def convert_corpus(
     corpus_dir: Path, output_dir: Path, *, readings_dir: Path, ocr_documents: frozenset[str]
 ) -> ConversionSummary:
@@ -154,10 +169,8 @@ def convert_corpus(
     summary = ConversionSummary()
     sources = read_sources(corpus_dir)
     with span("conversion.corpus", component=Component.conversion) as batch:
-        for source in sorted(path for path in corpus_dir.rglob("*") if path.is_file()):
+        for source in corpus_files(corpus_dir):
             relative = source.relative_to(corpus_dir)
-            if relative == Path(SOURCES_FILE):
-                continue
             with span("conversion.document", component=Component.conversion, metrics_cls=ConversionMetrics) as s:
                 metadata = source_metadata(sources[relative.as_posix()])
                 pages: int | None = None

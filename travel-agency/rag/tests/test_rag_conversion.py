@@ -236,3 +236,15 @@ def test_second_reader_flags_missing_or_added_words(
     assert event.warnings == [warning]
     assert summary.warnings[doc] == [warning]
     assert doc in summary.converted
+
+
+def test_tabiji_folder_and_hidden_files_are_skipped(corpus: Path, tmp_path: Path) -> None:
+    add_source(corpus, "general/tabiji/destinations.parquet", b"PAR1 registros", folder="general")
+    (corpus / "leyes" / ".gitkeep").write_bytes(b"")
+
+    summary = run(corpus, tmp_path)
+
+    assert not (tmp_path / "markdown" / "general").exists()
+    assert not list((tmp_path / "markdown").rglob(".gitkeep*"))
+    assert summary.failed == {}
+    assert len(summary.converted) == 4
