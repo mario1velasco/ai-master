@@ -95,7 +95,7 @@ def second_reader(path: Path) -> str:
     Si falla, devuelve `__ERROR__ <error>` en vez del texto, como `second_reader` de convert_docs.py.
     """
     try:
-        if path.suffix == ".pdf":
+        if path.suffix.lower() == ".pdf":
             return "\n".join((p.extract_text() or "") for p in PdfReader(str(path)).pages)
         main = BeautifulSoup(path.read_bytes(), "html.parser").find("main")
         if main is None:

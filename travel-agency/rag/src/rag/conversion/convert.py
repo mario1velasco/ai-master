@@ -41,6 +41,8 @@ INCOMPLETE_READING = "incomplete_reading"
 TABLE_ROW = re.compile(r"^\|")
 # Una página con menos caracteres se considera sin capa de texto (MIN_PAGE_CHARS de inventory.py, any-to-any).
 MIN_PAGE_CHARS = 25
+# Extensiones de HTML, sin distinguir mayúsculas (second_reader de convert_docs.py).
+HTML_SUFFIXES = (".html", ".htm", ".xhtml")
 
 
 @dataclass(slots=True)
@@ -246,11 +248,12 @@ def checked_row(source: Path, relative: str, sources: dict[str, dict[str, str]])
 
 
 def method_for(source: Path, relative: str, ocr_documents: frozenset[str]) -> ConversionMethod:
-    if source.suffix == ".md":
+    suffix = source.suffix.lower()
+    if suffix == ".md":
         return ConversionMethod.copy
     if relative in ocr_documents:
         return ConversionMethod.paddleocr_vl
-    if source.suffix == ".html":
+    if suffix in HTML_SUFFIXES:
         return ConversionMethod.html
     return ConversionMethod.text
 
@@ -302,7 +305,7 @@ def convert_corpus(
             relative = source.relative_to(corpus_dir).as_posix()
             method = method_for(source, relative, ocr_documents)
             with span("conversion.document", component=Component.conversion, metrics_cls=ConversionMetrics) as s:
-                s.fields = {"file": relative, "format": source.suffix.lstrip("."), "method": method}
+                s.fields = {"file": relative, "format": source.suffix.lstrip(".").lower(), "method": method}
                 # Como process_unit de convert_docs.py: fuera la salida anterior antes de volver a convertir, así un
                 # documento que ahora falla no deja su Markdown viejo.
                 target = (output_dir / relative).with_suffix(".md")

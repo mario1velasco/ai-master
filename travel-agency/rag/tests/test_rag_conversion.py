@@ -13,6 +13,7 @@ from conversion_corpus import (
     HTML_DOC,
     HTML_MAIN_TEXT,
     HTML_MENU_TEXT,
+    HTML_TEXT,
     LAW_DOC,
     LAW_PAGES,
     LAW_URL,
@@ -126,6 +127,22 @@ def test_html_keeps_only_main(corpus: Path, tmp_path: Path) -> None:
     assert all(phrase in text for phrase in HTML_MAIN_TEXT)
     assert not [phrase for phrase in HTML_MENU_TEXT if phrase in text]
     assert front["method"] == "html"
+
+
+@pytest.mark.parametrize("suffix", [".HTM", ".htm", ".xhtml"])
+def test_html_suffix_ignores_case_and_variants(corpus: Path, tmp_path: Path, suffix: str) -> None:
+    doc = f"seguridad/easa/otra_pagina{suffix}"
+    add_source(corpus, doc, HTML_TEXT.encode("utf-8"), folder="seguridad")
+
+    summary = run(corpus, tmp_path)
+
+    front, body = split_front_matter((tmp_path / "markdown" / doc).with_suffix(".md").read_bytes())
+    text = body.decode("utf-8")
+    assert all(phrase in text for phrase in HTML_MAIN_TEXT)
+    assert not [phrase for phrase in HTML_MENU_TEXT if phrase in text]
+    assert front["method"] == "html"
+    assert document_event(doc).format == suffix.lstrip(".").lower()
+    assert summary.failed == {}
 
 
 def test_ocr_pdf_is_built_from_saved_reading_unreviewed(corpus: Path, tmp_path: Path) -> None:
