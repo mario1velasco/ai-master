@@ -368,6 +368,26 @@ def test_saved_reading_is_found_by_corpus_path(corpus: Path, tmp_path: Path) -> 
         assert pages_of(body.decode("utf-8")) == {1: text + "\n"}
 
 
+def test_saved_reading_missing_pages_fails(corpus: Path, tmp_path: Path) -> None:
+    doc = "salud/guia_larga.pdf"
+    pages = ("Página 1 de la guía, con su capa de texto.", "Página 2 que la lectura no tiene.", "Página 3, tampoco.")
+    add_source(corpus, doc, pdf_bytes(pages), folder="salud")
+    page = OCR_READING["paginas"][0] | {"capa_texto": pages[0], "vl": {"markdown": pages[0], "segundos": 1.0}}
+    write_reading(tmp_path / READINGS_DIR, doc, OCR_READING | {"pdf": "guia_larga.pdf", "paginas": [page]})
+
+    summary = convert_corpus(
+        corpus, tmp_path / "markdown", readings_dir=tmp_path / READINGS_DIR, ocr_documents=frozenset({OCR_DOC, doc})
+    )
+
+    event = document_event(doc)
+    reason, detail = summary.failed[doc].split(":", 1)
+    assert reason == "incomplete_reading"
+    assert "faltan las páginas 2, 3 de 3" in detail
+    assert (event.status, event.error_type) == (Status.rejected, "incomplete_reading")
+    assert not (tmp_path / "markdown" / doc).with_suffix(".md").exists()
+    assert len(summary.converted) == 4
+
+
 def test_command_converts_corpus_without_ocr(corpus: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     output = tmp_path / "markdown"
 

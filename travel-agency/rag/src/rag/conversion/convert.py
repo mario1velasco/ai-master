@@ -37,6 +37,7 @@ NOT_IN_SOURCES = "not_in_sources"
 SHA256_MISMATCH = "sha256_mismatch"
 UNREADABLE = "unreadable"
 MISSING_READING = "missing_reading"
+INCOMPLETE_READING = "incomplete_reading"
 TABLE_ROW = re.compile(r"^\|")
 # Una página con menos caracteres se considera sin capa de texto (MIN_PAGE_CHARS de inventory.py, any-to-any).
 MIN_PAGE_CHARS = 25
@@ -137,7 +138,7 @@ def read_pdf_text(path: Path) -> Document:
         return Document("".join(parts), len(doc), empty)
 
 
-def read_saved_reading(path: Path) -> Document:
+def read_saved_reading(path: Path, source: Path) -> Document:
     """Las páginas de una lectura guardada de PaddleOCR-VL, limpias, cada una con su marca «sin revisar» y la
     comprobación de sus cifras con la capa de texto (el campo `lectura` de `fichas()` en lectura.py)."""
     if not path.exists():
@@ -148,6 +149,15 @@ def read_saved_reading(path: Path) -> Document:
             "(TRAVEL-016, rag/conversion/)",
         )
     pages = load_reading(path)["paginas"]
+    # Desvío (AC-18): en clase la lectura puede tener solo las páginas pedidas; aquí la guía entra entera en el RAG.
+    with pymupdf.open(source) as pdf:
+        total = len(pdf)
+    if missing := sorted(set(range(1, total + 1)) - {page["n"] for page in pages}):
+        raise ConversionFailedError(
+            INCOMPLETE_READING,
+            f"a la lectura guardada {path.name} le faltan las páginas {', '.join(map(str, missing))} de {total}: "
+            "vuelve a leerlas con PaddleOCR-VL (TRAVEL-016)",
+        )
     parts: list[str] = []
     empty = [page["n"] for page in pages if is_empty_page(page["capa_texto"])]
     for page in pages:
@@ -251,7 +261,7 @@ def _read(source: Path, method: ConversionMethod, reading: Path) -> Document:
         case ConversionMethod.copy:
             return Document(source.read_text(encoding="utf-8"))
         case ConversionMethod.paddleocr_vl:
-            return read_saved_reading(reading)
+            return read_saved_reading(reading, source)
         case ConversionMethod.html:
             return read_html_main(source)
         case ConversionMethod.text:
