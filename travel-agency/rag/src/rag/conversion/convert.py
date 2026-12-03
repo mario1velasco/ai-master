@@ -284,6 +284,10 @@ def convert_corpus(
             method = method_for(source, relative, ocr_documents)
             with span("conversion.document", component=Component.conversion, metrics_cls=ConversionMetrics) as s:
                 s.fields = {"file": relative, "format": source.suffix.lstrip("."), "method": method}
+                # Como process_unit de convert_docs.py: fuera la salida anterior antes de volver a convertir, así un
+                # documento que ahora falla no deja su Markdown viejo.
+                target = (output_dir / relative).with_suffix(".md")
+                target.unlink(missing_ok=True)
                 try:
                     row = checked_row(source, relative, sources)
                     doc = read_document(source, method, (readings_dir / relative).with_suffix(".json"))
@@ -315,7 +319,6 @@ def convert_corpus(
                     else:
                         words = compare_second(doc.body, second, list_numbers=method is ConversionMethod.text)
                         warnings += second_reader_warnings(words)
-                target = (output_dir / relative).with_suffix(".md")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(front_matter(metadata) + doc.body.encode("utf-8"))
                 s.output_text = doc.body

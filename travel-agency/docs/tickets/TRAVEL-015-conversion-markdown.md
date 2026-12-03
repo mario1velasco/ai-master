@@ -103,6 +103,8 @@ fragmento son la ficha de cada trozo: se montan al trocear, en la fase 8.
 - **Lecturas guardadas en la misma ruta que el corpus** (`readings/salud/<nombre>.json`; AC-16, tras la revisión del
   2026-12-03): en clase la carpeta es plana, por alias (`documentos/informe.json`), y no contempla dos documentos con
   el mismo nombre.
+- **Lectura incompleta = fallo `incomplete_reading`** (AC-18): en clase `08 --guardar` guarda solo las páginas que se
+  piden y `lectura.py` no comprueba que estén todas; aquí la guía tiene que entrar entera en el RAG.
 
 ## Alcance
 
@@ -240,6 +242,30 @@ fragmento son la ficha de cada trozo: se montan al trocear, en la fase 8.
 - **Cuando** se convierte el corpus
 - **Entonces** el cuerpo de cada `.md` sale de su lectura, que está en la misma ruta que el PDF dentro de la carpeta
   de lecturas, con `.json`
+
+**AC-17 — Un documento que ahora falla no deja su `.md` anterior**
+- **Dado** un documento convertido en una ejecución anterior
+- **Cuando** se vuelve a convertir y ahora falla (p. ej. su original ya no cuadra con `SOURCES.md`)
+- **Entonces** el resumen lo cuenta como fallido y su `.md` anterior ya no está en la carpeta de salida (como
+  `process_unit` de `convert_docs.py`, que borra las salidas antes de volver a convertir)
+
+**AC-18 — Una lectura guardada a la que le faltan páginas falla**
+- **Dado** un PDF de PaddleOCR-VL cuya lectura guardada no tiene todas sus páginas
+- **Cuando** se convierte el corpus
+- **Entonces** el resumen lo cuenta como fallido con el motivo `incomplete_reading` y las páginas que faltan
+- **Y** no se escribe su `.md` y el resto del corpus se convierte
+
+**AC-19 — Nunca queda un `.md` cortado**
+- **Dado** un fallo al escribir un `.md` (p. ej. el disco lleno a mitad de escritura)
+- **Cuando** se convierte el corpus
+- **Entonces** no queda en la carpeta de salida ningún `.md` cortado con el nombre del documento (se escribe primero
+  en `.tmp` y después se renombra, como `_write_json` de `database/schema.py`)
+
+**AC-20 — La extensión no distingue mayúsculas, y `.htm` y `.xhtml` son HTML**
+- **Dado** un HTML guardado como `.HTM` (o `.htm`, `.xhtml`) con su `<main>`
+- **Cuando** se convierte el corpus
+- **Entonces** se convierte como HTML (solo su `<main>`), igual que un `.html` (como `second_reader` de
+  `convert_docs.py`)
 
 ## Definición de hecho
 

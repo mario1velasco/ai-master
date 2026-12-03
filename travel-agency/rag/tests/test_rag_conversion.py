@@ -293,6 +293,18 @@ def test_unlisted_or_changed_original_is_not_converted(corpus: Path, tmp_path: P
     assert len(summary.converted) == 4
 
 
+def test_document_that_now_fails_leaves_no_old_markdown(corpus: Path, tmp_path: Path) -> None:
+    run(corpus, tmp_path)
+    old_markdown = (tmp_path / "markdown" / LAW_DOC).with_suffix(".md")
+    assert old_markdown.exists()
+    (corpus / LAW_DOC).write_bytes(pdf_bytes(("Otra versión descargada sin actualizar SOURCES.md.",)))
+
+    summary = run(corpus, tmp_path)
+
+    assert summary.failed[LAW_DOC].split(":", 1)[0] == "sha256_mismatch"
+    assert not old_markdown.exists()
+
+
 @pytest.mark.parametrize(
     ("doc", "content", "folder"),
     [
