@@ -8,7 +8,7 @@
 |---|---|
 | Tipo | Task |
 | Carpeta del proyecto | `travel-agency/` (`rag/conversion/`) |
-| Estado | Listo para desarrollar (acordado con Mario el 2026-12-03); después de TRAVEL-015 |
+| Estado | En desarrollo (2026-12-03) |
 | Creado | 2026-12-03 |
 | Etiquetas | rag, fase-4, conversión, ocr, paddleocr |
 
@@ -39,6 +39,14 @@ Jetson) y `clase_03/CLAUDE.md` (tiempos: ~25 s/página en el Jetson y ~40 s/pág
 - Solo PaddleOCR-VL (sin PP-OCRv6 ni VLM general): el Markdown con tablas es lo único que usa TRAVEL-015.
 - El entorno aparte es un venv fuera del uv workspace (como `.venv-ocr`), con Python 3.12 (`.python-version` del
   proyecto) y no el 3.10 del Jetson.
+- **El script va en el paquete** (`rag/src/rag/conversion/paddleocr_reading.py`, decidido con Mario el 2026-12-03) y
+  no en `rag/conversion/`: así tiene tests (AC-5 y el formato de AC-2, con un PaddleOCR falso) y pasa ruff y ty. Se
+  lanza como archivo con `.venv-ocr/bin/python`; solo importa la biblioteca estándar, PyMuPDF y PaddleOCR (dentro de
+  `_paddle()`, como en clase), y comprueba la huella con una función propia (`convert.py` necesita dependencias que
+  `.venv-ocr` no tiene).
+- **Las imágenes de las páginas, en una carpeta temporal de cada ejecución**: en clase `png()` las guarda en
+  `/tmp/droplab_paginas/` y las reutiliza; aquí un test con otro PDF del mismo nombre dejaría imágenes que la lectura
+  real usaría.
 
 ## Alcance
 
@@ -112,8 +120,8 @@ Jetson) y `clase_03/CLAUDE.md` (tiempos: ~25 s/página en el Jetson y ~40 s/pág
 - Configuración de PaddleOCR-VL igual que en clase (`use_chart_recognition=True`, `markdown_ignore_labels=["number"]`,
   página a 150 ppp), con `device="gpu:0"` o `"cpu"` según AC-1.
 - El JSON va en `rag/conversion/readings/`, en la misma ruta que el PDF en `corpus/`
-  (`readings/salud/sanidad_la_salud_tambien_viaja_2025.json`, AC-16 de TRAVEL-015), y el script en `rag/conversion/`;
-  TRAVEL-015 los lee desde ahí.
+  (`readings/salud/sanidad_la_salud_tambien_viaja_2025.json`, AC-16 de TRAVEL-015), y los requisitos del entorno en
+  `rag/conversion/requirements_ocr.txt`; TRAVEL-015 lee el JSON desde ahí.
 - En CPU, unos 30–40 min para las 49 páginas: aceptable, porque se hace una vez y se guarda.
 
 **Preguntas abiertas**

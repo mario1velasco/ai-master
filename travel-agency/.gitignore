@@ -10,6 +10,9 @@ mlruns/
 # Esquemas guardados por huella (TRAVEL-009): se regeneran solos
 database/.cache/
 
+# Entorno aparte de PaddleOCR (TRAVEL-016): fuera del uv workspace y de git
+.venv-ocr/
+
 # Índices y modelos generados
 rag/index/
 text2sql/finetune/outputs/
