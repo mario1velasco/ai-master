@@ -21,6 +21,7 @@ from markitdown import MarkItDown, StreamInfo
 
 from contracts.metrics import Component, ConversionMethod, ConversionMetrics
 from rag.conversion.reading import READER, check_with_text_layer, clean_markdown, load_reading, review_summary
+from rag.conversion.second_reader import compare_second, second_reader, second_reader_warnings
 from telemetry import span
 
 SOURCES_FILE = "SOURCES.md"
@@ -182,6 +183,13 @@ def convert_corpus(
                 if empty:
                     metadata["empty_pages"] = empty
                 warnings = [f"página {n} sin texto" for n in empty]
+                words = {"missing_count": 0, "extra_count": 0}
+                if method in (ConversionMethod.text, ConversionMethod.html):
+                    # En PDF los números de las listas son texto; en HTML, numeración automática (convert_docs.py).
+                    words = compare_second(
+                        body.decode("utf-8"), second_reader(source), list_numbers=method is ConversionMethod.text
+                    )
+                    warnings += second_reader_warnings(words)
                 target = (output_dir / relative).with_suffix(".md")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(front_matter(metadata) + body)
@@ -194,6 +202,8 @@ def convert_corpus(
                     "pages": pages,
                     "tables": count_tables(output),
                     "empty_pages": empty,
+                    "missing_words": words["missing_count"],
+                    "added_words": words["extra_count"],
                     "warnings": warnings,
                 }
                 summary.converted.append(relative.as_posix())

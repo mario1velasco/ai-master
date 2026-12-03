@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import pymupdf
+import pytest
 import yaml
 from conversion_corpus import (
     COMPANY_DOC,
@@ -185,3 +187,52 @@ def test_textless_page_is_flagged_not_filled(corpus: Path, tmp_path: Path) -> No
     assert event.empty_pages == [2]
     assert summary.warnings[doc] == ["página 2 sin texto"]
     assert event.warnings == ["página 2 sin texto"]
+
+
+def pdf_with_text_off_page() -> bytes:
+    """Un PDF con una nota fuera del área visible: PyMuPDF la recorta y pypdf (el segundo lector) la lee."""
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((72, 72), "Texto visible del artículo uno sobre el reembolso.")
+        page.insert_text((72, -40), "Nota fuera de pagina")
+        return doc.tobytes()
+
+
+TEMPLATE_HTML = (
+    b"<html><body><main><p>Texto visible.</p><template><p>Plantilla oculta</p></template></main></body></html>"
+)
+
+
+@pytest.mark.parametrize(
+    ("doc", "content", "folder", "words", "warning"),
+    [
+        (
+            "leyes/ley_con_nota.pdf",
+            pdf_with_text_off_page(),
+            "leyes",
+            (4, 0),
+            "OMITIDO? 4 palabra(s) del segundo lector no están en el Markdown: Nota, fuera, de, pagina",
+        ),
+        (
+            "salud/pagina_con_plantilla.html",
+            TEMPLATE_HTML,
+            "salud",
+            (0, 2),
+            "AÑADIDO? 2 palabra(s) del Markdown no las ve el segundo lector: Plantilla, oculta",
+        ),
+    ],
+)
+def test_second_reader_flags_missing_or_added_words(
+    corpus: Path, tmp_path: Path, doc: str, content: bytes, folder: str, words: tuple[int, int], warning: str
+) -> None:
+    add_source(corpus, doc, content, folder=folder)
+
+    summary = run(corpus, tmp_path)
+
+    [event] = [
+        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
+    ]
+    assert (event.missing_words, event.added_words) == words
+    assert event.warnings == [warning]
+    assert summary.warnings[doc] == [warning]
+    assert doc in summary.converted
