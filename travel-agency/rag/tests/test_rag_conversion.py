@@ -16,6 +16,8 @@ from conversion_corpus import (
     LAW_URL,
     OCR_DOC,
     READINGS_DIR,
+    add_source,
+    pdf_bytes,
     sha256,
 )
 
@@ -31,7 +33,7 @@ def split_front_matter(markdown: bytes) -> tuple[dict[str, Any], bytes]:
     return yaml.safe_load(front), body
 
 
-PAGE_MARKER = re.compile(r"^<!-- página (\d+)[^>]*-->$", re.M)
+PAGE_MARKER = re.compile(r"^<!-- página (\d+)[^>]*-->\n?", re.M)
 
 
 def pages_of(body: str) -> dict[int, str]:
@@ -161,3 +163,25 @@ def test_each_document_writes_event_and_batch_summary(corpus: Path, tmp_path: Pa
     assert sorted(summary.converted) == sorted(documents)
     assert summary.failed == {}
     assert summary.warnings == {}
+
+
+def test_textless_page_is_flagged_not_filled(corpus: Path, tmp_path: Path) -> None:
+    doc = "leyes/directiva_ue_2015_2302.pdf"
+    add_source(
+        corpus,
+        doc,
+        pdf_bytes(("DIRECTIVA (UE) 2015/2302\nArtículo 1\nObjeto y ámbito de aplicación.", "")),
+        folder="leyes",
+    )
+
+    summary = run(corpus, tmp_path)
+
+    front, body = split_front_matter((tmp_path / "markdown" / doc).with_suffix(".md").read_bytes())
+    [event] = [
+        e.metrics for e in conversion_events() if isinstance(e.metrics, ConversionMetrics) and e.metrics.file == doc
+    ]
+    assert pages_of(body.decode("utf-8"))[2] == ""
+    assert front["empty_pages"] == [2]
+    assert event.empty_pages == [2]
+    assert summary.warnings[doc] == ["página 2 sin texto"]
+    assert event.warnings == ["página 2 sin texto"]

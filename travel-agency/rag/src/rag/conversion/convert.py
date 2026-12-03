@@ -29,6 +29,8 @@ SOURCE_ROW = re.compile(r"^\| [a-z]")
 MISSING = "—"
 COMPANY_FOLDER = "empresa"
 TABLE_ROW = re.compile(r"^\|")
+# Una página con menos caracteres se considera sin capa de texto (MIN_PAGE_CHARS de inventory.py, any-to-any).
+MIN_PAGE_CHARS = 25
 
 
 @dataclass(slots=True)
@@ -90,26 +92,34 @@ def page_marker(number: int, note: str = "") -> str:
     return f"<!-- página {number}{' · ' + note if note else ''} -->\n"
 
 
-def read_pdf_text(path: Path) -> tuple[str, int]:
-    """El texto de la capa de texto de cada página, tal cual, con su marca delante; y el número de páginas."""
+def is_empty_page(text: str) -> bool:
+    return len(text.strip()) < MIN_PAGE_CHARS
+
+
+def read_pdf_text(path: Path) -> tuple[str, int, list[int]]:
+    """El texto de la capa de texto de cada página, tal cual, con su marca delante; las páginas y las vacías."""
     parts: list[str] = []
+    empty: list[int] = []
     with pymupdf.open(path) as doc:
         for number, page in enumerate(doc, 1):
             text = page.get_text()
+            if is_empty_page(text):
+                empty.append(number)
             parts.append(page_marker(number) + text + ("" if text.endswith("\n") or not text else "\n"))
-        return "".join(parts), len(doc)
+        return "".join(parts), len(doc), empty
 
 
-def read_saved_reading(path: Path) -> tuple[str, int]:
+def read_saved_reading(path: Path) -> tuple[str, int, list[int]]:
     """Las páginas de una lectura guardada de PaddleOCR-VL, limpias, cada una con su marca «sin revisar» y la
     comprobación de sus cifras con la capa de texto (el campo `lectura` de `fichas()` en lectura.py)."""
     pages = load_reading(path)["paginas"]
     parts: list[str] = []
+    empty = [page["n"] for page in pages if is_empty_page(page["capa_texto"])]
     for page in pages:
         text = clean_markdown(page["vl"]["markdown"])
         note = f"{READER} · sin revisar · " + review_summary(check_with_text_layer(text, page["capa_texto"]))
         parts.append(page_marker(page["n"], note) + text + ("\n" if text else ""))
-    return "".join(parts), len(pages)
+    return "".join(parts), len(pages), empty
 
 
 def read_html_main(path: Path) -> str:
@@ -150,24 +160,28 @@ def convert_corpus(
             with span("conversion.document", component=Component.conversion, metrics_cls=ConversionMetrics) as s:
                 metadata = source_metadata(sources[relative.as_posix()])
                 pages: int | None = None
+                empty: list[int] = []
                 if source.suffix == ".md":
                     method = ConversionMethod.copy
                     body = source.read_bytes()
                 elif relative.as_posix() in ocr_documents:
                     method = ConversionMethod.paddleocr_vl
-                    text, pages = read_saved_reading(readings_dir / f"{source.stem}.json")
+                    text, pages, empty = read_saved_reading(readings_dir / f"{source.stem}.json")
                     body = text.encode("utf-8")
                 elif source.suffix == ".html":
                     method = ConversionMethod.html
                     body = read_html_main(source).encode("utf-8")
                 else:
                     method = ConversionMethod.text
-                    text, pages = read_pdf_text(source)
+                    text, pages, empty = read_pdf_text(source)
                     body = text.encode("utf-8")
                 metadata["method"] = str(method)
                 if pages is not None:
                     metadata["pages"] = pages
                 metadata["reviewed"] = method is not ConversionMethod.paddleocr_vl
+                if empty:
+                    metadata["empty_pages"] = empty
+                warnings = [f"página {n} sin texto" for n in empty]
                 target = (output_dir / relative).with_suffix(".md")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(front_matter(metadata) + body)
@@ -179,8 +193,12 @@ def convert_corpus(
                     "method": method,
                     "pages": pages,
                     "tables": count_tables(output),
+                    "empty_pages": empty,
+                    "warnings": warnings,
                 }
                 summary.converted.append(relative.as_posix())
+                if warnings:
+                    summary.warnings[relative.as_posix()] = warnings
         batch.attributes = {
             "documents": len(summary.converted) + len(summary.failed),
             "converted": len(summary.converted),

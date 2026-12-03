@@ -92,6 +92,29 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def add_source(root: Path, relative: str, content: bytes, *, folder: str, row_sha256: str | None = None) -> Path:
+    """Añade al corpus un original y su fila en `SOURCES.md` (con su huella, o con `row_sha256` si se pasa)."""
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    digest = row_sha256 or sha256(path)
+    url = f"https://example.org/{relative}"
+    row = f"| {relative} | Documento de prueba | {url} | 2026-11-07 | Libre | {folder} | sí | {digest} |"
+    with (root / "SOURCES.md").open("a", encoding="utf-8") as f:
+        f.write(row + "\n")
+    return path
+
+
+def pdf_bytes(pages: tuple[str, ...]) -> bytes:
+    """Un PDF con capa de texto en memoria; una página vacía si su texto es «»."""
+    with pymupdf.open() as doc:
+        for text in pages:
+            page = doc.new_page()
+            if text:
+                page.insert_text((72, 72), text)
+        return doc.tobytes()
+
+
 def build_corpus(root: Path) -> Path:
     """Escribe los originales y su `SOURCES.md` en `root` y lo devuelve."""
     company = root / COMPANY_DOC
