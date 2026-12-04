@@ -19,6 +19,9 @@ PAGE_MARKER = re.compile(r"^<!-- página (\d+)[^>]*-->\n", re.MULTILINE)
 # Dónde empieza una sección: una línea con «# », «## » o «### » (en clase, solo «## »: `re.split(r"\n(?=## )")`).
 HEADING_SPLIT = re.compile(r"\n(?=#{1,3} )")
 HEADING = re.compile(r"^(#{1,3}) (.+)$")
+# «pasa-» al final de una línea y «jeros» en la siguiente (la primera regla de `join_hyphens` de second_reader.py,
+# de any-to-any; la segunda, que quita el guion de cualquier compuesto, rompería códigos como «POL-CAN-2025-02»).
+HYPHEN_BREAK = re.compile(r"(\w)[-\u00ad][ \t]*\n[ \t]*(\w)")
 
 
 @dataclass(slots=True)
@@ -47,6 +50,18 @@ def split_long(text: str) -> list[str]:
     if current.strip():
         pieces.append(current.strip())
     return pieces
+
+
+def join_lines(lines: list[str]) -> list[str]:
+    """El PDF corta las frases al final de cada línea: se unen cuando la siguiente sigue la frase
+    (`unir_lineas()` de 10_corpus.py)."""
+    out: list[str] = []
+    for line in lines:
+        if out and not out[-1].endswith((".", ":", ";", "?", "!", "»")) and (line[0].islower() or line[0] in "(«"):
+            out[-1] += " " + line
+        else:
+            out.append(line)
+    return out
 
 
 def read_markdown(path: Path) -> tuple[dict[str, Any], str]:
@@ -115,12 +130,16 @@ def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
 
 def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     """Un PDF ya convertido, página a página (`leer_pdf()` de clase): la página es la unidad y se parte con
-    `split_long`. La página sale de la marca `<!-- página N -->` de la conversión."""
+    `split_long`. La página sale de la marca `<!-- página N -->` de la conversión.
+
+    Antes de unir las líneas (`join_lines`) se unen las palabras partidas con guion (desvío aprobado en la revisión
+    de la muestra de TRAVEL-015): si no, quedaría «pasa- jeros»."""
     card = document_card(metadata, body)
     parts = PAGE_MARKER.split(body)
     frags = []
     for n, page in zip(parts[1::2], parts[2::2], strict=True):
         lines = [line.strip() for line in page.splitlines() if line.strip()]
+        lines = join_lines(HYPHEN_BREAK.sub(r"\1\2", "\n".join(lines)).splitlines())
         for j, piece in enumerate(split_long("\n".join(lines))):
             frags.append({**card, "section": f"({j + 1})" if j else "", "page": int(n), "text": piece})
     return frags

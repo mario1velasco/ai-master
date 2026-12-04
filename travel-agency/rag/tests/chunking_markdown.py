@@ -38,6 +38,9 @@ DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "Los pasajeros recibirán una compensación por valor de 250 euros.\n"
         "<!-- página 2 -->\n"
         "Artículo 2\n"
+        "Cuando se haga referencia al presente artículo, los pasa-\n"
+        "jeros recibirán una compensación\n"
+        "por valor de 400 euros.\n"
         "La compañía aérea ofrecerá asistencia gratuita.\n"
         "<!-- página 3 -->\n" + LONG_PAGE,
     ),

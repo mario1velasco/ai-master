@@ -1,6 +1,7 @@
 """TRAVEL-017: trocear el Markdown de la fase 4 en fragmentos con su ficha (como `10_corpus.py` del tema 7 S2)."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -142,3 +143,17 @@ def test_superseded_document_is_marked_with_evidence(markdown: Path, chunks_file
         "Viajes Nimbo · Política de cancelación y reembolsos (versión anterior) "
         "(POL-CAN-2023-01 v1, sustituido, 01/09/2023) · Cancelación de un paquete\n"
     )
+
+
+def test_pdf_lines_and_hyphenated_words_are_joined(markdown: Path, chunks_file: Path) -> None:
+    chunk_corpus(markdown, chunks_file)
+
+    law = [chunk for chunk in read_chunks(chunks_file) if chunk["source"] == "leyes/reglamento_prueba.pdf"]
+    # «los pasa-» + «jeros recibirán una compensación» + «por valor de 400 euros.»: una frase, una línea.
+    assert law[1]["text"] == (
+        "Artículo 2\n"
+        "Cuando se haga referencia al presente artículo, los pasajeros recibirán una compensación "
+        "por valor de 400 euros.\n"
+        "La compañía aérea ofrecerá asistencia gratuita."
+    )
+    assert not any(re.search(r"\w-\n", chunk["text"]) for chunk in law)
