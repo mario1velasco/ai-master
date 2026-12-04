@@ -1,42 +1,278 @@
-# TRAVEL-019 · Índice híbrido y `rag.search()` con reranker
+# TRAVEL-019 · Crear el índice híbrido y buscar con `rag.search()` y reranker
 
-> **Nombres en el código, en inglés.** Solo los comentarios, la documentación y el texto que lee el modelo van en
-> castellano.
+> **Nombres en el código, en inglés:** funciones, clases, variables, constantes, parámetros, archivos y opciones
+> (`rag.search(question, mode, reranker, k, audience, add_current)`, `python -m rag.indexing`), y también las tools
+> que ve el modelo y sus parámetros. Solo los comentarios, la documentación y el texto que lee el modelo van en
+> castellano. El campo nuevo de la ficha (`audience`) también va en inglés, como los de TRAVEL-017 y TRAVEL-018; sus
+> valores (`cliente`, `interno`) son los de la cabecera de los documentos.
 
 | Campo | Valor |
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`, `contracts/`) |
-| Estado | **Borrador: solo la idea principal** (2026-12-04). Se planifica con `plan-ticket` al llegar |
+| Estado | Borrador, pendiente de revisión |
 | Creado | 2026-12-04 |
 | Etiquetas | rag, fase-8, búsqueda, faiss, bm25, reranker, contratos |
 
-## Idea principal
+## Historia de usuario
 
-Con los fragmentos de TRAVEL-017 y TRAVEL-018, montar la búsqueda de `PROYECTO.md` §4 («Arquitectura del RAG»):
+**Como** responsable del RAG de Viajes Nimbo, **quiero** indexar los fragmentos de `rag/chunks/chunks.jsonl` y
+buscar en ellos con una búsqueda híbrida (significado + palabras) reordenada por un reranker, **para** que el agente
+(TRAVEL-021) reciba los 5 pasajes que responden a la pregunta, con su cita y su ficha, y que TRAVEL-020 pueda medir
+cada etapa por separado.
 
-```
-pregunta ─┬─► bge-m3 → FAISS IndexFlatIP (vectores normalizados)   rama densa
-          └─► BM25 con tokenizador para códigos legales («261/2004») rama léxica
-                    └──► RRF (k = 60) ─► reranker bge-reranker-v2-m3 ─► top-k
-```
+## Contexto
 
-- `rag.search(question)` devuelve un `RagResult` con sus `RagHit` (pasaje, documento, página o sección, cita,
-  score, ficha) y `metrics: RagMetrics` (ya existe en `contracts/`); span `rag.search` en la telemetría.
-- Contratos `RagHit` / `RagResult` (pendientes desde la fase 1c).
-- Presupuestos de partida: top-50 por rama → RRF → top-20 al reranker → top-5 (a ajustar con TRAVEL-020).
-- Regla de versiones de `12_buscar.py`: si sale un fragmento sustituido, se avisa y se añade el vigente.
-- Comando para crear el índice y probar una búsqueda.
+TRAVEL-017 y TRAVEL-018 dejaron `python -m rag.chunking`: 968 fragmentos en `rag/chunks/chunks.jsonl` (754 del
+Markdown y 214 de tabiji), cada uno con su ficha (`citation`, `trusted`, `status`, `superseded_by`…) y su
+`indexed_text`. Falta el paso 2 y 3 del RAG de clase (`11_indice.py`, `12_buscar.py`): pasar cada fragmento a vector,
+guardarlo en un índice y buscar. `PROYECTO.md` §4 fija la arquitectura: bge-m3 → FAISS `IndexFlatIP` + BM25 → RRF
+(k = 60) → reranker → top-5. Los contratos `RagHit` / `RagResult` están pendientes desde la fase 1
+(`contracts/AGENTS.md`); `RagMetrics` ya existe.
 
-## Para decidir al llegar
+Los fragmentos no guardan hoy el público de los documentos de `empresa/`: 24 dicen «Público: cliente» y 2
+(`interno/manual_agente.md`, `interno/relacion_proveedores.md`) «Público: interno». `PROYECTO.md` §9 pide que
+`search_documents` busque solo en lo de cliente; se decide filtrar aquí, antes de buscar (opción A, decidido con
+Mario el 2026-12-04).
 
-- Embeddings con bge-m3 en Ollama (`/api/embed`, como `11_indice.py`; ya está instalado) o con sentence-transformers.
-- Índice FAISS (`PROYECTO.md`) frente a DuckDB con `list_cosine_similarity` (clase, tema 7); filtros por metadatos
-  con `IDSelector`.
-- BM25 propio de `12_buscar.py` o `rank_bm25` (tema 5), y cómo se adapta el tokenizador a «261/2004».
-- Dónde corre el reranker (CPU, GTX 1650 de 4 GB junto al Qwen) y cuánto tarda.
-- Si el índice va a git (incluye AESA y Exteriores: probablemente no).
+### Tiempos medidos y estimados (2026-12-04, i7-9750H en CPU)
 
-**Referencias:** fila 8 de `travel-agency/AGENTS.md`; tema 7 S2 `11_indice.py`, `12_buscar.py`; tema 7 S3
-`09_indice_junio.py`; tema 5 `clases/02`, `03` (RRF, `CrossEncoder`), `04` (FAISS), `05` (filtros), `07-RAG/src/umbra/`;
-`docs/guia-indices-vectoriales.md`; `contracts/AGENTS.md` (contratos pendientes).
+Por qué el reranker por defecto no es el de `PROYECTO.md` y por qué no se indexa tabiji entero:
+
+| Paso | Hoy (968 fragmentos) | Con tabiji entero (~27.000) | Cómo se sabe |
+|---|---|---|---|
+| Crear el índice: bge-m3 en CPU, una vez por corpus | **~20 min** | **~9 h** | Estimado |
+| Al arrancar: cargar modelos y estadísticas del BM25 | Unos segundos | +1 s | BM25 medido |
+| Pregunta → vector (bge-m3, CPU) | ~0,15 s | ~0,15 s | Estimado |
+| Rama densa (FAISS, top-50) | ~0,4 ms | ~8 ms | Medido con un producto escalar exacto (numpy), la misma cuenta que `IndexFlatIP` |
+| Rama léxica (BM25 de `12_buscar.py`, top-50) | 2 ms | 79 ms | Medido con los fragmentos reales |
+| RRF + regla «sustituye a» | ~0 | ~0 | |
+| Reranker mMiniLM (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`), 20 candidatos | 1,8 s | 1,8 s | Medido con 20 fragmentos reales (media de 344 tokens por par) |
+| Reranker bge-reranker-v2-m3, 20 candidatos | ~20–30 s | ~20–30 s | Estimado: el modelo es unas 14 veces más grande (24 capas de 1.024 frente a 12 de 384) |
+| **Total sin reranker / mMiniLM / bge** | **~0,2 s / ~2 s / ~20–30 s** | **~0,3 s / ~2,1 s / ~20–30 s** | |
+
+- **DuckDB frente a FAISS** (también medido): con DuckDB (`list_cosine_similarity`, tema 7) la rama densa tarda 5 ms
+  hoy y 69 ms con 27.000. Las dos sirven; se elige FAISS, como `PROYECTO.md` §4.
+- **tabiji no se indexa entero.** Las 5 tablas de todo el mundo (6.498 filas de `destinations`, 1.962 estafas, 250
+  países, 208 alertas, 55 fichas de seguridad) darían unos 27.000 fragmentos: era la estimación de la guía de
+  índices (11.000–27.000). Crear su índice con bge-m3 en CPU llevaría unas 9 horas, frente a ~20 minutos hoy. Solo
+  entran las estafas de nuestras 19 ciudades y las secciones útiles de `safety` de nuestros 8 países (TRAVEL-018). La
+  búsqueda en sí apenas cambiaría (unos 0,15 s más).
+- **El reranker es lo que decide el tiempo**, no el índice: siempre reordena 20 candidatos, sea cual sea el corpus. El
+  «1–3 s» de `PROYECTO.md` §5 para bge-reranker-v2-m3 no se cumple con nuestros pasajes (~350 tokens) en CPU.
+
+**Referencias leídas:**
+- `travel-agency/AGENTS.md` (fila 8), `PROYECTO.md` §4 («Arquitectura del RAG»: piezas, presupuestos, filtros), §5
+  (modelos, hardware, qué corre a la vez), §8 (`RagMetrics`) y §9 (puntos de control «Resultados» y «Salida», mínimo
+  privilegio, LLM08), `docs/guia-indices-vectoriales.md` §9–10 (`IndexFlatIP` paso a paso, `IDSelectorBatch`),
+  `contracts/AGENTS.md` y `contracts/src/contracts/{sql.py, metrics/rag.py}`, `rag/AGENTS.md`, `rag/README.md`
+  (formato de `chunks.jsonl`), `telemetry/src/telemetry/span.py`.
+- Tema 7 S2 (`07_llm_open_source/clase_03/DropLab_sesion_3/practica/sesion_2/`): `11_indice.py` (`embeber`,
+  `cargar_corpus` con `SystemExit`, `crear` con la ficha junto al vector y la tabla `info`, `vista_indice`) y
+  `12_buscar.py` (`normalizar`, `tokens`, `STOP`, `Buscador` con BM25 propio `k1=1.5, b=0.75`, `semantica`,
+  `palabras`, `hibrida` con RRF `1/(60 + puesto)`, `buscar(…, vigentes=True)` con la regla del documento sustituido,
+  `SystemExit` si falta el índice, la vista con el puesto en cada lista). Tema 7 S3: `09_indice_junio.py` (índice
+  ampliado conservando ids).
+- Tema 5: `05_rag_langchain/clases/03-recuper-info-2/Solución ejercicio propuesto.ipynb` (`reciprocal_rank_fusion`,
+  `rerank` con `CrossEncoder("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")`, el `assert` de que el reranker conserva
+  los candidatos, `evaluate_ranker`), `04-indexacion-busq-efic` (FAISS); `07-RAG/src/umbra/retrieval/hybrid.py`
+  (`search`: pregunta de 1 a 2.000 caracteres, traza con candidatos por rama y latencia) y `domain/models.py`
+  (`Evidence`, `SearchResult`). `Ejercicios/rag-tenerife/experimentos/rerank.py` (`rerank` con posición inicial y
+  final).
+
+**Desvíos respecto al patrón de clase:**
+- **Embeddings con sentence-transformers en CPU** (`SentenceTransformer("BAAI/bge-m3")`, vectores normalizados, como
+  la guía §9 y el tema 5), no con Ollama `/api/embed` (`embeber` de `11_indice.py`): es lo que dice `PROYECTO.md` §5,
+  y así no se turna en la GPU con el Qwen. Dependencia nueva (`sentence-transformers`, que trae `torch`).
+- **Índice denso con FAISS `IndexFlatIP`** (`PROYECTO.md` §4, tema 5 clase 04, guía §9), no la tabla de DuckDB con
+  `list_cosine_similarity` de `11_indice.py`. FAISS solo guarda los vectores: la ficha se guarda aparte, junto al
+  índice. Dependencia nueva (`faiss-cpu`).
+- **Tokenizador del BM25 con «/»**: el de `12_buscar.py` parte «261/2004» en «261» y «2004»; aquí cuenta como una
+  palabra (AC-6), como pide la fila 8 de `AGENTS.md`.
+- **Presupuestos de `PROYECTO.md`**: top-50 por rama (en clase, 20) → RRF → top-20 al reranker → top-5.
+- **Reranker configurable** con tres opciones: `minilm` (por defecto, el de clase), `bge` (bge-reranker-v2-m3, el de
+  `PROYECTO.md`) y `none`. Por los tiempos de arriba; TRAVEL-020 decide con Hit@k cuál queda.
+- **Campo `audience` y prefiltro por público** (`IDSelectorBatch` en FAISS y la misma lista en BM25): sin ejemplo de
+  clase; lo piden `PROYECTO.md` §4 (filtros) y §9.
+- **Contratos `RagHit` / `RagResult`** en `contracts/` (pydantic, como `SqlResult`), en vez de los dict de clase, y
+  el span `rag.search` con `RagMetrics`.
+- **Escritura atómica del índice** (`.tmp` + `replace`, como `chunks.jsonl` en TRAVEL-017); en clase,
+  `ruta.unlink()` y se escribe encima.
+
+## Alcance
+
+**Dentro**
+- Comando `python -m rag.indexing` que crea el índice en `rag/index/` (fuera de git).
+- `rag.search(question, …)` con los modos `dense`, `lexical` e `hybrid`, el reranker configurable, la regla de la
+  versión sustituida y el filtro de público.
+- Comando `python -m rag.retrieval "pregunta"` para probar una búsqueda.
+- Campo `audience` en los fragmentos (cambio pequeño en el troceo de TRAVEL-017/018).
+- Contratos `RagHit` / `RagResult` y el span `rag.search`.
+- La tabla de tiempos y la nota de tabiji en `PROYECTO.md` §4 y §5 y en la guía de índices §10.
+
+**Organización del código: un archivo por pieza, siempre que se pueda** (como el troceo, repartido en cuatro
+archivos en TRAVEL-018), en vez de todo en uno como `11_indice.py` y `12_buscar.py`. Propuesta, a confirmar en `tdd`
+al acordar los seams:
+
+| Archivo | Qué lleva | De dónde sale en clase |
+|---|---|---|
+| `rag/src/rag/embeddings.py` | Cargar bge-m3 y pasar textos a vectores normalizados (lo comparten indexar y buscar) | `embeber` y `prefijos` de `11_indice.py`; `SentenceTransformer` del tema 5 |
+| `rag/src/rag/indexing/index.py` | Leer `chunks.jsonl`, crear el índice FAISS y guardarlo con la ficha (escritura atómica) | `cargar_corpus` y `crear` de `11_indice.py` |
+| `rag/src/rag/indexing/__main__.py` | El comando `python -m rag.indexing` y lo que enseña | `main` y `vista_indice` de `11_indice.py` |
+| `rag/src/rag/retrieval/store.py` | Cargar el índice y la ficha; parar si falta | `Buscador.__init__` de `12_buscar.py` |
+| `rag/src/rag/retrieval/dense.py` | La rama densa (FAISS, con el filtro de público) | `semantica` de `12_buscar.py` |
+| `rag/src/rag/retrieval/lexical.py` | El BM25 con su tokenizador («261/2004») y sus palabras vacías | `normalizar`, `tokens`, `STOP` y `palabras` de `12_buscar.py` |
+| `rag/src/rag/retrieval/fusion.py` | La fusión RRF (k = 60) | `hibrida` de `12_buscar.py`; `reciprocal_rank_fusion` del tema 5 |
+| `rag/src/rag/retrieval/rerank.py` | El reranker configurable (`minilm`, `bge`, `none`) | `rerank` del tema 5 y de `rerank.py` de rag-tenerife |
+| `rag/src/rag/retrieval/search.py` | `search()`: junta las piezas, la regla del documento sustituido, el span `rag.search` y sus métricas | `buscar` de `12_buscar.py` |
+| `rag/src/rag/retrieval/__main__.py` | El comando `python -m rag.retrieval "pregunta"` | `main` de `12_buscar.py` (`--corto`) |
+| `contracts/src/contracts/rag.py` | `RagHit` y `RagResult` | `Evidence` y `SearchResult` de umbra; `SqlResult` de `contracts/sql.py` |
+
+El campo `audience` va en el lector del Markdown que ya existe (`rag/src/rag/chunking/markdown.py`) y en la ficha de
+tabiji (`tabiji.py`). Repartir en archivos solo cambia la organización, no el código de clase: no es un desvío.
+
+La carpeta se llama `retrieval/` (como `umbra/retrieval/` del tema 5) y no `search/`: si fuera `rag/search/`, el
+nombre `rag.search` sería el paquete y no la función `rag.search(question)` que piden `PROYECTO.md` y TRAVEL-021. La
+función se exporta desde `rag/__init__.py`, y el comando de prueba es `python -m rag.retrieval`.
+
+**Fuera**
+- La evaluación con Hit@k por etapa y la elección final del reranker y de los presupuestos (TRAVEL-020).
+- La tool `search_documents`, las guardas alrededor de las tools, las citas y la abstención en el prompt (TRAVEL-021).
+- Indexar tabiji entero (ver la tabla de tiempos).
+- Usar la GPU para crear el índice o para el reranker.
+- Detectar que `chunks.jsonl` cambió después de indexar (la búsqueda usa la ficha guardada con el índice).
+
+## Criterios de aceptación
+
+### Camino feliz
+
+**AC-1 — Se crea el índice con un vector por fragmento**
+- **Dado** `rag/chunks/chunks.jsonl` con los 968 fragmentos
+- **Cuando** ejecuto `python -m rag.indexing`
+- **Entonces** queda en `rag/index/` un índice con un vector de 1.024 números por fragmento (968) y la ficha de cada
+  uno
+- **Y** la consola dice cuántos fragmentos ha indexado, las dimensiones y los segundos, como `11_indice.py`
+
+**AC-2 — La búsqueda devuelve los mejores pasajes con su ficha**
+- **Dado** el índice creado
+- **Cuando** llamo a `rag.search(question)` con una pregunta del corpus
+- **Entonces** devuelve hasta 5 pasajes ordenados de más a menos relevante
+- **Y** cada pasaje lleva su texto, cita, documento, sección o página, URL, score y ficha (oficial, `trusted`, estado
+  y sustitución)
+
+**AC-3 — Tres modos de búsqueda, como `12_buscar.py`**
+- **Dado** el índice creado
+- **Cuando** busco con `mode="dense"`, `mode="lexical"` o `mode="hybrid"` (por defecto)
+- **Entonces** `dense` ordena solo por significado, `lexical` solo por BM25 e `hybrid` por la suma de 1/(60 + puesto)
+  de las dos listas top-50
+
+**AC-4 — El reranker es configurable**
+- **Dado** el índice creado
+- **Cuando** busco con `reranker="minilm"` (por defecto), `reranker="bge"` o `reranker="none"`
+- **Entonces** con `minilm` y `bge` los 5 pasajes salen de reordenar los 20 mejores de la fusión, y todos están entre
+  esos 20
+- **Y** con `none` son los 5 primeros de la fusión, en su orden
+
+**AC-5 — Un comando para probar una búsqueda**
+- **Dado** el índice creado
+- **Cuando** ejecuto `python -m rag.retrieval "pregunta"` (con `--mode`, `--reranker`, `-k` y `--audience`)
+- **Entonces** la consola enseña el ranking con la cita, el score, si es fiable y el puesto en cada lista, como
+  `12_buscar.py --corto`
+
+### Casos límite
+
+**AC-6 — Los códigos legales cuentan como una palabra**
+- **Dado** el índice creado
+- **Cuando** busco «artículo 7 del 261/2004» en modo `lexical`
+- **Entonces** el primer pasaje es del Reglamento (CE) 261/2004, porque «261/2004» es una sola palabra y no «261» más
+  «2004»
+
+**AC-7 — Si sale una versión sustituida, se añade la vigente**
+- **Dado** el índice creado
+- **Cuando** una búsqueda devuelve un fragmento de un documento sustituido (POL-CAN-2023-01)
+- **Entonces** el resultado lo avisa y añade un fragmento del vigente (POL-CAN-2025-02), marcado como añadido y sin
+  score
+- **Y** no lo añade si ya estaba entre los pasajes, ni con `add_current=False`
+
+**AC-8 — Cada fragmento guarda su público**
+- **Dado** `rag/markdown/` y los Parquet de tabiji
+- **Cuando** ejecuto `python -m rag.chunking`
+- **Entonces** cada fragmento de `empresa/` lleva en `audience` el público de su cabecera (`cliente` o `interno`) y el
+  resto (leyes, salud, seguridad, tabiji) lleva `cliente`
+- **Y** todos los demás campos de los 968 fragmentos quedan igual que antes
+
+**AC-9 — El filtro de público se aplica antes de buscar**
+- **Dado** el índice creado
+- **Cuando** busco con `audience="cliente"` una pregunta sobre un documento interno (p. ej. la relación con
+  proveedores)
+- **Entonces** ningún pasaje viene de los 2 documentos internos y aun así salen 5
+- **Y** sin el filtro, sí pueden salir
+
+**AC-10 — Las fuentes no fiables llegan marcadas**
+- **Dado** el índice creado
+- **Cuando** una búsqueda devuelve pasajes de tabiji o de `empresa/pruebas/`
+- **Entonces** llegan con `trusted: false`, y los demás con `trusted: true`
+
+**AC-11 — Cada búsqueda deja sus métricas**
+- **Dado** el índice creado
+- **Cuando** hago una búsqueda
+- **Entonces** se escribe el span `rag.search` con su `RagMetrics`: `search_ms`, `rerank_ms` (vacío con
+  `reranker="none"`), `candidate_count`, `passages_returned`, `scores`, `distinct_docs`, `context_chars` y la huella
+  del índice en `versions.index`
+- **Y** el resultado lleva esas mismas métricas
+
+### Estados de error
+
+**AC-12 — Sin índice, la búsqueda para y dice cómo crearlo**
+- **Dado** que `rag/index/` no tiene índice
+- **Cuando** busco
+- **Entonces** para con un mensaje que nombra el comando `python -m rag.indexing`, como `12_buscar.py`
+
+**AC-13 — Sin `chunks.jsonl`, la indexación para sin tocar el índice anterior**
+- **Dado** un índice anterior y que falta `rag/chunks/chunks.jsonl`
+- **Cuando** ejecuto `python -m rag.indexing`
+- **Entonces** para con un mensaje que nombra el archivo y el comando que lo crea, como `cargar_corpus` de
+  `11_indice.py`
+- **Y** el índice anterior no cambia
+
+**AC-14 — Una pregunta vacía da error sin buscar**
+- **Dado** el índice creado
+- **Cuando** busco una pregunta vacía o solo de espacios
+- **Entonces** da un error que lo dice y no se busca nada, como `search` de `hybrid.py` (umbra)
+
+### No funcionales
+
+**AC-15 — Si la indexación falla a medias, el índice anterior sigue sirviendo**
+- **Dado** un índice anterior
+- **Cuando** la indexación falla antes de terminar (p. ej. al pasar los fragmentos a vectores)
+- **Entonces** el índice anterior sigue igual y la búsqueda lo usa
+
+## Definición de hecho
+
+- [ ] Cada criterio cubierto por un test automático que pasa
+- [ ] La suite entera del proyecto en verde (`uv run pytest`)
+- [ ] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
+- [ ] Índice real creado y una muestra de búsquedas revisada con Mario (leyes, Sanidad, `empresa/`, tabiji), con el
+      tiempo medido con cada reranker
+- [ ] Tabla de tiempos y nota de tabiji en `PROYECTO.md` §4 y §5 y en `docs/guia-indices-vectoriales.md` §10
+- [ ] `rag/AGENTS.md`, `rag/README.md` (comandos y campo `audience`), `contracts/AGENTS.md` (`RagHit` / `RagResult`
+      tachados), fila 8 y línea de estado de `AGENTS.md` y fila de `docs/AGENTS.md` actualizados
+- [ ] Commits sin atribución a la IA
+
+## Supuestos y preguntas abiertas
+
+**Supuestos**
+- Todo corre en CPU, también al buscar, para no quitarle VRAM al Qwen (`PROYECTO.md` §5). Crear el índice tarda ~20
+  minutos; si molesta, se verá usar la GPU sin el Qwen cargado.
+- El índice va a `rag/index/`, que ya está en `.gitignore`: lleva el texto de AESA y Exteriores.
+- La ficha se guarda con el índice: si se vuelve a trocear sin reindexar, la búsqueda sigue con los fragmentos que
+  se indexaron.
+- La lista de palabras vacías del BM25 es la de `12_buscar.py`, solo en español, aunque tabiji está en inglés.
+- El vigente que se añade (AC-7) es el primer fragmento de su documento, como `nuevos[:1]` de `12_buscar.py`.
+- Los modelos se descargan de Hugging Face la primera vez (bge-m3 y bge-reranker-v2-m3, ~2,2 GB cada uno; mMiniLM ya
+  está en la caché).
+
+**Preguntas abiertas**
+- La licencia de mMiniLM (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) no está en la caché local: comprobarla en su
+  ficha de Hugging Face antes de dejarlo por defecto (`PROYECTO.md` §5 pide licencia abierta comprobada).
+- Cómo se instala `torch` (de PyPI, con CUDA, o la versión solo CPU): se decide en `tdd` al añadir las dependencias.

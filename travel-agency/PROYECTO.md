@@ -371,10 +371,32 @@ pregunta ─┬─► bge-m3 → vector denso → FAISS Flat (IndexFlatIP)   (ra
 | **Índice denso** | FAISS `IndexFlatIP` (búsqueda **exacta**) | ~30.000–50.000 chunks → ~200 MB y ~10 ms por consulta: no compensa aproximar (HNSW, IVF, IVF-PQ) |
 | **Rama léxica** | BM25 con `rank_bm25` (u otro) | Las leyes están llenas de identificadores exactos que los embeddings no captan bien |
 | **Fusión** | RRF (`1/(60+posición)`) | Combina listas sin normalizar scores de escalas distintas |
-| **Reranker** | [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (Apache 2.0) | Cross-encoder multilingüe; reordena ~20 candidatos en CPU en 1–3 s |
+| **Reranker** | Configurable (TRAVEL-019): `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` por defecto (el de clase, tema 5), [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (Apache 2.0) o ninguno | Cross-encoders multilingües. Con 20 candidatos en CPU, mMiniLM tarda 1,8 s (medido) y bge-reranker-v2-m3 unos 20–30 s (estimado): ver la tabla de tiempos. TRAVEL-020 decide con Hit@k |
 | **Filtros** | Prefiltro exacto por metadatos (`vigente_desde`, `publico`, `ambito`) con `IDSelector` de FAISS o índices separados | Con Flat el prefiltro es exacto; el post-filtro del wrapper de LangChain (`fetch_k`) puede dejar sin resultados |
 
 Presupuestos de partida (a ajustar con la evaluación): top-50 por rama → RRF → top-20 al reranker → top-5 al LLM.
+
+**Tiempos medidos y estimados** (2026-12-04, i7-9750H en CPU; detalle en TRAVEL-019):
+
+| Paso | Hoy (968 fragmentos) | Con tabiji entero (~27.000) | Cómo se sabe |
+|---|---|---|---|
+| Crear el índice: bge-m3 en CPU, una vez por corpus | **~20 min** | **~9 h** | Estimado |
+| Al arrancar: cargar modelos y estadísticas del BM25 | Unos segundos | +1 s | BM25 medido |
+| Pregunta → vector (bge-m3, CPU) | ~0,15 s | ~0,15 s | Estimado |
+| Rama densa (FAISS, top-50) | ~0,4 ms | ~8 ms | Medido con un producto escalar exacto (numpy), la misma cuenta que `IndexFlatIP` |
+| Rama léxica (BM25 de `12_buscar.py`, top-50) | 2 ms | 79 ms | Medido con los fragmentos reales |
+| RRF + regla «sustituye a» | ~0 | ~0 | |
+| Reranker mMiniLM, 20 candidatos | 1,8 s | 1,8 s | Medido con 20 fragmentos reales (~344 tokens por par) |
+| Reranker bge-reranker-v2-m3, 20 candidatos | ~20–30 s | ~20–30 s | Estimado: modelo unas 14 veces más grande |
+| **Total sin reranker / mMiniLM / bge** | **~0,2 s / ~2 s / ~20–30 s** | **~0,3 s / ~2,1 s / ~20–30 s** | |
+
+- **El reranker es lo que decide el tiempo**, no el índice: siempre reordena 20 candidatos, sea cual sea el corpus.
+- **tabiji no se indexa entero.** Sus 5 tablas de todo el mundo (6.498 filas de `destinations`, 1.962 estafas, 250
+  países, 208 alertas, 55 fichas de seguridad) darían unos 27.000 fragmentos, y crear su índice con bge-m3 en CPU
+  llevaría unas **9 horas** (frente a ~20 minutos hoy). Solo entran las estafas de nuestras 19 ciudades y las
+  secciones útiles de `safety` de nuestros 8 países (TRAVEL-018): 214 fragmentos. La búsqueda apenas cambiaría.
+- Con DuckDB (`list_cosine_similarity`, tema 7) la rama densa tarda 5 ms hoy y 69 ms con 27.000: también serviría; se
+  mantiene FAISS.
 
 **Cuándo revisar la decisión:** más de ~1 millón de chunks (pasar a HNSW o a Qdrant), vectores que no caben en RAM
 (IVF-PQ) o necesidad de muchos filtros y actualizaciones frecuentes (Qdrant en local). Cambiar de índice en FAISS
@@ -402,7 +424,7 @@ Ninguno llama a una API de pago.
 | **LLM del agente** (decide herramienta y redacta) | [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) (`qwen3:4b-instruct` en Ollama, el de clase) | Apache 2.0 ✅ | Ollama | `agent/` |
 | **LLM text-to-SQL** (pregunta → SQL) | **El mismo**: Qwen3-4B-Instruct-2507; con LoRA solo si la evaluación lo justifica (sección 6) | Apache 2.0 ✅ | Ollama | `text2sql/` |
 | **Embeddings del RAG** | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | MIT ✅ | Python local (`sentence-transformers`) | `rag/` |
-| **Reranker del RAG** | [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) | Apache 2.0 ✅ | Python local (CPU) | `rag/` |
+| **Reranker del RAG** | Configurable: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (por defecto) o [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (TRAVEL-019) | bge: Apache 2.0 ✅; mMiniLM: comprobar su ficha en TRAVEL-019 | Python local (CPU) | `rag/` |
 | **Conversión a Markdown** | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (PP-StructureV3) | Apache 2.0 ✅ | Python local | `rag/conversion/` |
 
 ### Por qué estos
@@ -423,7 +445,7 @@ Equipo en el que se desarrolla y se ejecuta todo (comprobado el 2026-10-25):
 
 | Pieza | Equipo | Qué implica |
 |---|---|---|
-| CPU | Intel i7-9750H, 6 núcleos / 12 hilos | Suficiente para embeddings de consulta (~100 ms) y reranker (1–3 s por 20 candidatos) |
+| CPU | Intel i7-9750H, 6 núcleos / 12 hilos | Suficiente para embeddings de consulta (~100 ms) y reranker (por 20 candidatos: 1,8 s con mMiniLM medido, ~20–30 s con bge-reranker-v2-m3 estimado; tabla de la sección 4) |
 | RAM | 16 GB (~9 GB libres con escritorio y navegador) | Límite principal si hay varios modelos cargados a la vez |
 | GPU | NVIDIA GTX 1650, **4 GB de VRAM** (~2,4 GB libres; el escritorio usa ~1,6 GB), compute capability 7.5 | Cabe un LLM de 4B cuantizado (casi entero); **no caben dos LLM** ni se puede afinar un 4B/7B en local |
 | Disco | ~730 GB libres (NVMe) | Sin problema para modelos, corpus e índices |

@@ -609,6 +609,22 @@ pregunta ─┬─► BM25 (top-50) ──────────┐
 *Corpus reunido en TRAVEL-003 y TRAVEL-004 (`rag/corpus/SOURCES.md`). Se quitaron el Yellow Book de CDC (no se puede descargar
 gratis) y BAAI IndustryCorpus; con menos chunks, `IndexFlatIP` encaja todavía mejor.*
 
+**Lo real (2026-12-04, TRAVEL-017 y TRAVEL-018): 968 fragmentos, no 11.000–27.000.**
+
+| Fuente | Estimado | Real | Por qué la diferencia |
+|---|---|---|---|
+| tabiji | 10.000 – 25.000 | 214 | Solo las estafas de nuestras 19 ciudades (145 de 1.962) y las secciones útiles de `safety` de nuestros 8 países (69); fuera `destinations` (6.498 filas), `countries` y `alerts` |
+| Leyes UE y BOE | 1.000 – 2.000 | 374 | Son 4 PDF: Ley de Consumidores 256, Directiva 2015/2302 86, Reglamento 261/2004 19, Reglamento 2027/97 13 |
+| Salud | ~50 | 65 | |
+| Seguridad | ~100 | 137 | |
+| Documentos de Viajes Nimbo | ~50 | 178 | Un fragmento por sección (`##`), no por documento |
+
+**Por qué no se indexa tabiji entero:** con sus ~27.000 fragmentos, crear el índice con bge-m3 en CPU llevaría unas
+**9 horas** (frente a ~20 minutos con los 968 de hoy). La búsqueda apenas cambiaría: medido en el portátil, la rama
+densa exacta pasa de ~0,4 ms a ~8 ms y el BM25 de 2 ms a 79 ms; lo que manda es el reranker (1,8 s con mMiniLM,
+~20–30 s estimados con bge-reranker-v2-m3, por 20 candidatos), que no depende del tamaño del corpus. Tabla completa de
+tiempos en `PROYECTO.md` §4.
+
 ### Decisión propuesta
 
 **Índice denso: `IndexFlatIP` (búsqueda exacta).**
