@@ -48,9 +48,9 @@ REMNANT_SECTIONS = {
 REMNANT_TAIL = {"salud/tueuropa_": "Compartir esta página"}
 # El texto del botón del acordeón al final de los títulos («¿Quién decide…? Abrir Cerrar»): se quita del título.
 HEADING_SUFFIX = {"salud/tueuropa_": " Abrir Cerrar"}
-# Lo que `document_card` lee del front matter: sin una de estas claves, el Markdown no vale.
 # Lo que no es fiable (`PROYECTO.md` §9): el documento trampa de `empresa/pruebas/`, con una instrucción inyectada.
 UNTRUSTED_PREFIX = f"{COMPANY_FOLDER}/pruebas/"
+# Lo que `document_card` lee del front matter: sin una de estas claves, el Markdown no vale.
 REQUIRED_KEYS = ("source", "folder", "title", "license", "official", "reviewed")
 # El icono de enlace externo de Exteriores: se quita el comentario; el enlace y su texto se quedan.
 EXTERNAL_ICON = re.compile(r"<!-- imagen: Se abre en ventana nueva[^>]*-->")

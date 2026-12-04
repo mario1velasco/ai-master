@@ -10,26 +10,13 @@ from typing import Any
 
 import duckdb
 import pytest
-from chunking_markdown import DOCUMENTS, POLICY, build_markdown, write_document
+from chunking_markdown import DOCUMENTS, POLICY, read_chunks, write_document
 
 from rag.chunking import chunk_corpus
 from rag.chunking.__main__ import main
+from rag.chunking.common import COMPANY_FIELDS
 
 TABIJI = Path(__file__).resolve().parents[1] / "corpus" / "general" / "tabiji"
-
-
-@pytest.fixture
-def markdown(tmp_path: Path) -> Path:
-    return build_markdown(tmp_path / "markdown")
-
-
-@pytest.fixture
-def chunks_file(tmp_path: Path) -> Path:
-    return tmp_path / "chunks" / "chunks.jsonl"
-
-
-def read_chunks(path: Path) -> list[dict[str, Any]]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def is_tabiji(chunk: dict[str, Any]) -> bool:
@@ -60,7 +47,7 @@ def test_only_option_chunks_one_part(only: str, markdown: Path, chunks_file: Pat
     assert [chunk["id"] for chunk in chunks] == list(range(len(chunks)))
 
 
-def test_scam_is_one_chunk_with_spanish_header(markdown: Path, chunks_file: Path) -> None:
+def test_scam_is_one_chunk_with_spanish_header(chunks_file: Path) -> None:
     chunk_corpus(None, chunks_file, TABIJI)
 
     (ring,) = [c for c in read_chunks(chunks_file) if c["section"] == "París › The Gold Ring Trick"]
@@ -79,17 +66,17 @@ def test_scam_is_one_chunk_with_spanish_header(markdown: Path, chunks_file: Path
     )
 
 
-SAFETY_SECTIONS = [
-    "Emergencias",
-    "Sanidad",
-    "Medicamentos",
-    "Seguridad",
-    "Costumbres",
-    "Conectividad",
-    "Datos prácticos",
-    "Hospitales",
-    "Catástrofes",
-]
+SAFETY_SECTIONS = {
+    "emergency": "Emergencias",
+    "healthcare": "Sanidad",
+    "medications": "Medicamentos",
+    "safety": "Seguridad",
+    "cultural": "Costumbres",
+    "connectivity": "Conectividad",
+    "practical": "Datos prácticos",
+    "hospitals": "Hospitales",
+    "disasterResponse": "Catástrofes",
+}
 
 
 def test_useful_safety_sections_are_one_chunk_each(chunks_file: Path) -> None:
@@ -99,7 +86,7 @@ def test_useful_safety_sections_are_one_chunk_each(chunks_file: Path) -> None:
     france = [c for c in chunks if c["title"] == "tabiji · Seguridad en Francia"]
     # Una sección útil = un fragmento (con «(2)»… si una se parte), en este orden.
     sections = [c["section"] for c in france if not c["section"].endswith(")")]
-    assert sections == [f"Francia › {name}" for name in SAFETY_SECTIONS]
+    assert sections == [f"Francia › {name}" for name in SAFETY_SECTIONS.values()]
     texts = {c["section"]: c["text"] for c in france}
     # El JSON, como texto: una línea por dato, sin llaves, coordenadas ni URL.
     assert "systemType: Universal (Protection Maladie Universelle" in texts["Francia › Sanidad"]
@@ -108,7 +95,7 @@ def test_useful_safety_sections_are_one_chunk_each(chunks_file: Path) -> None:
     assert not any(token in c["text"] for c in france for token in ("{", "}", "lat:", "lng:", "http"))
     # Las secciones de EE. UU. y Reino Unido y los metadatos no entran, ni los otros Parquet.
     safety_names = {c["section"].split(" › ")[1].split(" (")[0] for c in chunks if "Seguridad en" in c["title"]}
-    assert safety_names == set(SAFETY_SECTIONS)
+    assert safety_names == set(SAFETY_SECTIONS.values())
     assert {c["source"] for c in chunks} == {
         "general/tabiji/tabiji_scams.parquet",
         "general/tabiji/tabiji_safety.parquet",
@@ -127,9 +114,7 @@ def test_tabiji_card_says_source_and_untrusted(chunks_file: Path) -> None:
         ("general", "CC BY 4.0", False, False)
     }
     assert {c["country"] for c in chunks} <= COUNTRIES
-    assert all(
-        c[field] is None for c in chunks for field in ("code", "version", "valid_from", "owner", "key", "status")
-    )
+    assert all(c[field] is None for c in chunks for field in COMPANY_FIELDS)
     ring = next(c for c in chunks if c["section"] == "París › The Gold Ring Trick")
     assert (ring["country"], ring["city"], ring["url"]) == ("Francia", "París", "https://tabiji.ai/scams/paris/")
     health = next(c for c in chunks if c["section"] == "Francia › Sanidad")
@@ -165,12 +150,9 @@ def test_tabiji_does_not_change_markdown_chunks(markdown: Path, tmp_path: Path) 
     chunk_corpus(markdown, alone)
     chunk_corpus(markdown, with_tabiji, TABIJI)
 
-    def without_trusted(chunk: dict[str, Any]) -> dict[str, Any]:
-        return {k: v for k, v in chunk.items() if k != "trusted"}
-
     # tabiji va detrás: los fragmentos del Markdown, con sus `id`, salen iguales (salvo el campo nuevo `trusted`).
     markdown_part = [c for c in read_chunks(with_tabiji) if not is_tabiji(c)]
-    assert [without_trusted(c) for c in markdown_part] == [without_trusted(c) for c in read_chunks(alone)]
+    assert markdown_part == read_chunks(alone)
 
 
 def test_trusted_marks_company_tests_folder(markdown: Path, chunks_file: Path) -> None:
@@ -187,19 +169,6 @@ def test_trusted_marks_company_tests_folder(markdown: Path, chunks_file: Path) -
     assert {c["trusted"] for c in chunks if c["source"] != trap} == {True}
 
 
-SAFETY_COLUMNS = [
-    "emergency",
-    "healthcare",
-    "medications",
-    "safety",
-    "cultural",
-    "connectivity",
-    "practical",
-    "hospitals",
-    "disasterResponse",
-]
-
-
 def write_tabiji(tabiji_dir: Path, safety: dict[str, Any]) -> None:
     """Unos Parquet de tabiji pequeños, con las columnas que se leen: una estafa en París y la fila de Francia."""
     tabiji_dir.mkdir(parents=True)
@@ -209,11 +178,11 @@ def write_tabiji(tabiji_dir: Path, safety: dict[str, Any]) -> None:
     con.execute("CREATE TABLE scams (city VARCHAR, url VARCHAR, scams VARCHAR)")
     con.execute("INSERT INTO scams VALUES (?, ?, ?)", ["Paris", "https://tabiji.ai/scams/paris/", json.dumps([scam])])
     con.execute(f"COPY scams TO '{(tabiji_dir / 'tabiji_scams.parquet').as_posix()}' (FORMAT parquet)")
-    columns = ", ".join(f'"{name}" VARCHAR' for name in SAFETY_COLUMNS)
+    columns = ", ".join(f'"{name}" VARCHAR' for name in SAFETY_SECTIONS)
     con.execute(f"CREATE TABLE safety (iso2 VARCHAR, stalenessWarnings VARCHAR, {columns})")
     warnings = json.dumps({"checkUrl": "https://tabiji.ai/api/v1/safety/fr.json"})
-    values = [None if safety.get(name) is None else json.dumps(safety[name]) for name in SAFETY_COLUMNS]
-    con.execute(f"INSERT INTO safety VALUES (?, ?{', ?' * len(SAFETY_COLUMNS)})", ["FR", warnings, *values])
+    values = [None if safety.get(name) is None else json.dumps(safety[name]) for name in SAFETY_SECTIONS]
+    con.execute(f"INSERT INTO safety VALUES (?, ?{', ?' * len(SAFETY_SECTIONS)})", ["FR", warnings, *values])
     con.execute(f"COPY safety TO '{(tabiji_dir / 'tabiji_safety.parquet').as_posix()}' (FORMAT parquet)")
 
 

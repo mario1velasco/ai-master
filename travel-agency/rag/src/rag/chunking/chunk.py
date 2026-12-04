@@ -17,7 +17,8 @@ from rag.conversion.convert import write_markdown
 
 @dataclass(slots=True)
 class ChunkingSummary:
-    """Cuántos documentos se han troceado y cuántos fragmentos han salido, y cuántos de tabiji."""
+    """Cuántos documentos del Markdown se han troceado y cuántos fragmentos han dado (`chunks`), y cuántos fragmentos
+    han salido de tabiji (`tabiji_chunks`)."""
 
     documents: int
     chunks: int
@@ -33,10 +34,12 @@ def build(markdown_dir: Path | None, tabiji_dir: Path | None = None) -> tuple[li
     """Los fragmentos de todo el corpus, con su ficha (`construir()` de clase): el Markdown y, detrás, tabiji (como la
     llamada detrás de los documentos en clase). `None` deja fuera esa parte (`--only` del comando)."""
     frags: list[dict[str, Any]] = []
-    paths = sorted(markdown_dir.rglob("*.md")) if markdown_dir is not None else []
-    # Como `11_indice.py` cuando falta su entrada: se para antes de escribir nada.
-    if markdown_dir is not None and not paths:
-        raise SystemExit(f"Falta el Markdown en {markdown_dir}: ejecuta antes python -m rag.conversion")
+    paths: list[Path] = []
+    if markdown_dir is not None:
+        paths = sorted(markdown_dir.rglob("*.md"))
+        # Como `11_indice.py` cuando falta su entrada: se para antes de escribir nada.
+        if not paths:
+            raise SystemExit(f"Falta el Markdown en {markdown_dir}: ejecuta antes python -m rag.conversion")
     for path in paths:
         try:
             frags += read_document(*read_markdown(path))

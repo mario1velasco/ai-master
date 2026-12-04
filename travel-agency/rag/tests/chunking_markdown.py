@@ -5,6 +5,7 @@ real (una ley por páginas, una página de Exteriores con varios niveles de tít
 son cortos e inventados: AESA y Exteriores no están en git y los tests no pueden leer el `markdown/` real.
 """
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -100,6 +101,11 @@ def build_markdown(markdown_dir: Path) -> Path:
     for relative, (metadata, body) in DOCUMENTS.items():
         write_document(markdown_dir, relative, metadata, body)
     return markdown_dir
+
+
+def read_chunks(path: Path) -> list[dict[str, Any]]:
+    """Los fragmentos de un `chunks.jsonl`, uno por línea."""
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def write_document(markdown_dir: Path, relative: str, metadata: dict[str, Any], body: str) -> None:

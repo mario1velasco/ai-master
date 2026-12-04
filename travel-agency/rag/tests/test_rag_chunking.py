@@ -1,6 +1,5 @@
 """TRAVEL-017: trocear el Markdown de la fase 4 en fragmentos con su ficha (como `10_corpus.py` del tema 7 S2)."""
 
-import json
 import re
 from pathlib import Path
 from typing import Any
@@ -25,9 +24,9 @@ from chunking_markdown import (
     SKIPPED_LEVELS,
     TU_EUROPA,
     add_document,
-    build_markdown,
     html_metadata,
     pdf_metadata,
+    read_chunks,
     write_document,
 )
 
@@ -49,21 +48,6 @@ FIELDS = {
     "text",
     "indexed_text",
 }
-
-
-@pytest.fixture
-def markdown(tmp_path: Path) -> Path:
-    """Un `markdown/` pequeño con la forma del de la fase 4."""
-    return build_markdown(tmp_path / "markdown")
-
-
-@pytest.fixture
-def chunks_file(tmp_path: Path) -> Path:
-    return tmp_path / "chunks" / "chunks.jsonl"
-
-
-def read_chunks(path: Path) -> list[dict[str, Any]]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def test_command_chunks_every_document_into_jsonl(

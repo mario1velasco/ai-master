@@ -25,13 +25,10 @@ def main(argv: list[str] | None = None) -> None:
         "--only", choices=["markdown", "tabiji"], help="Solo esa parte, con sus ids desde 0 (para revisarla)."
     )
     args = parser.parse_args(argv)
-    summary = chunk_corpus(
-        args.markdown if args.only != "tabiji" else None,
-        args.out,
-        args.tabiji if args.only != "markdown" else None,
-    )
-    parts = [f"{summary.documents} documentos, {summary.chunks} fragmentos"] if args.only != "tabiji" else []
-    if args.only != "markdown":
+    with_markdown, with_tabiji = args.only != "tabiji", args.only != "markdown"
+    summary = chunk_corpus(args.markdown if with_markdown else None, args.out, args.tabiji if with_tabiji else None)
+    parts = [f"{summary.documents} documentos, {summary.chunks} fragmentos"] if with_markdown else []
+    if with_tabiji:
         parts.append(f"tabiji: {summary.tabiji_chunks} fragmentos")
     print(f"{' + '.join(parts)} → {args.out}")
 

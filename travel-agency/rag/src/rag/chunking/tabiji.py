@@ -66,37 +66,32 @@ SAFETY_SECTIONS = {
 SKIPPED_KEYS = {"id", "lat", "lng"}
 
 
-def keep(key: str, value: Any) -> bool:
-    """Si un dato del JSON entra en el texto: no vacío, sin coordenadas ni ids, y sin URL."""
-    is_url = isinstance(value, str) and value.startswith(("http://", "https://"))
-    return key not in SKIPPED_KEYS and value not in (None, "", [], {}) and not is_url
-
-
 def inline(value: Any) -> str:
-    """Un valor del JSON en una línea: las listas unidas con «; » y los objetos como «clave: valor · clave: valor»."""
+    """Un valor del JSON en una línea: las listas unidas con «; » y los objetos como «clave: valor · clave: valor».
+    Lo que queda vacío (nulos, URL, coordenadas, listas y objetos sin nada más) no sale."""
     if isinstance(value, dict):
-        return " · ".join(f"{k}: {inline(v)}" for k, v in value.items() if keep(k, v))
+        return " · ".join(f"{k}: {text}" for k, v in value.items() if k not in SKIPPED_KEYS and (text := inline(v)))
     if isinstance(value, list):
-        return "; ".join(inline(v) for v in value if keep("", v))
+        return "; ".join(text for v in value if (text := inline(v)))
     if isinstance(value, bool):
         return "yes" if value else "no"
+    if value is None or (isinstance(value, str) and value.startswith(("http://", "https://"))):
+        return ""
     return str(value)
 
 
 def json_text(value: Any) -> str:
     """Una sección de `safety` como texto: una línea por dato (o por elemento, si es una lista), sin llaves."""
-    if isinstance(value, dict):
-        lines = []
-        for k, v in value.items():
-            if not keep(k, v):
-                continue
-            # Una lista de objetos (sustancias, protocolos): una línea por objeto, para que `split_long` pueda partir.
-            items = v if isinstance(v, list) and all(isinstance(x, dict) for x in v) else [v]
-            lines += [f"{k}: {inline(x)}" for x in items]
-        return "\n".join(lines)
-    if isinstance(value, list):
-        return "\n".join(inline(v) for v in value if keep("", v))
-    return inline(value)
+    if not isinstance(value, dict):
+        return "\n".join(text for v in (value if isinstance(value, list) else [value]) if (text := inline(v)))
+    lines = []
+    for k, v in value.items():
+        if k in SKIPPED_KEYS:
+            continue
+        # Una lista de objetos (sustancias, protocolos): una línea por objeto, para que `split_long` pueda partir.
+        items = v if isinstance(v, list) and all(isinstance(x, dict) for x in v) else [v]
+        lines += [f"{k}: {text}" for x in items if (text := inline(x))]
+    return "\n".join(lines)
 
 
 def scam_text(scam: dict[str, Any]) -> str:
@@ -134,8 +129,8 @@ def tabiji_card(parquet: str, title: str, url: str | None, country: str, city: s
 def read_parquet(path: Path, columns: str, order: str) -> list[tuple[Any, ...]]:
     """Las filas de un Parquet con DuckDB (`read_csv_auto` de `02_capa_semantica.py`, aquí `read_parquet`), siempre en
     el mismo orden."""
-    query = f"SELECT {columns} FROM read_parquet('{path.as_posix()}') ORDER BY {order}"
-    return duckdb.connect().execute(query).fetchall()
+    with duckdb.connect() as con:
+        return con.execute(f"SELECT {columns} FROM read_parquet(?) ORDER BY {order}", [path.as_posix()]).fetchall()
 
 
 def read_scams(tabiji_dir: Path) -> list[dict[str, Any]]:
@@ -162,12 +157,13 @@ def read_safety(tabiji_dir: Path) -> list[dict[str, Any]]:
         url = json.loads(warnings)["checkUrl"]  # la ficha del país en tabiji.ai
         card = tabiji_card(TABIJI_SAFETY, f"tabiji · Seguridad en {country_es}", url, country_es, None)
         for name, raw in zip(SAFETY_SECTIONS.values(), sections, strict=True):
-            text = json_text(json.loads(raw)) if raw is not None else ""
             # Como en TRAVEL-017: sin texto, nada; más de 320 palabras, se parte por líneas (`partir` de clase).
-            for j, piece in enumerate(split_long(text) if text else []):
-                frags.append(
-                    {**card, "section": f"{country_es} › {name}" + (f" ({j + 1})" if j else ""), "text": piece}
-                )
+            text = json_text(json.loads(raw)) if raw is not None else ""
+            if not text:
+                continue
+            for j, piece in enumerate(split_long(text)):
+                section = f"{country_es} › {name}" + (f" ({j + 1})" if j else "")
+                frags.append({**card, "section": section, "text": piece})
     return frags
 
 
