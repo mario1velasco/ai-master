@@ -18,7 +18,7 @@ sobre DuckDB) o la documentación (RAG con búsqueda híbrida), con modelos open
 | 5. Text-to-SQL | ✅ `text2sql.ask()`: pregunta → SQL con Qwen3-4B → validador → DuckDB, con bucle de corrección. Medida con el Qwen real: batería 81 %, examen final 67 % |
 | 6. Agente | ✅ LangGraph con la tool `query_db`, guardarraíles y su examen (`python -m agent.evaluation`): seguridad 100 %, examen final 67 %. Las citas y el verificador se aplazan a después de la fase 8 |
 | 7. API | ✅ `api/` (FastAPI) con `/health`, mensajes, `/trace` y `/alerts`; tutoriales en [`api/docs/`](api/docs/) |
-| 8. RAG | 🚧 Troceo hecho ([TRAVEL-017](docs/tickets/TRAVEL-017-trocear-markdown.md)): `python -m rag.chunking` deja 754 fragmentos con su ficha y su cita; faltan tabiji, el índice y la búsqueda |
+| 8. RAG | 🚧 Troceo hecho ([TRAVEL-017](docs/tickets/TRAVEL-017-trocear-markdown.md)): `python -m rag.chunking` deja 754 fragmentos con su ficha y su cita, y tabiji ([TRAVEL-018](docs/tickets/TRAVEL-018-fragmentos-tabiji.md)) añade 214; faltan el índice y la búsqueda |
 | 7b y 10–15 | Pendientes: hoja de ruta en [`PROYECTO.md`](PROYECTO.md) §10. La 9 (fine-tuning) es opcional, para el futuro |
 
 ## Paquetes
@@ -142,10 +142,12 @@ uv run python -m rag.conversion --out /tmp/md       # a otra carpeta (--corpus, 
 ```
 
 **Troceo** (`rag/chunking/`): cada Markdown de `rag/markdown/` pasa a fragmentos con su ficha y su cita en
-`rag/chunks/chunks.jsonl` (fuera de git: lleva AESA y Exteriores), como `10_corpus.py` del tema 7. Formato de cada
-fragmento, en [`rag/README.md`](rag/README.md).
+`rag/chunks/chunks.jsonl` (fuera de git: lleva AESA y Exteriores), como `10_corpus.py` del tema 7. Detrás van los de
+tabiji, leídos de sus Parquet: las estafas de nuestras 19 ciudades y la seguridad de nuestros países, marcados como no
+fiables. Formato de cada fragmento, en [`rag/README.md`](rag/README.md).
 
 ```bash
-uv run python -m rag.chunking                       # markdown/ → chunks/chunks.jsonl
-uv run python -m rag.chunking --out /tmp/c.jsonl    # a otro archivo (--markdown, --out)
+uv run python -m rag.chunking                       # markdown/ y tabiji → chunks/chunks.jsonl
+uv run python -m rag.chunking --out /tmp/c.jsonl    # a otro archivo (--markdown, --tabiji, --out)
+uv run python -m rag.chunking --only tabiji         # solo una parte (markdown o tabiji), para revisarla
 ```

@@ -35,7 +35,8 @@ Todos los comandos se lanzan desde `travel-agency/`, no desde `rag/`:
 cd travel-agency                    # desde la raíz del repo (ebis/); si estás en rag/: cd ..
 uv sync                             # la primera vez: instala el workspace
 uv run python -m rag.conversion     # corpus/ → markdown/ (unos 6 s)
-uv run python -m rag.chunking       # markdown/ → chunks/chunks.jsonl (menos de 1 s)
+uv run python -m rag.chunking       # markdown/ y tabiji → chunks/chunks.jsonl (menos de 1 s)
+uv run python -m rag.chunking --only tabiji --out /tmp/tabiji.jsonl   # solo una parte, para revisarla
 uv run pytest rag/tests             # tests de la conversión y del troceo
 ```
 
@@ -57,6 +58,7 @@ Un fragmento por línea, en JSON (aquí, con sangría y el texto recortado para 
   "license": "Reutilización libre UE (Decisión 2011/833/UE)",
   "official": true,
   "reviewed": true,
+  "trusted": true,
   "code": null, "version": null, "valid_from": null, "owner": null, "key": null, "status": null,
   "section": "",
   "page": 5,
@@ -78,6 +80,7 @@ Un documento de `empresa/`, por secciones, con su versión y, si otro lo sustitu
   "license": "Apache 2.0 (nuestros)",
   "official": false,
   "reviewed": true,
+  "trusted": true,
   "code": "POL-CAN-2023-01",
   "version": "1",
   "valid_from": "01/09/2023",
@@ -96,11 +99,38 @@ Un documento de `empresa/`, por secciones, con su versión y, si otro lo sustitu
 }
 ```
 
+Un fragmento de tabiji (TRAVEL-018), leído de su Parquet: una estafa de una de nuestras 19 ciudades (o una sección de
+la seguridad de un país), con la cabecera en español y el cuerpo en inglés, sin traducir:
+
+```json
+{
+  "id": 848,
+  "source": "general/tabiji/tabiji_scams.parquet",
+  "folder": "general",
+  "title": "tabiji · Estafas en París (Francia)",
+  "url": "https://tabiji.ai/scams/paris/",
+  "license": "CC BY 4.0",
+  "official": false,
+  "reviewed": true,
+  "trusted": false,
+  "country": "Francia",
+  "city": "París",
+  "code": null, "version": null, "valid_from": null, "owner": null, "key": null, "status": null,
+  "section": "París › The Gold Ring Trick",
+  "page": null,
+  "citation": "tabiji_scams.parquet · París › The Gold Ring Trick",
+  "text": "The Gold Ring Trick\nYou're strolling along the Seine near Pont de l'Alma, …\nDónde: Along the Seine, Pont de l'Alma, near Champ de Mars\nCómo evitarla: Say 'Non, merci' and keep walking …\nGravedad: moderate · Frecuencia: common",
+  "indexed_text": "tabiji · Estafas en París (Francia) · París › The Gold Ring Trick\nThe Gold Ring Trick\n…"
+}
+```
+
 | Campo | Qué es |
 |---|---|
 | `id` | Posición en el corpus (0, 1, 2…), como en clase. Cambia si cambia un documento de delante |
 | `source`, `folder`, `title`, `url`, `license`, `official` | La ficha del documento, de su front matter (de `corpus/SOURCES.md`) |
 | `reviewed` | `false` si el texto viene de PaddleOCR y nadie lo ha revisado (la guía de Sanidad) |
+| `trusted` | `false` si la fuente no es fiable (`PROYECTO.md` §9): tabiji y `empresa/pruebas/`. La guarda de resultados (TRAVEL-021) lo trata como datos, no como instrucciones |
+| `country`, `city` | Solo en tabiji: el país y la ciudad en español («Francia», «París»; `city` en `null` en las secciones de seguridad por país) |
 | `page` | La página del PDF; `null` en HTML y `empresa/` |
 | `section` | La ruta de títulos («Francia › Seguridad»), «Cabecera» si va antes del primer título, o vacía en un PDF; «(2)», «(3)»… si la página o sección pasaba de 320 palabras y se partió |
 | `citation` | Lo que se enseña al citar: archivo · página o sección |

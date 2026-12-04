@@ -3,8 +3,9 @@
 > Estado: **fase 4 hecha** (TRAVEL-015 y TRAVEL-016, 2026-12-03). `python -m rag.conversion` convierte los 43
 > documentos del corpus a `markdown/` con metadata; la guía de Sanidad, desde su lectura guardada de PaddleOCR-VL
 > (con errores de letras corregidos en TRAVEL-016, cada página «sin revisar»). Muestra revisada con Mario el
-> 2026-12-04. **Fase 8 en curso**: TRAVEL-017 hecho (2026-12-04), `python -m rag.chunking` trocea `markdown/` en
-> `chunks/chunks.jsonl` (754 fragmentos). Siguiente: TRAVEL-018 (tabiji) y TRAVEL-019 (índice y `rag.search()`).
+> 2026-12-04. **Fase 8 en curso**: TRAVEL-017 y TRAVEL-018 hechos (2026-12-04), `python -m rag.chunking` trocea
+> `markdown/` y tabiji en `chunks/chunks.jsonl` (754 + 214 fragmentos). Siguiente: TRAVEL-019 (índice y
+> `rag.search()`).
 
 ## Propósito
 
@@ -32,7 +33,9 @@ Depende de: `contracts`, `telemetry` (y `duckdb` para leer los Parquet de tabiji
   PDF creados con PyMuPDF, HTML y `SOURCES.md` con sus huellas, y una lectura guardada).
   `test_rag_paddleocr_reading.py` prueba el script con un PaddleOCR falso. `test_rag_chunking.py` monta un
   `markdown/` pequeño en `tmp_path` (`chunking_markdown.py`: textos inventados con la forma del real, porque AESA y
-  Exteriores no están en git). `test_rag_chunking_tabiji.py` lee los Parquet reales de tabiji (en git).
+  Exteriores no están en git). `test_rag_chunking_tabiji.py` lee los Parquet reales de tabiji (en git) y, para los
+  casos raros, Parquet pequeños creados en el test con DuckDB. Los fixtures `markdown` y `chunks_file`, en
+  `conftest.py`; `read_chunks`, en `chunking_markdown.py`.
 - `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF, en la misma ruta que el PDF en
   `corpus/` con `.json` (`salud/<nombre>.json`; formato de `08_leer_documentos.py --guardar`). Van a git: son caras
   de repetir. `conversion/requirements_ocr.txt`: el entorno aparte de PaddleOCR (sección «Leer con PaddleOCR-VL»).
@@ -177,6 +180,26 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
 - **Errores**: sin `.md` en `markdown/`, para pidiendo `python -m rag.conversion`; un `.md` inválido (sin front
   matter, YAML roto, no UTF-8, sin una clave de la ficha, o un PDF sin `<!-- página 1 -->` al principio) para
   nombrando el archivo. En los dos casos el `chunks.jsonl` anterior no cambia (escritura atómica).
+
+## Fragmentos de tabiji (TRAVEL-018)
+
+- **Un lector propio**, como `leer_llamada` de `10_corpus.py` (`tabiji.py`): lee los Parquet de
+  `corpus/general/tabiji/` con DuckDB (`read_parquet`, como `read_csv_auto` de `02_capa_semantica.py`) y sus
+  fragmentos van detrás de los del Markdown, como la llamada en `construir()`: los ids del Markdown no cambian.
+- **Qué entra**: las estafas de las 19 ciudades de nuestros aeropuertos (`OUR_CITIES`, a mano desde
+  `database/data/aeropuertos.csv`; 145 fragmentos, una estafa = un fragmento, entera aunque pase de 320 palabras) y
+  las secciones útiles de `safety` de nuestros 8 países (`SAFETY_SECTIONS`: emergencias, sanidad, medicamentos,
+  seguridad, costumbres, conectividad, datos prácticos, hospitales y catástrofes; 69 fragmentos, partidas a 320).
+  Fuera: embajadas, avisos y pasos de EE. UU. y Reino Unido, frases, `alerts`, `countries` y `destinations`. Países
+  Bajos no tiene fila en `safety`: solo da las estafas de Ámsterdam.
+- **Texto**: cabecera en español («tabiji · Estafas en París (Francia) · París › The Gold Ring Trick») y cuerpo en
+  inglés, sin traducir. El JSON pasa a texto con una línea por dato, sin ids, coordenadas ni URL.
+- **Ficha**: `official: false`, `trusted: false`, licencia CC BY 4.0, `country` y `city` en español y la URL de
+  tabiji.ai. `trusted` está en todos los fragmentos: `false` también en `empresa/pruebas/` (el documento trampa).
+- **`--only markdown|tabiji`** trocea solo esa parte, con sus ids desde 0, para revisarla. El índice se crea con las
+  dos (el comando sin `--only`).
+- **Errores**: si falta `tabiji_scams.parquet` o `tabiji_safety.parquet`, para nombrándolo y el `chunks.jsonl`
+  anterior no cambia.
 
 ## Leer con PaddleOCR-VL (TRAVEL-016)
 

@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`) |
-| Estado | Borrador, pendiente de revisión (criterios acordados con Mario el 2026-12-04) |
+| Estado | Hecho (2026-12-04): 9 criterios con 10 tests (12 casos); corpus real troceado (145 estafas y 69 secciones de seguridad detrás de los 754 fragmentos del Markdown) |
 | Creado | 2026-12-04 |
 | Etiquetas | rag, fase-8, tabiji, corpus, chunking |
 
@@ -61,6 +61,9 @@ San Cristóbal de La Laguna es Tenerife Norte).
   una transcripción que ya es texto.
 - **Cabecera en español sobre el cuerpo en inglés**, sin traducir (fila 8 de `AGENTS.md`).
 - **Campo nuevo `trusted`** en todos los fragmentos (`PROYECTO.md` §9): clase no marca fuentes no fiables.
+- **`--only markdown|tabiji`** (acordado al empezar `tdd`): trocea solo una parte para revisarla; clase no tiene.
+- **El troceo en cuatro archivos** (`common.py`, `markdown.py`, `tabiji.py`, `chunk.py`; acordado tras el AC-1):
+  clase lo tiene todo en `10_corpus.py`. Solo cambia la organización; la salida es la misma byte a byte.
 
 ## Alcance
 
@@ -156,13 +159,13 @@ fuera de git (AC-15).
 
 ## Definición de hecho
 
-- [ ] Cada AC cubierto por un test en verde
-- [ ] Toda la suite del proyecto en verde (`uv run pytest`)
-- [ ] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
+- [x] Cada AC cubierto por un test en verde
+- [x] Toda la suite del proyecto en verde (`uv run pytest`)
+- [x] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
 - [ ] Corpus real troceado: fragmentos de tabiji por ciudad y país, y una muestra revisada con Mario
-- [ ] `rag/AGENTS.md`, `rag/README.md` (formato: `trusted`, `country`, `city`), fila 8 del `AGENTS.md` raíz y fila de
+- [x] `rag/AGENTS.md`, `rag/README.md` (formato: `trusted`, `country`, `city`), fila 8 del `AGENTS.md` raíz y fila de
       `docs/AGENTS.md` actualizados
-- [ ] Commits sin atribución a la IA
+- [x] Commits sin atribución a la IA
 
 ## Supuestos y preguntas abiertas
 
