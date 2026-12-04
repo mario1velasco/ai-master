@@ -14,6 +14,7 @@ from chunking_markdown import (
     EASA,
     EMPTY_PAGES_LAW,
     EXTERIORES_NEWS,
+    EXTRA_DOCUMENTS,
     HEALTH_GUIDE,
     POLICY,
     POLICY_V1,
@@ -255,3 +256,16 @@ def test_unreviewed_reading_travels_in_the_card(markdown: Path, chunks_file: Pat
     # Sanidad se leyó con PaddleOCR-VL y nadie la ha revisado: su ficha lo dice en todos sus fragmentos.
     assert {c["reviewed"] for c in chunks if c["source"] == "salud/sanidad_prueba.pdf"} == {False}
     assert {c["reviewed"] for c in chunks if c["folder"] == "leyes"} == {True}
+
+
+def test_same_markdown_gives_the_same_file(markdown: Path, tmp_path: Path) -> None:
+    for document in EXTRA_DOCUMENTS:
+        add_document(markdown, document)
+    first, second = tmp_path / "first.jsonl", tmp_path / "second.jsonl"
+
+    main(["--markdown", str(markdown), "--out", str(first)])
+    main(["--markdown", str(markdown), "--out", str(second)])
+
+    # Mismo orden de documentos y de fragmentos: los `id` (por posición) no cambian entre una vuelta y otra.
+    assert first.read_bytes() == second.read_bytes()
+    assert [c["id"] for c in read_chunks(first)] == list(range(len(read_chunks(first))))
