@@ -1,9 +1,11 @@
 """Tests de la búsqueda (TRAVEL-019): `rag.search()` sobre un índice pequeño, con bge-m3 y el reranker falsos."""
 
 from pathlib import Path
+from typing import Any
 
+import numpy as np
 import pytest
-from retrieval_fixtures import CHUNKS, CHUNKS_BY_ID, FakeEncoder, write_chunks
+from retrieval_fixtures import CHUNKS, CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
 
 from contracts.rag import RagResult
 from rag import search
@@ -75,3 +77,44 @@ def test_search_returns_top_passages_with_card(index_dir: Path, fake_reranker: l
     for hit in result.hits:
         assert {k: getattr(hit, k) for k in CARD} == {k: CHUNKS_BY_ID[hit.id].get(k) for k in CARD}
     assert 3 in {h.id for h in result.hits}  # el de tabiji: no oficial, no fiable, con su país y su ciudad
+
+
+class ReverseCrossEncoder:
+    """Un reranker que da más puntos al último candidato que recibe: así se ve qué candidatos le llegaron."""
+
+    def predict(self, pairs: list[tuple[str, str]], **_: Any) -> np.ndarray:
+        return np.arange(len(pairs), dtype=np.float32)
+
+
+@pytest.mark.parametrize(
+    ("reranker", "loaded", "initial_ranks"),
+    [
+        ("minilm", ["minilm"], [20, 19, 18, 17, 16]),
+        ("bge", ["bge"], [20, 19, 18, 17, 16]),
+        ("none", [], [1, 2, 3, 4, 5]),
+    ],
+)
+def test_reranker_options_reorder_top_20(
+    tmp_path: Path,
+    fake_encoder: FakeEncoder,
+    monkeypatch: pytest.MonkeyPatch,
+    reranker: Any,
+    loaded: list[str],
+    initial_ranks: list[int],
+) -> None:
+    """AC-4: con minilm o bge, los 5 salen de reordenar los 20 primeros de la fusión; con none, son los 5 primeros."""
+    chunks = [
+        fragment(i, "leyes/ley_de_relleno.pdf", f"Artículo {i}", f"El artículo {i} trata del equipaje.", page=i + 1)
+        for i in range(30)
+    ]
+    build_index(write_chunks(tmp_path / "chunks.jsonl", chunks), tmp_path / "index")
+    requested: list[str] = []
+    monkeypatch.setattr("rag.retrieval.rerank.load_model", lambda name: requested.append(name) or ReverseCrossEncoder())
+
+    result = search("equipaje", reranker=reranker, index_dir=tmp_path / "index")
+    fused = search("equipaje", reranker="none", k=20, index_dir=tmp_path / "index")
+
+    assert requested == loaded
+    assert [h.initial_rank for h in result.hits] == initial_ranks
+    # El puesto de antes es el de la fusión: el pasaje que sale es el que estaba en ese puesto.
+    assert [h.id for h in result.hits] == [fused.hits[r - 1].id for r in initial_ranks]

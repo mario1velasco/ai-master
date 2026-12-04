@@ -23,7 +23,7 @@ K = 5
 # Candidatos de cada rama (`PROYECTO.md` §4; en clase, 20).
 CANDIDATES_PER_BRANCH = 50
 # La ficha de `chunks.jsonl` que va en cada pasaje (`RagHit`).
-CARD_FIELDS = tuple(f for f in RagHit.model_fields if f != "score")
+CARD_FIELDS = tuple(f for f in RagHit.model_fields if f not in ("score", "initial_rank"))
 
 
 def rank(store: Store, question: str, mode: Mode, k: int) -> list[tuple[int, float]]:
@@ -39,9 +39,10 @@ def rank(store: Store, question: str, mode: Mode, k: int) -> list[tuple[int, flo
     return reciprocal_rank_fusion(branches, k)
 
 
-def to_hit(chunk: dict[str, Any], score: float) -> RagHit:
+def to_hit(chunk: dict[str, Any], score: float, initial_rank: int) -> RagHit:
     """El pasaje con la ficha de su fragmento (pydantic la valida al leerla de `chunks.jsonl`)."""
-    return RagHit.model_validate({f: chunk.get(f) for f in CARD_FIELDS} | {"score": score})
+    card = {f: chunk.get(f) for f in CARD_FIELDS}
+    return RagHit.model_validate(card | {"score": score, "initial_rank": initial_rank})
 
 
 def search(
@@ -56,8 +57,11 @@ def search(
     store = load_store(index_dir)
     if reranker == "none":
         ranked = rank(store, question, mode, k)
+        initial = {i: position for position, (i, _) in enumerate(ranked, start=1)}
     else:
+        # Como `rerank` de rag-tenerife: se guarda el puesto de cada candidato antes de reordenar.
         candidates = rank(store, question, mode, CANDIDATES)
+        initial = {i: position for position, (i, _) in enumerate(candidates, start=1)}
         ranked = rerank(reranker, question, [(i, store.chunks[i]["text"]) for i, _ in candidates])[:k]
-    hits = [to_hit(store.chunks[i], s) for i, s in ranked]
+    hits = [to_hit(store.chunks[i], s, initial[i]) for i, s in ranked]
     return RagResult(question=question, mode=mode, reranker=reranker, hits=hits)

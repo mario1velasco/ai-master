@@ -19,6 +19,11 @@ class RagHit(BaseModel):
     citation: str = Field(min_length=1, description="Cita del fragmento («documento · pág. N» o «… · sección»).")
     text: str = Field(description="Texto del pasaje.")
     score: float = Field(description="Puntuación con la que salió: del reranker, o RRF, coseno o BM25 sin él.")
+    initial_rank: int = Field(
+        ge=1,
+        description="Puesto antes del reranker, en la lista del modo (`posición_inicial` de rag-tenerife); sin "
+        "reranker, su puesto final.",
+    )
     source: str = Field(min_length=1, description="Ruta del documento dentro del corpus (p. ej. `leyes/….pdf`).")
     folder: str = Field(description="Carpeta del corpus: leyes, salud, seguridad, empresa o general.")
     title: str = Field(description="Título del documento.")
