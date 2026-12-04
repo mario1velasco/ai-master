@@ -161,11 +161,12 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
   coincida con ellas en otro sitio se queda
 
 **AC-9 — Los restos de página de los HTML no llegan a los fragmentos**
-- **Dado** los HTML de Tu Europa, Exteriores y AESA
+- **Dado** los HTML de Tu Europa, Exteriores, AESA y EASA
 - **Cuando** se trocean
 - **Entonces** ningún fragmento contiene «Compartir esta página» ni sus enlaces a redes, «Elegir país Abrir Cerrar»,
-  el bloque «Más información» de noticias de Exteriores, «¿No encuentras lo que buscas?» / «Contacta» de AESA ni
-  el comentario `<!-- imagen: Se abre en ventana nueva … -->`
+  el bloque «Más información» de noticias de Exteriores, «¿No encuentras lo que buscas?» / «Contacta» de AESA, las
+  migas «## You are here» de EASA (Home › Domains › …; añadido al empezar `tdd`, 2026-12-04) ni el comentario
+  `<!-- imagen: Se abre en ventana nueva … -->`
 - **Y** el texto de los enlaces que llevaban ese icono se queda («Registro de viajeros»)
 
 ### Casos límite

@@ -1,0 +1,83 @@
+"""Un `markdown/` pequeño con la forma del de la fase 4, para los tests del troceo (TRAVEL-017).
+
+Cada documento es su front matter (como lo escribe `rag.conversion`) y su cuerpo. Los textos imitan los del corpus
+real (una ley por páginas, una página de Exteriores con varios niveles de título, una política de `empresa/`), pero
+son cortos e inventados: AESA y Exteriores no están en git y los tests no pueden leer el `markdown/` real.
+"""
+
+from pathlib import Path
+from typing import Any
+
+from rag.conversion.convert import front_matter
+
+LAW = "leyes/reglamento_prueba.md"
+EXTERIORES = "seguridad/exteriores/exteriores_prueba.md"
+POLICY = "empresa/politicas/cancelacion_prueba.md"
+
+DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
+    LAW: (
+        {
+            "source": "leyes/reglamento_prueba.pdf",
+            "title": "Reglamento de prueba, derechos de los pasajeros",
+            "url": "https://eur-lex.europa.eu/prueba",
+            "license": "Reutilización libre UE (Decisión 2011/833/UE)",
+            "folder": "leyes",
+            "official": True,
+            "sha256": "0" * 64,
+            "method": "text",
+            "pages": 2,
+            "reviewed": True,
+        },
+        "<!-- página 1 -->\n"
+        "REGLAMENTO DE PRUEBA\n"
+        "Artículo 1\n"
+        "Los pasajeros recibirán una compensación por valor de 250 euros.\n"
+        "<!-- página 2 -->\n"
+        "Artículo 2\n"
+        "La compañía aérea ofrecerá asistencia gratuita.\n",
+    ),
+    EXTERIORES: (
+        {
+            "source": "seguridad/exteriores/exteriores_prueba.html",
+            "title": "Exteriores · Recomendaciones de viaje: Prueba",
+            "url": "https://www.exteriores.gob.es/prueba",
+            "license": "Solo uso privado",
+            "folder": "seguridad",
+            "official": True,
+            "sha256": "1" * 64,
+            "method": "html",
+            "reviewed": True,
+        },
+        "# Detalle recomendaciones de viaje\n\n"
+        "## Francia\n\n"
+        "Recomendaciones vigentes a 7 de noviembre de 2026.\n\n"
+        "### Seguridad\n\n"
+        "Es aconsejable adoptar un mínimo de precauciones en los transportes públicos.\n",
+    ),
+    POLICY: (
+        {
+            "source": "empresa/politicas/cancelacion_prueba.md",
+            "title": "Viajes Nimbo · Política de cancelación y reembolsos",
+            "license": "Apache 2.0 (nuestros)",
+            "folder": "empresa",
+            "official": False,
+            "method": "copy",
+            "reviewed": True,
+        },
+        "# Viajes Nimbo · Política de cancelación y reembolsos\n"
+        "Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025\n"
+        "Responsable: Atención al cliente\n"
+        "Ámbito: politicas · Público: cliente\n\n"
+        "## Cancelación de un paquete\n"
+        "La penalización depende de los días que faltan para la salida.\n",
+    ),
+}
+
+
+def build_markdown(markdown_dir: Path) -> Path:
+    """Escribe los documentos en `markdown_dir`, en su carpeta, como los deja `python -m rag.conversion`."""
+    for relative, (metadata, body) in DOCUMENTS.items():
+        path = markdown_dir / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(front_matter(metadata) + body.encode("utf-8"))
+    return markdown_dir
