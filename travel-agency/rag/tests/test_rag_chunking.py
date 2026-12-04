@@ -6,7 +6,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from chunking_markdown import DOCUMENTS, POLICY, POLICY_V1, add_document, build_markdown
+from chunking_markdown import (
+    BOE_LAW,
+    CONSOLIDATED_LAW,
+    DOCUMENTS,
+    HEALTH_GUIDE,
+    POLICY,
+    POLICY_V1,
+    add_document,
+    build_markdown,
+)
 
 from rag.chunking import chunk_corpus
 from rag.chunking.__main__ import main
@@ -157,3 +166,28 @@ def test_pdf_lines_and_hyphenated_words_are_joined(markdown: Path, chunks_file: 
         "La compañía aérea ofrecerá asistencia gratuita."
     )
     assert not any(re.search(r"\w-\n", chunk["text"]) for chunk in law)
+
+
+def test_pdf_header_and_footer_noise_is_removed(markdown: Path, chunks_file: Path) -> None:
+    for document in (BOE_LAW, CONSOLIDATED_LAW, HEALTH_GUIDE):
+        add_document(markdown, document)
+
+    chunk_corpus(markdown, chunks_file)
+
+    texts = {chunk["source"]: chunk["text"] for chunk in read_chunks(chunks_file) if chunk["page"] == 1}
+    # DOUE: la cabecera se va; el «ES» que es un dato del texto, lejos de ella, se queda.
+    assert texts["leyes/reglamento_prueba.pdf"].splitlines() == [
+        "REGLAMENTO DE PRUEBA",
+        "Artículo 1",
+        "Los pasajeros recibirán una compensación por valor de 250 euros.",
+        "Estados miembros citados:",
+        "ES",
+        "FR",
+    ]
+    assert texts["leyes/rdl_prueba.pdf"] == (
+        "Artículo 1. Ámbito de aplicación.\nEsta ley se aplica a las relaciones entre consumidores y empresarios."
+    )
+    assert texts["leyes/consolidado_prueba.pdf"] == (
+        "▼B\nArtículo 1\nEl presente Reglamento desarrolla la responsabilidad de las compañías aéreas."
+    )
+    assert texts["salud/sanidad_prueba.pdf"] == "## Antes del viaje\nVacúnese al menos 4 semanas antes del viaje."

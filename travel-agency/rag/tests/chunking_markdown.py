@@ -33,9 +33,18 @@ DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
             "reviewed": True,
         },
         "<!-- página 1 -->\n"
+        # La cabecera del DOUE, como al principio de las páginas pares del 261/2004.
+        "L 46/1\n"
+        "ES\n"
+        "Diario Oficial de la Unión Europea\n"
+        "17.2.2004\n"
         "REGLAMENTO DE PRUEBA\n"
         "Artículo 1\n"
         "Los pasajeros recibirán una compensación por valor de 250 euros.\n"
+        # Un «ES» que es un dato del texto, lejos de la cabecera: se queda.
+        "Estados miembros citados:\n"
+        "ES\n"
+        "FR\n"
         "<!-- página 2 -->\n"
         "Artículo 2\n"
         "Cuando se haga referencia al presente artículo, los pasa-\n"
@@ -98,7 +107,52 @@ def build_markdown(markdown_dir: Path) -> Path:
 # La versión anterior de la política, en `historico/` (el caso «versión derogada»). Solo la añaden los tests que la
 # necesitan: el corpus base son los 3 documentos de arriba.
 POLICY_V1 = "empresa/politicas/historico/cancelacion_prueba_v1.md"
+# Una ley del BOE, un texto consolidado de EUR-Lex y una guía leída con PaddleOCR-VL, con su ruido de página.
+BOE_LAW = "leyes/rdl_prueba.md"
+CONSOLIDATED_LAW = "leyes/consolidado_prueba.md"
+HEALTH_GUIDE = "salud/sanidad_prueba.md"
+
+
+def pdf_metadata(source: str, folder: str, method: str = "text", reviewed: bool = True) -> dict[str, Any]:
+    return {
+        "source": source,
+        "title": f"Documento de prueba {source}",
+        "url": "https://example.org/prueba",
+        "license": "Reutilización libre",
+        "folder": folder,
+        "official": True,
+        "sha256": "2" * 64,
+        "method": method,
+        "pages": 1,
+        "reviewed": reviewed,
+    }
+
+
 EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
+    BOE_LAW: (
+        pdf_metadata("leyes/rdl_prueba.pdf", "leyes"),
+        "<!-- página 1 -->\n"
+        "Artículo 1. Ámbito de aplicación.\n"
+        "Esta ley se aplica a las relaciones entre consumidores y empresarios.\n"
+        "BOLETÍN OFICIAL DEL ESTADO\n"
+        "LEGISLACIÓN CONSOLIDADA\n"
+        "Página 1\n",
+    ),
+    CONSOLIDATED_LAW: (
+        pdf_metadata("leyes/consolidado_prueba.pdf", "leyes"),
+        "<!-- página 1 -->\n"
+        "1997R2027 — ES — 30.05.2002 — 001.001 — 1\n"
+        "▼B\n"
+        "Artículo 1\n"
+        "El presente Reglamento desarrolla la responsabilidad de las compañías aéreas.\n",
+    ),
+    HEALTH_GUIDE: (
+        pdf_metadata("salud/sanidad_prueba.pdf", "salud", method="paddleocr-vl", reviewed=False),
+        "<!-- página 1 · PaddleOCR-VL-1.6 · sin revisar · 1/1 cifras en la capa de texto -->\n"
+        "LA SALUD TAMBIÉN VIAJA\n"
+        "## Antes del viaje\n"
+        "Vacúnese al menos 4 semanas antes del viaje.\n",
+    ),
     POLICY_V1: (
         {
             "source": POLICY_V1,

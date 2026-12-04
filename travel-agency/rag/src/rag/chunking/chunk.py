@@ -23,6 +23,18 @@ HEADING = re.compile(r"^(#{1,3}) (.+)$")
 # de any-to-any; la segunda, que quita el guion de cualquier compuesto, rompería códigos como «POL-CAN-2025-02»).
 HYPHEN_BREAK = re.compile(r"(\w)[-\u00ad][ \t]*\n[ \t]*(\w)")
 
+# Ruido de página de nuestros PDF (`DESCARTE` y `ruido_pdf()` de 10_corpus.py llevan las de DropLab).
+DOUE = "Diario Oficial de la Unión Europea"
+DISCARD = {
+    DOUE: "cabecera del DOUE",
+    "BOLETÍN OFICIAL DEL ESTADO": "cabecera del BOE",
+    "LEGISLACIÓN CONSOLIDADA": "pie del BOE",
+    "LA SALUD TAMBIÉN VIAJA": "cabecera lateral de Sanidad",
+}
+# El resto de la cabecera del DOUE («ES», «L 46/2», «17.2.2004»): solo cerca de la línea del Diario Oficial.
+DOUE_PART = re.compile(r"ES|L \d+/\d+|\d{1,2}\.\d{1,2}\.\d{4}")
+EURLEX_CONSOLIDATED = re.compile(r"\d{4}R\d{4} — ES — .+")  # «1997R2027 — ES — 30.05.2002 — 001.001 — 3»
+
 
 @dataclass(slots=True)
 class ChunkingSummary:
@@ -50,6 +62,28 @@ def split_long(text: str) -> list[str]:
     if current.strip():
         pieces.append(current.strip())
     return pieces
+
+
+def pdf_noise(lines: list[str], i: int) -> str | None:
+    """Líneas que no son contenido: cabeceras, pies y números de página. Devuelve el motivo (`ruido_pdf()` de clase).
+
+    Ojo con limpiar de más: un «ES» suelto puede ser un dato. Solo es cabecera del DOUE si está a dos líneas o menos
+    de «Diario Oficial de la Unión Europea»; «Página N» solo es pie si va justo detrás de «LEGISLACIÓN CONSOLIDADA»."""
+    line = lines[i]
+    if line in DISCARD:
+        return DISCARD[line]
+    if EURLEX_CONSOLIDATED.fullmatch(line):
+        return "pie de EUR-Lex (texto consolidado)"
+    if re.fullmatch(r"Página \d+", line) and i and lines[i - 1] == "LEGISLACIÓN CONSOLIDADA":
+        return "n.º de página"
+    if DOUE_PART.fullmatch(line) and DOUE in lines[max(0, i - 2) : i + 3]:
+        return "cabecera del DOUE"
+    return None
+
+
+def clean(lines: list[str]) -> list[tuple[str, str | None]]:
+    """Cada línea con su motivo de descarte (None = es contenido) (`limpiar()` de clase)."""
+    return [(line, pdf_noise(lines, i)) for i, line in enumerate(lines)]
 
 
 def join_lines(lines: list[str]) -> list[str]:
@@ -139,6 +173,7 @@ def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     frags = []
     for n, page in zip(parts[1::2], parts[2::2], strict=True):
         lines = [line.strip() for line in page.splitlines() if line.strip()]
+        lines = [line for line, reason in clean(lines) if not reason]
         lines = join_lines(HYPHEN_BREAK.sub(r"\1\2", "\n".join(lines)).splitlines())
         for j, piece in enumerate(split_long("\n".join(lines))):
             frags.append({**card, "section": f"({j + 1})" if j else "", "page": int(n), "text": piece})
