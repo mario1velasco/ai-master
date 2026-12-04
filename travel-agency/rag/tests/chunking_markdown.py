@@ -155,6 +155,8 @@ def html_metadata(source: str, folder: str) -> dict[str, Any]:
 # una sección que solo tiene su título.
 EMPTY_PAGES_LAW = "leyes/rdl_paginas_vacias_prueba.md"
 SHORT_POLICY = "empresa/politicas/equipaje_prueba.md"
+# Una página que salta del «#» al «###» sin «##», como la FAQ de Tu Europa y Dangerous Goods de EASA.
+SKIPPED_LEVELS = "seguridad/easa/easa_niveles_prueba.md"
 
 
 EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
@@ -273,6 +275,17 @@ EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "Ámbito: politicas · Público: cliente\n\n"
         "## Cancelación de un paquete\n"
         "Con más de 15 días de antelación, la cancelación no tiene coste.\n",
+    ),
+    SKIPPED_LEVELS: (
+        html_metadata("seguridad/easa/easa_niveles_prueba.html", "seguridad"),
+        "# Dangerous Goods\n\n"
+        "### Lithium batteries\n\n"
+        "Spare batteries go in cabin baggage.\n\n"
+        "### E-cigarettes\n\n"
+        "E-cigarettes are not allowed in checked baggage.\n\n"
+        "## Liquids\n\n"
+        "### Medicines\n\n"
+        "Medicines are allowed in cabin baggage.\n",
     ),
 }
 

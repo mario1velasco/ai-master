@@ -19,6 +19,7 @@ from chunking_markdown import (
     POLICY,
     POLICY_V1,
     SHORT_POLICY,
+    SKIPPED_LEVELS,
     TU_EUROPA,
     add_document,
     build_markdown,
@@ -108,6 +109,18 @@ def test_markdown_is_cut_by_headings_up_to_h3(markdown: Path, chunks_file: Path)
     assert "#### En París" in security["text"] and "carteristas" in security["text"]
     # Más de 320 palabras: se parte por líneas.
     assert phones["text"].startswith("Teléfono 1 ") and phones_2["text"].splitlines()[-1].startswith("Teléfono 40 ")
+
+
+def test_heading_without_parent_level_starts_its_own_path(markdown: Path, chunks_file: Path) -> None:
+    add_document(markdown, SKIPPED_LEVELS)
+
+    chunk_corpus(markdown, chunks_file)
+
+    sections = [
+        c["section"] for c in read_chunks(chunks_file) if c["source"] == "seguridad/easa/easa_niveles_prueba.html"
+    ]
+    # Del «#» al «###» sin «##»: cada «###» sale solo, no colgado del anterior; bajo un «##», con su ruta.
+    assert sections == ["Lithium batteries", "E-cigarettes", "Liquids › Medicines"]
 
 
 def test_indexed_text_starts_with_context_header(markdown: Path, chunks_file: Path) -> None:

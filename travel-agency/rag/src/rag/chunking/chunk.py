@@ -222,20 +222,21 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     remnant_sections = next((v for prefix, v in REMNANT_SECTIONS.items() if source.startswith(prefix)), ())
     remnant_tail = next((v for prefix, v in REMNANT_TAIL.items() if source.startswith(prefix)), None)
     frags = []
-    path: list[str] = []
+    path: list[tuple[int, str]] = []  # (nivel, título) de cada «##» y «###» abiertos
     for sec in HEADING_SPLIT.split(EXTERNAL_ICON.sub("", body).strip("\n")):
         lines = sec.splitlines()
         heading = HEADING.match(lines[0])
         if heading:
             level, name = len(heading[1]), heading[2].strip()
-            path = path[: level - 2] + [name] if level > 1 else []
+            # Un título cierra los de su nivel o más pequeños: un «###» sin «##» encima sale solo.
+            path = [(lv, n) for lv, n in path if lv < level] + [(level, name)] if level > 1 else []
             if LINK.sub(r"\1", name) in remnant_sections:
                 continue
             lines = lines[1:]
         if remnant_tail and remnant_tail in lines:
             lines = lines[: lines.index(remnant_tail)]
         text = "\n".join(lines).strip()
-        section = " › ".join(path) or "Cabecera"
+        section = " › ".join(n for _, n in path) or "Cabecera"
         # Como en clase: sin cuerpo, nada; la cabecera, solo si tiene 25 palabras o más (en `empresa/`, la ficha).
         if not text or (
             section == "Cabecera" and card["folder"] == COMPANY_FOLDER and word_count(text) < MIN_HEADER_WORDS

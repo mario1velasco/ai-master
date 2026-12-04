@@ -120,6 +120,9 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
 - **Y** el texto entre el `#` y el primer `##` es la cabecera del documento, como en clase (AC-10)
 - **Y** un título `####` o más pequeño no corta: su texto sigue en la sección de su `###`
 - **Y** una sección de más de 320 palabras sale en varios fragmentos, partidos por líneas
+- **Y** si la página salta del `#` al `###` sin `##` (FAQ de Tu Europa, Dangerous Goods de EASA), cada `###` sale
+  solo, sin el `###` anterior como padre («E-cigarettes», no «Lithium batteries › E-cigarettes»; añadido en el
+  cierre tras `simplify`, 2026-12-04)
 
 **AC-4 — El texto que se indexa empieza con una cabecera de contexto**
 - **Dado** un fragmento de la página 5 del Reglamento 261/2004
