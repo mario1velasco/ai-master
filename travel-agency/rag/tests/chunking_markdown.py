@@ -128,7 +128,74 @@ def pdf_metadata(source: str, folder: str, method: str = "text", reviewed: bool 
     }
 
 
+# Una página de cada sitio web con los restos que la revisión de la muestra de TRAVEL-015 dejó para el troceo.
+TU_EUROPA = "salud/tueuropa_prueba.md"
+EXTERIORES_NEWS = "seguridad/exteriores/exteriores_prueba_italia.md"
+AESA = "seguridad/aesa/aesa_prueba.md"
+EASA = "seguridad/easa/easa_prueba.md"
+
+
+def html_metadata(source: str, folder: str) -> dict[str, Any]:
+    return {
+        "source": source,
+        "title": f"Página de prueba {source}",
+        "url": "https://example.org/prueba",
+        "license": "Reutilización libre",
+        "folder": folder,
+        "official": True,
+        "sha256": "3" * 64,
+        "method": "html",
+        "reviewed": True,
+    }
+
+
 EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
+    TU_EUROPA: (
+        html_metadata("salud/tueuropa_prueba.html", "salud"),
+        "# Cobertura médica para estancias temporales\n\n"
+        "Aunque no lleves la tarjeta sanitaria europea, no pueden negarte la asistencia médica.\n\n"
+        "## Solicitar la tarjeta sanitaria europea (TSE)\n\n"
+        "Es siempre gratuita.\n\n"
+        "### Elegir país Abrir Cerrar\n\n"
+        "* [Alemania](https://europa.eu/youreurope/search-results/index_es.htm?countryCode=DE)\n"
+        "* [Austria](https://europa.eu/youreurope/search-results/index_es.htm?countryCode=AT)\n\n"
+        "## ¿Necesitas recurrir a los servicios de asistencia?\n\n"
+        "Última comprobación: 16/09/2026\n\n"
+        "Compartir esta página\n\n"
+        '* [Facebook](https://www.facebook.com/share.php?u=https://europa.eu "Compartir en Facebook")\n'
+        "* e-mail\n",
+    ),
+    EXTERIORES_NEWS: (
+        html_metadata("seguridad/exteriores/exteriores_prueba_italia.html", "seguridad"),
+        "# Detalle recomendaciones de viaje\n\n"
+        "## Italia\n\n"
+        "Se recomienda registrar sus datos en el [Registro de viajeros​"
+        "<!-- imagen: Se abre en ventana nueva (/Style%20Library/PC/Img/icons/icon-external-link.svg) -->]"
+        '(https://registroviajeros.exteriores.gob.es/ "Se abre en ventana nueva").\n\n'
+        "## Más información\n\n"
+        "* [Albares recibe a los cancilleres de la Cumbre Iberoamericana](/es/Comunicacion/NotasPrensa/prueba)\n",
+    ),
+    AESA: (
+        html_metadata("seguridad/aesa/aesa_prueba.html", "seguridad"),
+        "# Pasajeros\n\n"
+        "## ¿Qué no puedo transportar como equipaje de mano?\n\n"
+        "Los líquidos, en envases de 100 ml o menos.\n\n"
+        "### ¿No encuentras lo que buscas?\n\n"
+        '[<!-- imagen: Preguntas frecuentes (/sites/default/files/preguntasFre.PNG) -->](/es/preguntas-frecuentes "Preguntas frecuentes")\n\n'  # noqa: E501
+        '## [Preguntas frecuentes](/es/preguntas-frecuentes "Preguntas frecuentes")\n\n'
+        '[<!-- imagen: Contact us (/sites/default/files/contacta_0.PNG) -->](/es/consultas "Contact us")\n\n'
+        '## [Contacta](/es/consultas "Contacta")\n\n'
+        '#### [¿Qué no puedo transportar como equipaje de mano?](#parrafo-mano "¿Qué no puedo transportar?")\n',
+    ),
+    EASA: (
+        html_metadata("seguridad/easa/easa_prueba.html", "seguridad"),
+        "## You are here\n\n"
+        "* [Home](/en)\n"
+        "* [Domains](/en/domains)\n"
+        "* Dangerous Goods\n\n"
+        "# Dangerous Goods\n\n"
+        "Some items are forbidden on board.\n",
+    ),
     BOE_LAW: (
         pdf_metadata("leyes/rdl_prueba.pdf", "leyes"),
         "<!-- página 1 -->\n"

@@ -7,12 +7,16 @@ from typing import Any
 
 import pytest
 from chunking_markdown import (
+    AESA,
     BOE_LAW,
     CONSOLIDATED_LAW,
     DOCUMENTS,
+    EASA,
+    EXTERIORES_NEWS,
     HEALTH_GUIDE,
     POLICY,
     POLICY_V1,
+    TU_EUROPA,
     add_document,
     build_markdown,
 )
@@ -191,3 +195,35 @@ def test_pdf_header_and_footer_noise_is_removed(markdown: Path, chunks_file: Pat
         "▼B\nArtículo 1\nEl presente Reglamento desarrolla la responsabilidad de las compañías aéreas."
     )
     assert texts["salud/sanidad_prueba.pdf"] == "## Antes del viaje\nVacúnese al menos 4 semanas antes del viaje."
+
+
+def test_html_page_remnants_are_removed(markdown: Path, chunks_file: Path) -> None:
+    for document in (TU_EUROPA, EXTERIORES_NEWS, AESA, EASA):
+        add_document(markdown, document)
+
+    chunk_corpus(markdown, chunks_file)
+
+    chunks = read_chunks(chunks_file)
+
+    def sections(source: str) -> list[str]:
+        return [chunk["section"] for chunk in chunks if chunk["source"] == source]
+
+    # Las secciones que son resto de la página (países, noticias, «Contacta», migas) no dan fragmento.
+    assert sections("salud/tueuropa_prueba.html") == [
+        "Cabecera",
+        "Solicitar la tarjeta sanitaria europea (TSE)",
+        "¿Necesitas recurrir a los servicios de asistencia?",
+    ]
+    assert sections("seguridad/exteriores/exteriores_prueba_italia.html") == ["Italia"]
+    assert sections("seguridad/aesa/aesa_prueba.html") == ["¿Qué no puedo transportar como equipaje de mano?"]
+    assert sections("seguridad/easa/easa_prueba.html") == ["Cabecera"]
+    texts = {chunk["citation"]: chunk["text"] for chunk in chunks}
+    # «Compartir esta página» y lo que le sigue se van; lo de antes, en la misma sección, se queda.
+    assert texts["tueuropa_prueba.html · ¿Necesitas recurrir a los servicios de asistencia?"] == (
+        "Última comprobación: 16/09/2026"
+    )
+    # Del icono de enlace externo se va el comentario; el enlace y su texto se quedan.
+    italy = texts["exteriores_prueba_italia.html · Italia"]
+    assert "[Registro de viajeros" in italy and "registroviajeros.exteriores.gob.es" in italy
+    assert "Se abre en ventana nueva (" not in italy
+    assert texts["easa_prueba.html · Cabecera"] == "Some items are forbidden on board."

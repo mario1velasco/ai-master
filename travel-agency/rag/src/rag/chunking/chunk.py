@@ -33,6 +33,19 @@ DISCARD = {
 }
 # El resto de la cabecera del DOUE («ES», «L 46/2», «17.2.2004»): solo cerca de la línea del Diario Oficial.
 DOUE_PART = re.compile(r"ES|L \d+/\d+|\d{1,2}\.\d{1,2}\.\d{4}")
+# Restos de página de los HTML (revisión de la muestra de TRAVEL-015), por sitio: el prefijo de `source`.
+# Secciones enteras que no son contenido, por el texto de su título (sin el enlace, si lo lleva).
+REMNANT_SECTIONS = {
+    "salud/tueuropa_": ("Elegir país Abrir Cerrar",),
+    "seguridad/exteriores/": ("Más información",),  # noticias del ministerio
+    "seguridad/aesa/": ("¿No encuentras lo que buscas?", "Preguntas frecuentes", "Contacta"),
+    "seguridad/easa/": ("You are here",),  # las migas: Home › Domains › …
+}
+# Desde esta línea hasta el final de su sección, todo es resto («Compartir esta página» y las redes).
+REMNANT_TAIL = {"salud/tueuropa_": "Compartir esta página"}
+# El icono de enlace externo de Exteriores: se quita el comentario; el enlace y su texto se quedan.
+EXTERNAL_ICON = re.compile(r"<!-- imagen: Se abre en ventana nueva[^>]*-->")
+LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 EURLEX_CONSOLIDATED = re.compile(r"\d{4}R\d{4} — ES — .+")  # «1997R2027 — ES — 30.05.2002 — 001.001 — 3»
 
 
@@ -186,19 +199,26 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     Desvío aprobado: clase corta solo en «## »; aquí en «# », «## » y «### », y la sección es la ruta de títulos
     desde el «##» («Francia › Seguridad»): el «#» es el título de la página. Un «####» no corta. Lo que va antes del
     primer «##» es la cabecera, como en clase.
+
+    Se quitan los restos de página de cada sitio (`REMNANT_SECTIONS`, `REMNANT_TAIL`, `EXTERNAL_ICON`): clase no
+    trocea HTML; la lista sale de la revisión de la muestra de TRAVEL-015.
     """
     card = document_card(metadata, body)
+    site = next((prefix for prefix in REMNANT_SECTIONS if metadata["source"].startswith(prefix)), None)
     frags = []
     path: list[str] = []
-    for sec in HEADING_SPLIT.split(body.strip("\n")):
+    for sec in HEADING_SPLIT.split(EXTERNAL_ICON.sub("", body).strip("\n")):
         lines = sec.splitlines()
         heading = HEADING.match(lines[0])
         if heading:
             level, name = len(heading[1]), heading[2].strip()
             path = path[: level - 2] + [name] if level > 1 else []
-            text = "\n".join(lines[1:]).strip()
-        else:
-            text = sec.strip()
+            if site and LINK.sub(r"\1", name) in REMNANT_SECTIONS[site]:
+                continue
+            lines = lines[1:]
+        if site in REMNANT_TAIL and REMNANT_TAIL[site] in lines:
+            lines = lines[: lines.index(REMNANT_TAIL[site])]
+        text = "\n".join(lines).strip()
         if not text:
             continue
         section = " › ".join(path) or "Cabecera"
