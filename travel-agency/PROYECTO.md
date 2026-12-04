@@ -257,7 +257,8 @@ Con esa capa semántica, en clase el 30B pasó del 58 % al 91 % (el 4B, al 67 %)
 ## 4. Corpus documental
 
 > Primero se **reúne mucho material** (PDF, Markdown, docs…) y se pasa a Markdown. La **arquitectura de búsqueda**
-> ya está decidida (búsqueda híbrida, ver [Arquitectura del RAG](#arquitectura-del-rag)); queda pendiente el chunking.
+> ya está decidida (búsqueda híbrida, ver [Arquitectura del RAG](#arquitectura-del-rag)); el chunking, también
+> (2026-12-04, TRAVEL-017).
 
 ### Sobre las licencias
 
@@ -383,7 +384,7 @@ Explicación detallada de Flat, HNSW, IVF e IVF-PQ: [`docs/guia-indices-vectoria
 
 **Pendiente:**
 
-- Chunking (tamaño, solape, por secciones de ley o por encabezados Markdown).
+- ~~Chunking (tamaño, solape, por secciones de ley o por encabezados Markdown).~~ Decidido el 2026-12-04 (TRAVEL-017).
 - Evaluación del RAG (preguntas de prueba, Hit@k, recall por etapa: BM25, denso, híbrido, híbrido + reranker).
   Se hará cuando el corpus esté reunido.
 
@@ -1193,8 +1194,11 @@ examen del tema 9»), como la fase 5 con TRAVEL-007 y TRAVEL-008.
 
 **Decisiones pendientes** (se registran como ADR en `docs/` cuando se tomen):
 
-1. Chunking del RAG. *(Embeddings, índice, búsqueda híbrida y reranking ya decididos el 2026-10-25, sección 4;
-   falta registrarlos como ADR.)*
+1. ~~Chunking del RAG.~~ **Decidido el 2026-12-04 (TRAVEL-017): como `S2/10_corpus.py` del tema 7.** Los PDF, por
+   página; los HTML y `empresa/`, por títulos hasta `###` (la ruta de títulos es la sección); más de 320 palabras se
+   parte por líneas, sin solape. Cada fragmento con su ficha, su cita y la versión en la clave; la regla «sustituye
+   a» marca la política sustituida. El tamaño se revisa con el Hit@k de TRAVEL-020. *(Embeddings, índice, búsqueda
+   híbrida y reranking ya decididos el 2026-10-25, sección 4.)* Falta registrarlo como ADR.
 2. ~~Herramienta para `.docx` / `.html` (MarkItDown u otra).~~ **Decidido el 2026-12-03 (TRAVEL-015): MarkItDown**
    sobre el `<main>` de cada HTML. Los PDF de leyes, con la capa de texto (PyMuPDF); la guía de Sanidad, con
    PaddleOCR-VL-1.6 (TRAVEL-016), porque su capa de texto está rota. Falta registrarlo como ADR.

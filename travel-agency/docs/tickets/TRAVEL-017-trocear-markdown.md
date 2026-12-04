@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`) |
-| Estado | Borrador, pendiente de revisión (criterios acordados con Mario el 2026-12-04) |
+| Estado | Hecho (2026-12-04): 15 criterios, 14 con tests (17, 3 de ellos del cierre tras `simplify`) y el AC-15 con `git check-ignore`; corpus real troceado (754 fragmentos) |
 | Creado | 2026-12-04 |
 | Etiquetas | rag, fase-8, chunking, corpus |
 
@@ -73,7 +73,14 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
 - **Se lee el Markdown de la fase 4**, no el PDF: la página sale de `<!-- página N -->` y la ficha del documento, del
   front matter.
 - **Sin las vistas con `rich`** (`--trocear`, `--ver`, `--html`) ni la llamada transcrita (no hay en el proyecto).
-- **Escritura atómica** del JSONL (`.tmp` y luego `replace`, como `write_markdown` de TRAVEL-015).
+- **Escritura atómica** del JSONL (`.tmp` y luego `replace`, con `write_markdown` de TRAVEL-015).
+- **Una página de PDF sin texto, o solo con ruido, no da fragmento** (AC-10): clase no tenía ninguna.
+- **La ruta de títulos se lleva con su nivel** (cierre): un `###` sin `##` encima sale solo, no colgado del `###`
+  anterior (FAQ de Tu Europa, Dangerous Goods de EASA).
+- **Se quitan los caracteres invisibles de formato** (categoría Unicode «Cf»: los U+200B de Exteriores dentro de
+  las palabras), con el filtro por categoría de `normalizar()` de `12_buscar.py`, después de unir los guiones.
+- **La cabecera de menos de 25 palabras se descarta en todos los Markdown, como en clase**: en los ciclos se
+  limitó a `empresa/`; en el cierre se volvió a la regla de clase (se van los 7 banners de Exteriores).
 
 ## Alcance
 
@@ -222,14 +229,14 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
 
 ## Definición de hecho
 
-- [ ] Cada AC cubierto por un test en verde (AC-15, con el comando que dice)
-- [ ] Toda la suite del proyecto en verde (`uv run pytest`)
-- [ ] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
-- [ ] Corpus real troceado: número de fragmentos por carpeta y una muestra revisada con Mario (una ley por página,
+- [x] Cada AC cubierto por un test en verde (AC-15, con el comando que dice)
+- [x] Toda la suite del proyecto en verde (`uv run pytest`)
+- [x] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
+- [x] Corpus real troceado: número de fragmentos por carpeta y una muestra revisada con Mario (una ley por página,
       Exteriores por secciones, la v1 sustituida)
-- [ ] `rag/AGENTS.md`, fila 8 del `AGENTS.md` raíz y fila de `docs/AGENTS.md` actualizados; decisión pendiente 1 de
+- [x] `rag/AGENTS.md`, fila 8 del `AGENTS.md` raíz y fila de `docs/AGENTS.md` actualizados; decisión pendiente 1 de
       `PROYECTO.md` marcada como resuelta
-- [ ] Commits sin atribución a la IA
+- [x] Commits sin atribución a la IA
 
 ## Supuestos y preguntas abiertas
 
@@ -247,3 +254,13 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
 
 **Preguntas abiertas**
 - Ninguna para empezar. El tamaño (320 palabras) es el de clase; se revisa con el Hit@k de TRAVEL-020.
+
+**Límites conocidos (cierre, 2026-12-04; se miran con el Hit@k de TRAVEL-019/020):**
+- Quedan unas 7 secciones que son listas de enlaces: el menú «Security» de AESA, «Downloads» y «Related Content»
+  de EASA, y «Más información», «Preguntas frecuentes» y «Ver la principal información» de Tu Europa. Una regla
+  general (80 % de líneas de enlaces) casi se lleva la lista de hospitales de «Portugal › Sanidad» y no cogía las
+  de EASA: se dejan. Si alguna sale arriba en una pregunta, su título va a `REMNANT_SECTIONS`.
+- Los títulos de la FAQ de Tu Europa acaban en «Abrir Cerrar» y los enlaces de Exteriores llevan el título «Se abre
+  en ventana nueva: URL» (60 fragmentos): se dejan.
+- La regla «sustituye a» solo ve la frase si su fragmento existe: en la v2 de cancelación está en la cabecera, que
+  pasa de 25 palabras (unas 30). Si esa cabecera se acortara, la v1 dejaría de salir sustituida.

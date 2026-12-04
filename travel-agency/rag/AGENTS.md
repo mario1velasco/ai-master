@@ -3,12 +3,14 @@
 > Estado: **fase 4 hecha** (TRAVEL-015 y TRAVEL-016, 2026-12-03). `python -m rag.conversion` convierte los 43
 > documentos del corpus a `markdown/` con metadata; la guía de Sanidad, desde su lectura guardada de PaddleOCR-VL
 > (con errores de letras corregidos en TRAVEL-016, cada página «sin revisar»). Muestra revisada con Mario el
-> 2026-12-04. Siguiente: la fase 8 (búsqueda).
+> 2026-12-04. **Fase 8 en curso**: TRAVEL-017 hecho (2026-12-04), `python -m rag.chunking` trocea `markdown/` en
+> `chunks/chunks.jsonl` (754 fragmentos). Siguiente: TRAVEL-018 (tabiji) y TRAVEL-019 (índice y `rag.search()`).
 
 ## Propósito
 
 Corpus documental (`corpus/`), conversión a Markdown con metadata (`corpus/` → `markdown/`, código en
-`src/rag/conversion/`) y búsqueda híbrida BM25 + FAISS + RRF + reranker (sección 4, fase 8).
+`src/rag/conversion/`), troceo en fragmentos con su ficha (`markdown/` → `chunks/chunks.jsonl`, código en
+`src/rag/chunking/`) y búsqueda híbrida BM25 + FAISS + RRF + reranker (sección 4, fase 8).
 
 Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md).
 
@@ -20,9 +22,13 @@ Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](.
   S3), `second_reader.py` (segundo lector: copia de `_md.py` y `convert_docs.py` de any-to-any), `__main__.py` (el
   comando y la lista `OCR_DOCUMENTS`), `paddleocr_reading.py` (TRAVEL-016: lee un PDF con PaddleOCR-VL y guarda la
   lectura, como `08_leer_documentos.py --guardar`; se lanza con `.venv-ocr`, no con el workspace).
+- `src/rag/chunking/` (TRAVEL-017): `chunk.py` (`chunk_corpus()`, `ChunkingSummary`; copia de `10_corpus.py` del tema 7
+  S2: `leer_md`, `leer_pdf`, `partir`, `unir_lineas`, `ruido_pdf`, `construir`) y `__main__.py` (el comando).
 - `tests/`: tests con pytest. `test_rag_conversion.py` monta un corpus pequeño en `tmp_path` (`conversion_corpus.py`:
   PDF creados con PyMuPDF, HTML y `SOURCES.md` con sus huellas, y una lectura guardada).
-  `test_rag_paddleocr_reading.py` prueba el script con un PaddleOCR falso.
+  `test_rag_paddleocr_reading.py` prueba el script con un PaddleOCR falso. `test_rag_chunking.py` monta un
+  `markdown/` pequeño en `tmp_path` (`chunking_markdown.py`: textos inventados con la forma del real, porque AESA y
+  Exteriores no están en git).
 - `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF, en la misma ruta que el PDF en
   `corpus/` con `.json` (`salud/<nombre>.json`; formato de `08_leer_documentos.py --guardar`). Van a git: son caras
   de repetir. `conversion/requirements_ocr.txt`: el entorno aparte de PaddleOCR (sección «Leer con PaddleOCR-VL»).
@@ -33,12 +39,15 @@ Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](.
 - `corpus/general/`
 - `conversion/`
 - `markdown/`
+- `chunks/chunks.jsonl`: los fragmentos (fuera de git: llevan AESA y Exteriores). Se regenera con el comando.
 
 ## Función pública
 
-La búsqueda (`rag.search()`) llega en la fase 8. La conversión es un proceso por lotes, como `database.seed`:
+La búsqueda (`rag.search()`) llega con TRAVEL-019. La conversión es un proceso por lotes, como `database.seed`:
 `rag.conversion.convert_corpus(corpus_dir, output_dir, *, readings_dir, ocr_documents) -> ConversionSummary` y el
 comando `python -m rag.conversion` (opciones `--corpus`, `--out`, `--readings`; por defecto, las carpetas de `rag/`).
+El troceo, igual: `rag.chunking.chunk_corpus(markdown_dir, chunks_file) -> ChunkingSummary` y el comando
+`python -m rag.chunking` (opciones `--markdown`, `--out`).
 
 ## Ejecutar y testear
 
@@ -48,6 +57,7 @@ Desde la raíz `travel-agency/`:
 uv sync
 uv run pytest rag/tests
 uv run python -m rag.conversion        # corpus/ → markdown/ (unos 6 s, sin PaddleOCR ni red); eventos en logs/conversion/
+uv run python -m rag.chunking          # markdown/ → chunks/chunks.jsonl (menos de 1 s)
 ```
 
 Variables en `.env` (copiar de `.env.example`): `RAG_EMBEDDING_MODEL`, `RAG_RERANKER_MODEL`.
@@ -129,13 +139,37 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   internos con espacios cuentan como palabras. Una página con menos de 25 caracteres se avisa como «sin texto».
 - **Git**: `markdown/` va a git salvo `seguridad/aesa/` y `seguridad/exteriores/` (uso privado; el repo es público).
   Las cabeceras y pies repetidos de los PDF siguen en el Markdown: se quitan al trocear (fase 8), como `ruido_pdf`.
-- **Para la fase 8 (revisión de la muestra, 2026-12-04)**: al trocear, unir las palabras partidas con guion al final
+- **Para la fase 8 (revisión de la muestra, 2026-12-04; hecho en TRAVEL-017)**: al trocear, unir las palabras partidas con guion al final
   de línea de las leyes («pasa-/jeros»; 89 en el 261/2004 y 26 en el 2027/97) y quitar los restos de página de los
   HTML: «Compartir esta página» con sus redes y «Elegir país Abrir Cerrar» (Tu Europa), «Más información» con
   noticias del ministerio (Exteriores), «¿No encuentras lo que buscas? / Contacta» (AESA) y el icono
   `<!-- imagen: Se abre en ventana nueva -->` dentro de los enlaces (Exteriores).
 - Si cambia un original, vuelve a lanzar el comando: reescribe todos los `.md`. Si un original sale del corpus, su
   `.md` no se borra solo: bórralo a mano.
+
+## Troceo (TRAVEL-017)
+
+- **Como `10_corpus.py` de clase**: los PDF (leyes y Sanidad), por página (`<!-- página N -->`); el resto, por
+  secciones. Más de 320 palabras se parte por líneas, sin partir una línea («(2)» en la sección). El `id` es la
+  posición en el corpus, recorriendo `markdown/` en orden de ruta: el mismo Markdown da el mismo archivo.
+- **Desvío: títulos hasta `###`** (clase corta solo en `##`). La sección es la ruta desde el `##` («Francia ›
+  Seguridad»); el `#` es el título de la página; un `####` no corta; un `###` sin `##` encima sale solo. Lo que va
+  antes del primer `##` es la «Cabecera», y solo da fragmento si tiene 25 palabras o más (regla de clase).
+- **Ficha** de cada fragmento: la del front matter (`source`, `folder`, `title`, `url`, `license`, `official`,
+  `reviewed`) más `section`, `page`, `citation` («reglamento_ce_261_2004.pdf · pág. 5», «exteriores_francia.html ·
+  Francia › Seguridad») e `indexed_text` (una línea de contexto con título, versión y sección, y debajo el texto).
+  En `empresa/`, también `code`, `version`, `valid_from`, `owner`, `status` y `key` («POL-CAN-2025-02 v2»: la versión
+  va en la clave). La regla «sustituye a CÓDIGO» de clase marca la v1 de cancelación como `sustituido`, con
+  `superseded_by`, `superseded_evidence` y `superseded_mention`.
+- **Limpieza**: las cabeceras y pies de los PDF (`DISCARD`, `pdf_noise`: DOUE, BOE, EUR-Lex consolidado, Sanidad),
+  las palabras partidas con guion, los restos de página de cada sitio (`REMNANT_SECTIONS`, `REMNANT_TAIL`, el icono
+  de enlace externo) y los caracteres invisibles (U+200B de Exteriores). Una página o sección sin texto no da
+  fragmento. Si una página nueva trae otro resto, se añade su título a `REMNANT_SECTIONS`.
+- **Límites conocidos** (se miran con el Hit@k): quedan unas 7 secciones de listas de enlaces (menú de AESA,
+  «Downloads» y «Related Content» de EASA, listas de Tu Europa), «Abrir Cerrar» al final de los títulos de la FAQ
+  de Tu Europa y el título «Se abre en ventana nueva: URL» de los enlaces de Exteriores.
+- **Errores**: sin `.md` en `markdown/`, para pidiendo `python -m rag.conversion`; un `.md` sin front matter con
+  `source`, para nombrando el archivo. En los dos casos el `chunks.jsonl` anterior no cambia (escritura atómica).
 
 ## Leer con PaddleOCR-VL (TRAVEL-016)
 
