@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from chunking_markdown import DOCUMENTS, build_markdown
 
+from rag.chunking import chunk_corpus
 from rag.chunking.__main__ import main
 
 FIELDS = {
@@ -51,3 +52,22 @@ def test_command_chunks_every_document_into_jsonl(
     assert all(FIELDS <= chunk.keys() for chunk in chunks)
     assert {chunk["source"] for chunk in chunks} == {metadata["source"] for metadata, _ in DOCUMENTS.values()}
     assert f"3 documentos, {len(chunks)} fragmentos" in capsys.readouterr().out
+
+
+def test_pdf_documents_are_chunked_by_page(markdown: Path, chunks_file: Path) -> None:
+    chunk_corpus(markdown, chunks_file)
+
+    law = [chunk for chunk in read_chunks(chunks_file) if chunk["source"] == "leyes/reglamento_prueba.pdf"]
+    # Una página = un fragmento; la página 3 (400 palabras) sale en dos, 32 líneas + 8, marcadas «(2)».
+    assert [(chunk["page"], chunk["section"]) for chunk in law] == [(1, ""), (2, ""), (3, ""), (3, "(2)")]
+    assert [chunk["citation"] for chunk in law] == [
+        "reglamento_prueba.pdf · pág. 1",
+        "reglamento_prueba.pdf · pág. 2",
+        "reglamento_prueba.pdf · pág. 3",
+        "reglamento_prueba.pdf · pág. 3",
+    ]
+    assert "250 euros" in law[0]["text"]
+    assert "asistencia gratuita" in law[1]["text"]
+    first, second = law[2]["text"].splitlines(), law[3]["text"].splitlines()
+    assert (len(first), len(second)) == (32, 8)
+    assert first[0].startswith("Línea 1 ") and second[-1].startswith("Línea 40 ")

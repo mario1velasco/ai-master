@@ -11,6 +11,8 @@ from typing import Any
 from rag.conversion.convert import front_matter
 
 LAW = "leyes/reglamento_prueba.md"
+# Una página de 400 palabras (40 líneas de 10): pasa de las 320 de clase y se parte por líneas en 32 + 8.
+LONG_PAGE = "".join(f"Línea {n} del artículo 3 con diez palabras de relleno.\n" for n in range(1, 41))
 EXTERIORES = "seguridad/exteriores/exteriores_prueba.md"
 POLICY = "empresa/politicas/cancelacion_prueba.md"
 
@@ -25,7 +27,7 @@ DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
             "official": True,
             "sha256": "0" * 64,
             "method": "text",
-            "pages": 2,
+            "pages": 3,
             "reviewed": True,
         },
         "<!-- página 1 -->\n"
@@ -34,7 +36,8 @@ DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "Los pasajeros recibirán una compensación por valor de 250 euros.\n"
         "<!-- página 2 -->\n"
         "Artículo 2\n"
-        "La compañía aérea ofrecerá asistencia gratuita.\n",
+        "La compañía aérea ofrecerá asistencia gratuita.\n"
+        "<!-- página 3 -->\n" + LONG_PAGE,
     ),
     EXTERIORES: (
         {
