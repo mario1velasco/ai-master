@@ -10,7 +10,7 @@ from typing import Any
 
 import duckdb
 
-from rag.chunking.common import COMPANY_FIELDS
+from rag.chunking.common import COMPANY_FIELDS, split_long
 
 # tabiji (TRAVEL-018): las ciudades de nuestros aeropuertos (`database/data/aeropuertos.csv`), con su nombre en
 # tabiji, en español y su país. Si cambian los aeropuertos, se actualiza a mano: `rag` no lee `database/`.
@@ -162,7 +162,12 @@ def read_safety(tabiji_dir: Path) -> list[dict[str, Any]]:
         url = json.loads(warnings)["checkUrl"]  # la ficha del país en tabiji.ai
         card = tabiji_card(TABIJI_SAFETY, f"tabiji · Seguridad en {country_es}", url, country_es, None)
         for name, raw in zip(SAFETY_SECTIONS.values(), sections, strict=True):
-            frags.append({**card, "section": f"{country_es} › {name}", "text": json_text(json.loads(raw))})
+            text = json_text(json.loads(raw)) if raw is not None else ""
+            # Como en TRAVEL-017: sin texto, nada; más de 320 palabras, se parte por líneas (`partir` de clase).
+            for j, piece in enumerate(split_long(text) if text else []):
+                frags.append(
+                    {**card, "section": f"{country_es} › {name}" + (f" ({j + 1})" if j else ""), "text": piece}
+                )
     return frags
 
 

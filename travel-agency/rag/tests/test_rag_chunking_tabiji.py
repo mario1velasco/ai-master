@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import duckdb
 import pytest
 from chunking_markdown import DOCUMENTS, POLICY, build_markdown, write_document
 
@@ -184,3 +185,66 @@ def test_trusted_marks_company_tests_folder(markdown: Path, chunks_file: Path) -
     # El documento trampa de `empresa/pruebas/` no es fiable (`PROYECTO.md` §9); el resto del Markdown, sí.
     assert {c["trusted"] for c in chunks if c["source"] == trap} == {False}
     assert {c["trusted"] for c in chunks if c["source"] != trap} == {True}
+
+
+SAFETY_COLUMNS = [
+    "emergency",
+    "healthcare",
+    "medications",
+    "safety",
+    "cultural",
+    "connectivity",
+    "practical",
+    "hospitals",
+    "disasterResponse",
+]
+
+
+def write_tabiji(tabiji_dir: Path, safety: dict[str, Any]) -> None:
+    """Unos Parquet de tabiji pequeños, con las columnas que se leen: una estafa en París y la fila de Francia."""
+    tabiji_dir.mkdir(parents=True)
+    scam = {"name": "Fake petition", "description": "Someone asks you to sign.", "location": "Louvre"}
+    scam |= {"avoidance": "Walk away.", "severity": "low", "frequency": "common"}
+    con = duckdb.connect()
+    con.execute("CREATE TABLE scams (city VARCHAR, url VARCHAR, scams VARCHAR)")
+    con.execute("INSERT INTO scams VALUES (?, ?, ?)", ["Paris", "https://tabiji.ai/scams/paris/", json.dumps([scam])])
+    con.execute(f"COPY scams TO '{(tabiji_dir / 'tabiji_scams.parquet').as_posix()}' (FORMAT parquet)")
+    columns = ", ".join(f'"{name}" VARCHAR' for name in SAFETY_COLUMNS)
+    con.execute(f"CREATE TABLE safety (iso2 VARCHAR, stalenessWarnings VARCHAR, {columns})")
+    warnings = json.dumps({"checkUrl": "https://tabiji.ai/api/v1/safety/fr.json"})
+    values = [None if safety.get(name) is None else json.dumps(safety[name]) for name in SAFETY_COLUMNS]
+    con.execute(f"INSERT INTO safety VALUES (?, ?{', ?' * len(SAFETY_COLUMNS)})", ["FR", warnings, *values])
+    con.execute(f"COPY safety TO '{(tabiji_dir / 'tabiji_safety.parquet').as_posix()}' (FORMAT parquet)")
+
+
+def test_empty_safety_section_skipped_and_long_one_split(tmp_path: Path, chunks_file: Path) -> None:
+    tabiji = tmp_path / "tabiji"
+    long_healthcare = {f"note{i}": " ".join(["word"] * 10) for i in range(40)}  # 40 líneas de 11 palabras
+    write_tabiji(
+        tabiji,
+        {
+            "emergency": None,  # vacía: null
+            "healthcare": long_healthcare,
+            "medications": {},  # vacía: sin datos
+            "safety": {"overallRisk": "low"},
+            "cultural": {"tipping": "Not expected."},
+            "connectivity": {"simOptions": "Orange."},
+            "practical": {"tapWater": True},
+            "hospitals": [],  # vacía: lista sin hospitales
+            "disasterResponse": {"risks": ["flooding"]},
+        },
+    )
+
+    chunk_corpus(None, chunks_file, tabiji)
+
+    sections = [c["section"] for c in read_chunks(chunks_file) if c["title"] == "tabiji · Seguridad en Francia"]
+    # Las vacías no dan fragmento; la larga (440 palabras) sale en dos, partida por líneas, como en TRAVEL-017.
+    assert sections == [
+        "Francia › Sanidad",
+        "Francia › Sanidad (2)",
+        "Francia › Seguridad",
+        "Francia › Costumbres",
+        "Francia › Conectividad",
+        "Francia › Datos prácticos",
+        "Francia › Catástrofes",
+    ]
