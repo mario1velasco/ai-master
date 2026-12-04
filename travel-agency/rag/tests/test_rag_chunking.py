@@ -243,3 +243,15 @@ def test_parts_without_text_give_no_chunk(markdown: Path, chunks_file: Path) -> 
     # La cabecera de empresa/ (15 palabras, menos de 25) y «## Equipaje especial», sin texto, tampoco.
     assert [c["section"] for c in chunks if c["source"] == SHORT_POLICY] == ["Equipaje de mano"]
     assert all(chunk["text"].strip() for chunk in chunks)
+
+
+def test_unreviewed_reading_travels_in_the_card(markdown: Path, chunks_file: Path) -> None:
+    for document in (HEALTH_GUIDE, BOE_LAW):
+        add_document(markdown, document)
+
+    chunk_corpus(markdown, chunks_file)
+
+    chunks = read_chunks(chunks_file)
+    # Sanidad se leyó con PaddleOCR-VL y nadie la ha revisado: su ficha lo dice en todos sus fragmentos.
+    assert {c["reviewed"] for c in chunks if c["source"] == "salud/sanidad_prueba.pdf"} == {False}
+    assert {c["reviewed"] for c in chunks if c["folder"] == "leyes"} == {True}
