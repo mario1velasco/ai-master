@@ -6,6 +6,7 @@ trocea y cada fragmento sale con su ficha, un fragmento por línea del JSONL.
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -187,6 +188,13 @@ def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
     return card | dict.fromkeys(COMPANY_FIELDS)
 
 
+def drop_invisible(text: str) -> str:
+    """Quita los caracteres invisibles de formato (categoría Unicode «Cf»: los U+200B de Exteriores dentro de las
+    palabras), con el filtro por categoría de `normalizar()` de `12_buscar.py`. El guion blando (U+00AD) también es
+    «Cf»: en los PDF se quita después de unir las palabras partidas."""
+    return "".join(c for c in text if unicodedata.category(c) != "Cf")
+
+
 def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     """Un PDF ya convertido, página a página (`leer_pdf()` de clase): la página es la unidad y se parte con
     `split_long`. La página sale de la marca `<!-- página N -->` de la conversión.
@@ -199,7 +207,7 @@ def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     for n, page in zip(parts[1::2], parts[2::2], strict=True):
         lines = [line.strip() for line in page.splitlines() if line.strip()]
         lines = [line for line, reason in clean(lines) if not reason]
-        lines = join_lines(HYPHEN_BREAK.sub(r"\1\2", "\n".join(lines)).splitlines())
+        lines = join_lines(drop_invisible(HYPHEN_BREAK.sub(r"\1\2", "\n".join(lines))).splitlines())
         if not lines:  # una página sin texto, o solo con ruido, no da fragmento (desvío: clase no tenía ninguna)
             continue
         for j, piece in enumerate(split_long("\n".join(lines))):
@@ -223,7 +231,7 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     remnant_tail = next((v for prefix, v in REMNANT_TAIL.items() if source.startswith(prefix)), None)
     frags = []
     path: list[tuple[int, str]] = []  # (nivel, título) de cada «##» y «###» abiertos
-    for sec in HEADING_SPLIT.split(EXTERNAL_ICON.sub("", body).strip("\n")):
+    for sec in HEADING_SPLIT.split(drop_invisible(EXTERNAL_ICON.sub("", body)).strip("\n")):
         lines = sec.splitlines()
         heading = HEADING.match(lines[0])
         if heading:

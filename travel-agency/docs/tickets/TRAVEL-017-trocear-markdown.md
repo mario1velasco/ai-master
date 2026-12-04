@@ -174,6 +174,9 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
   migas «## You are here» de EASA (Home › Domains › …; añadido al empezar `tdd`, 2026-12-04) ni el comentario
   `<!-- imagen: Se abre en ventana nueva … -->`
 - **Y** el texto de los enlaces que llevaban ese icono se queda («Registro de viajeros»)
+- **Y** ningún fragmento lleva caracteres invisibles de formato (los U+200B de Exteriores dentro de palabras:
+  «Alemani​a» sale «Alemania»), y una palabra partida con guion blando al final de línea se sigue uniendo (añadido
+  en el cierre tras `simplify`, 2026-12-04)
 
 ### Casos límite
 

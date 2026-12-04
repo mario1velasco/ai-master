@@ -161,6 +161,11 @@ SKIPPED_LEVELS = "seguridad/easa/easa_niveles_prueba.md"
 # Una página de Exteriores cuya cabecera es solo la imagen del banner (4 palabras: menos de 25).
 BANNER_PAGE = "seguridad/exteriores/exteriores_prueba_grecia.md"
 
+# Caracteres invisibles de formato: los U+200B de Exteriores dentro de palabras, y en una ley el guion blando
+# (U+00AD, también invisible) al final de línea, que se sigue uniendo.
+INVISIBLE_PAGE = "seguridad/exteriores/exteriores_prueba_alemania.md"
+INVISIBLE_LAW = "leyes/ley_invisibles_prueba.md"
+
 
 EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
     EMPTY_PAGES_LAW: (
@@ -299,6 +304,16 @@ EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "<!-- imagen (/es/PublishingImages/Representaciones/RecomendacionesViaje.jpg?width=1440) -->\n\n"
         "## Grecia\n\n"
         "Se recomienda viajar con el DNI o el pasaporte en vigor.\n",
+    ),
+    INVISIBLE_PAGE: (
+        html_metadata("seguridad/exteriores/exteriores_prueba_alemania.html", "seguridad"),
+        "# Detalle recomendaciones de viaje\n\n"
+        "## Alemania\n\n"
+        "Para entrar en Alemani\u200ba basta el DNI, pero por d\u200besconocimiento\u200b se viaja con pasaporte.\n",
+    ),
+    INVISIBLE_LAW: (
+        pdf_metadata("leyes/ley_invisibles_prueba.pdf", "leyes"),
+        "<!-- página 1 -->\nArtículo 1\nLos pasa\u00ad\njeros reci\u200bbirán la compensación.\n",
     ),
 }
 

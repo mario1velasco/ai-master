@@ -17,6 +17,8 @@ from chunking_markdown import (
     EXTERIORES_NEWS,
     EXTRA_DOCUMENTS,
     HEALTH_GUIDE,
+    INVISIBLE_LAW,
+    INVISIBLE_PAGE,
     POLICY,
     POLICY_V1,
     SHORT_POLICY,
@@ -333,3 +335,17 @@ def test_short_header_gives_no_chunk_in_any_document(markdown: Path, chunks_file
     # Como `leer_md` de clase: la cabecera de menos de 25 palabras (aquí, solo el banner) no da fragmento.
     sections = [c["section"] for c in read_chunks(chunks_file) if c["source"].endswith("exteriores_prueba_grecia.html")]
     assert sections == ["Grecia"]
+
+
+def test_invisible_format_characters_are_removed(markdown: Path, chunks_file: Path) -> None:
+    for document in (INVISIBLE_PAGE, INVISIBLE_LAW):
+        add_document(markdown, document)
+
+    chunk_corpus(markdown, chunks_file)
+
+    texts = {chunk["citation"]: chunk["text"] for chunk in read_chunks(chunks_file)}
+    # Sin los U+200B, «Alemania» y «desconocimiento» se pueden encontrar; el guion blando sigue uniendo «pasajeros».
+    assert texts["exteriores_prueba_alemania.html · Alemania"] == (
+        "Para entrar en Alemania basta el DNI, pero por desconocimiento se viaja con pasaporte."
+    )
+    assert texts["ley_invisibles_prueba.pdf · pág. 1"] == "Artículo 1\nLos pasajeros recibirán la compensación."
