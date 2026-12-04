@@ -27,15 +27,15 @@ CANDIDATES_PER_BRANCH = 50
 CARD_FIELDS = tuple(f for f in RagHit.model_fields if f not in ("score", "initial_rank", "added"))
 
 
-def rank(store: Store, question: str, mode: Mode, k: int) -> list[tuple[int, float]]:
-    """Las posiciones de los fragmentos con su puntuación, según el modo."""
+def rank(store: Store, question: str, mode: Mode, k: int, allowed: list[int] | None) -> list[tuple[int, float]]:
+    """Las posiciones de los fragmentos con su puntuación, según el modo; con `allowed`, solo entre esas."""
     if mode == "dense":
-        return dense_search(store.index, question, k)
+        return dense_search(store.index, question, k, allowed)
     if mode == "lexical":
-        return lexical_search(store.bm25, question, k)
+        return lexical_search(store.bm25, question, k, allowed)
     branches = [
-        dense_search(store.index, question, CANDIDATES_PER_BRANCH),
-        lexical_search(store.bm25, question, CANDIDATES_PER_BRANCH),
+        dense_search(store.index, question, CANDIDATES_PER_BRANCH, allowed),
+        lexical_search(store.bm25, question, CANDIDATES_PER_BRANCH, allowed),
     ]
     return reciprocal_rank_fusion(branches, k)
 
@@ -46,15 +46,22 @@ def to_hit(chunk: dict[str, Any], score: float | None, initial_rank: int | None,
     return RagHit.model_validate(card | {"score": score, "initial_rank": initial_rank, "added": added})
 
 
-def add_current_documents(store: Store, hits: list[RagHit]) -> list[RagHit]:
+def add_current_documents(store: Store, hits: list[RagHit], audience: str | None) -> list[RagHit]:
     """La regla de `buscar(…, vigentes=True)` de `12_buscar.py`: por cada pasaje de un documento sustituido, se añade
-    el primer fragmento del documento que lo sustituye que no esté ya entre los pasajes."""
+    el primer fragmento del documento que lo sustituye que no esté ya entre los pasajes (y, con `audience`, de ese
+    público: el filtro vale también para lo que se añade)."""
     ids = {h.id for h in hits}
     added = []
     for hit in hits:
         if not hit.superseded_by:
             continue
-        current = [c for c in store.chunks if c.get("code") == hit.superseded_by and c["id"] not in ids]
+        current = [
+            c
+            for c in store.chunks
+            if c.get("code") == hit.superseded_by
+            and c["id"] not in ids
+            and (audience is None or c.get("audience") == audience)
+        ]
         for chunk in current[:1]:
             added.append(to_hit(chunk, None, None, added=True))
             ids.add(chunk["id"])
@@ -76,21 +83,24 @@ def search(
     reranker: Reranker = "minilm",
     k: int = K,
     add_current: bool = True,
+    audience: str | None = None,
     index_dir: Path = INDEX_DIR,
 ) -> RagResult:
     """Los `k` pasajes más relevantes para la pregunta: los del modo, reordenados por el reranker si lo hay. Con
-    `add_current`, si sale un documento sustituido se añade el vigente (como `vigentes=True` de clase)."""
+    `add_current`, si sale un documento sustituido se añade el vigente (como `vigentes=True` de clase). Con
+    `audience` («cliente»), solo se busca entre los fragmentos de ese público: prefiltro exacto, antes de buscar."""
     store = load_store(index_dir)
+    allowed = store.allowed(audience)
     if reranker == "none":
-        ranked = rank(store, question, mode, k)
+        ranked = rank(store, question, mode, k, allowed)
         initial = {i: position for position, (i, _) in enumerate(ranked, start=1)}
     else:
         # Como `rerank` de rag-tenerife: se guarda el puesto de cada candidato antes de reordenar.
-        candidates = rank(store, question, mode, CANDIDATES)
+        candidates = rank(store, question, mode, CANDIDATES, allowed)
         initial = {i: position for position, (i, _) in enumerate(candidates, start=1)}
         ranked = rerank(reranker, question, [(i, store.chunks[i]["text"]) for i, _ in candidates])[:k]
     hits = [to_hit(store.chunks[i], s, initial[i]) for i, s in ranked]
     warnings = superseded_warnings(hits, add_current)
     if add_current:
-        hits = add_current_documents(store, hits)
+        hits = add_current_documents(store, hits, audience)
     return RagResult(question=question, mode=mode, reranker=reranker, hits=hits, warnings=warnings)

@@ -23,6 +23,12 @@ class Store:
     chunks: list[dict[str, Any]]
     bm25: Bm25
 
+    def allowed(self, audience: str | None) -> list[int] | None:
+        """Las posiciones de los fragmentos de ese público (TRAVEL-019); sin público, todas (None: sin filtro)."""
+        if audience is None:
+            return None
+        return [i for i, c in enumerate(self.chunks) if c.get("audience") == audience]
+
 
 @lru_cache(maxsize=4)
 def _load(index_dir: Path, _stamp: int) -> Store:

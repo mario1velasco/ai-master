@@ -54,11 +54,13 @@ def build_bm25(texts: list[str]) -> Bm25:
     return Bm25(docs, [Counter(d) for d in docs], idf, sum(len(d) for d in docs) / n)
 
 
-def lexical_search(bm25: Bm25, question: str, k: int) -> list[tuple[int, float]]:
-    """Las `k` posiciones con más puntos BM25 (`palabras` de clase); solo las que tienen alguno."""
+def lexical_search(bm25: Bm25, question: str, k: int, allowed: list[int] | None = None) -> list[tuple[int, float]]:
+    """Las `k` posiciones con más puntos BM25 (`palabras` de clase); solo las que tienen alguno. Con `allowed`, solo
+    esas posiciones (el mismo prefiltro que la rama densa); las estadísticas siguen siendo las de todo el corpus."""
     q = tokens(question)
     points = {}
-    for i, tf in enumerate(bm25.tf):
+    for i in range(len(bm25.tf)) if allowed is None else allowed:
+        tf = bm25.tf[i]
         length = len(bm25.docs[i])
         s = sum(
             bm25.idf.get(w, 0) * tf[w] * (K1 + 1) / (tf[w] + K1 * (1 - B + B * length / bm25.mean_length))

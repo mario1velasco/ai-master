@@ -58,6 +58,7 @@ def fragment(chunk_id: int, source: str, section: str, text: str, **card: Any) -
         "official": True,
         "reviewed": True,
         "trusted": True,
+        "audience": "cliente",
         "code": None,
         "version": None,
         "valid_from": None,
@@ -157,6 +158,7 @@ CHUNKS = [
         version="1",
         key="INT-PRO-01 v1",
         status="vigente",
+        audience="interno",
     ),
     fragment(
         7,

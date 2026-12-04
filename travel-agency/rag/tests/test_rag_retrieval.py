@@ -146,3 +146,17 @@ def test_superseded_hit_adds_current_document(index_dir: Path) -> None:
     assert any("POL-CAN-2023-01" in w and "POL-CAN-2025-02" in w for w in found.warnings)
     assert sorted((h.id, h.added) for h in both.hits) == [(4, False), (5, False)]
     assert [h.id for h in off.hits] == [4]
+
+
+def test_audience_filter_applies_before_search(index_dir: Path, fake_reranker: list[str]) -> None:
+    """AC-9: con `audience="cliente"`, ni una pregunta sobre el documento interno lo saca, y aun así salen 5; sin el
+    filtro, sí sale."""
+    question = "¿Qué comisión pactada tenemos con los proveedores hoteleros?"
+
+    filtered = search(question, audience="cliente", index_dir=index_dir)
+    unfiltered = search(question, index_dir=index_dir)
+
+    assert len(filtered.hits) == 5
+    assert all(h.audience == "cliente" for h in filtered.hits)
+    assert unfiltered.hits[0].source == "empresa/interno/relacion_proveedores.md"
+    assert unfiltered.hits[0].audience == "interno"

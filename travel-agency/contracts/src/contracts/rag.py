@@ -39,6 +39,9 @@ class RagHit(BaseModel):
     url: str | None = Field(default=None, description="URL de la fuente original, si la tiene.")
     official: bool = Field(description="True si es una fuente oficial (leyes, ministerios, EASA…).")
     trusted: bool = Field(description="False si es contenido de terceros no fiable (tabiji, `empresa/pruebas/`).")
+    audience: str | None = Field(
+        default=None, description="Público del documento: cliente o interno («Público:» de la cabecera de `empresa/`)."
+    )
     code: str | None = Field(default=None, description="Código del documento de `empresa/` (p. ej. POL-CAN-2025-02).")
     version: str | None = Field(default=None, description="Versión del documento de `empresa/`.")
     valid_from: str | None = Field(default=None, description="Vigente desde (dd/mm/aaaa), en `empresa/`.")
