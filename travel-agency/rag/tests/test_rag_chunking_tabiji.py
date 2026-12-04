@@ -137,3 +137,22 @@ def test_tabiji_card_says_source_and_untrusted(chunks_file: Path) -> None:
         None,
         "https://tabiji.ai/api/v1/safety/fr.json",
     )
+
+
+OUR_CITIES = {
+    "París", "Niza", "Roma", "Milán", "Lisboa", "Oporto", "Fráncfort", "Múnich", "Londres", "Ámsterdam", "Nueva York",
+    "Madrid", "Barcelona", "Málaga", "Valencia", "Sevilla", "Palma", "Bilbao", "Tenerife",
+}  # fmt: skip
+
+
+def test_only_our_countries_and_cities(chunks_file: Path) -> None:
+    chunk_corpus(None, chunks_file, TABIJI)
+
+    chunks = read_chunks(chunks_file)
+    scams = [c for c in chunks if c["source"].endswith("tabiji_scams.parquet")]
+    safety = [c for c in chunks if c["source"].endswith("tabiji_safety.parquet")]
+    # De las 116 ciudades de los 8 países en tabiji, solo las 19 de nuestros aeropuertos: 145 estafas.
+    assert len(scams) == 145 and {c["city"] for c in scams} == OUR_CITIES
+    # Países Bajos no tiene fila en `safety`: solo da las estafas de Ámsterdam, sin error.
+    assert {c["country"] for c in safety} == COUNTRIES - {"Países Bajos"}
+    assert {c["city"] for c in chunks if c["country"] == "Países Bajos"} == {"Ámsterdam"}
