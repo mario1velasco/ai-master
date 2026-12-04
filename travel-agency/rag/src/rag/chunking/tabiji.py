@@ -35,7 +35,68 @@ OUR_CITIES = {
     "Bilbao": ("Bilbao", "España"),
     "Tenerife": ("Tenerife", "España"),
 }
+# Nuestros 8 países por su código ISO (las filas de `safety`), con su nombre en español.
+OUR_COUNTRIES = {
+    "ES": "España",
+    "FR": "Francia",
+    "IT": "Italia",
+    "PT": "Portugal",
+    "DE": "Alemania",
+    "NL": "Países Bajos",
+    "GB": "Reino Unido",
+    "US": "Estados Unidos",
+}
 TABIJI_SCAMS = "tabiji_scams.parquet"
+TABIJI_SAFETY = "tabiji_safety.parquet"
+# Las secciones de `safety` que sirven a un viajero español, con su nombre en el fragmento. Fuera: las pensadas para
+# viajeros de EE. UU. y Reino Unido (embajadas, avisos, pasos con su embajada), las frases, las estafas (ya salen de
+# `scams`) y los metadatos.
+SAFETY_SECTIONS = {
+    "emergency": "Emergencias",
+    "healthcare": "Sanidad",
+    "medications": "Medicamentos",
+    "safety": "Seguridad",
+    "cultural": "Costumbres",
+    "connectivity": "Conectividad",
+    "practical": "Datos prácticos",
+    "hospitals": "Hospitales",
+    "disasterResponse": "Catástrofes",
+}
+# Datos del JSON que no son contenido: coordenadas e ids (las URL se quitan por su valor).
+SKIPPED_KEYS = {"id", "lat", "lng"}
+
+
+def keep(key: str, value: Any) -> bool:
+    """Si un dato del JSON entra en el texto: no vacío, sin coordenadas ni ids, y sin URL."""
+    is_url = isinstance(value, str) and value.startswith(("http://", "https://"))
+    return key not in SKIPPED_KEYS and value not in (None, "", [], {}) and not is_url
+
+
+def inline(value: Any) -> str:
+    """Un valor del JSON en una línea: las listas unidas con «; » y los objetos como «clave: valor · clave: valor»."""
+    if isinstance(value, dict):
+        return " · ".join(f"{k}: {inline(v)}" for k, v in value.items() if keep(k, v))
+    if isinstance(value, list):
+        return "; ".join(inline(v) for v in value if keep("", v))
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return str(value)
+
+
+def json_text(value: Any) -> str:
+    """Una sección de `safety` como texto: una línea por dato (o por elemento, si es una lista), sin llaves."""
+    if isinstance(value, dict):
+        lines = []
+        for k, v in value.items():
+            if not keep(k, v):
+                continue
+            # Una lista de objetos (sustancias, protocolos): una línea por objeto, para que `split_long` pueda partir.
+            items = v if isinstance(v, list) and all(isinstance(x, dict) for x in v) else [v]
+            lines += [f"{k}: {inline(x)}" for x in items]
+        return "\n".join(lines)
+    if isinstance(value, list):
+        return "\n".join(inline(v) for v in value if keep("", v))
+    return inline(value)
 
 
 def scam_text(scam: dict[str, Any]) -> str:
@@ -51,34 +112,56 @@ def scam_text(scam: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def read_tabiji(tabiji_dir: Path) -> list[dict[str, Any]]:
-    """Los fragmentos de tabiji, leídos de sus Parquet con DuckDB (`read_csv_auto` de `02_capa_semantica.py`, aquí
-    `read_parquet`), como `leer_llamada()` de clase: un lector propio con su ficha, que `build` pone detrás."""
-    path = tabiji_dir / TABIJI_SCAMS
-    rows = (
-        duckdb.connect()
-        .execute(f"SELECT city, url, scams FROM read_parquet('{path.as_posix()}') ORDER BY city")
-        .fetchall()
-    )
+def tabiji_card(parquet: str, title: str, url: str | None) -> dict[str, Any]:
+    """La ficha que comparten todos los fragmentos de tabiji (como la de `leer_llamada` de clase)."""
+    return {
+        "source": f"general/tabiji/{parquet}",
+        "folder": "general",
+        "title": title,
+        "url": url,
+        "license": "CC BY 4.0",
+        "official": False,
+        "reviewed": True,
+        **dict.fromkeys(COMPANY_FIELDS),
+        "page": None,
+    }
+
+
+def read_parquet(path: Path, columns: str, order: str) -> list[tuple[Any, ...]]:
+    """Las filas de un Parquet con DuckDB (`read_csv_auto` de `02_capa_semantica.py`, aquí `read_parquet`), siempre en
+    el mismo orden."""
+    query = f"SELECT {columns} FROM read_parquet('{path.as_posix()}') ORDER BY {order}"
+    return duckdb.connect().execute(query).fetchall()
+
+
+def read_scams(tabiji_dir: Path) -> list[dict[str, Any]]:
+    """Una estafa de una de nuestras ciudades = un fragmento."""
     frags = []
-    for city, url, scams in rows:
+    for city, url, scams in read_parquet(tabiji_dir / TABIJI_SCAMS, "city, url, scams", "city"):
         if city not in OUR_CITIES:
             continue
         city_es, country_es = OUR_CITIES[city]
+        card = tabiji_card(TABIJI_SCAMS, f"tabiji · Estafas en {city_es} ({country_es})", url)
         for scam in json.loads(scams):
-            frags.append(
-                {
-                    "source": f"general/tabiji/{TABIJI_SCAMS}",
-                    "folder": "general",
-                    "title": f"tabiji · Estafas en {city_es} ({country_es})",
-                    "url": url,
-                    "license": "CC BY 4.0",
-                    "official": False,
-                    "reviewed": True,
-                    **dict.fromkeys(COMPANY_FIELDS),
-                    "section": f"{city_es} › {scam['name']}",
-                    "page": None,
-                    "text": scam_text(scam),
-                }
-            )
+            frags.append({**card, "section": f"{city_es} › {scam['name']}", "text": scam_text(scam)})
     return frags
+
+
+def read_safety(tabiji_dir: Path) -> list[dict[str, Any]]:
+    """Una sección útil de `safety` de uno de nuestros países = un fragmento."""
+    columns = ", ".join(["iso2", *SAFETY_SECTIONS])
+    frags = []
+    for iso2, *sections in read_parquet(tabiji_dir / TABIJI_SAFETY, columns, "iso2"):
+        if iso2 not in OUR_COUNTRIES:
+            continue
+        country_es = OUR_COUNTRIES[iso2]
+        card = tabiji_card(TABIJI_SAFETY, f"tabiji · Seguridad en {country_es}", None)
+        for name, raw in zip(SAFETY_SECTIONS.values(), sections, strict=True):
+            frags.append({**card, "section": f"{country_es} › {name}", "text": json_text(json.loads(raw))})
+    return frags
+
+
+def read_tabiji(tabiji_dir: Path) -> list[dict[str, Any]]:
+    """Los fragmentos de tabiji, como `leer_llamada()` de clase: un lector propio con su ficha, que `build` pone detrás
+    del Markdown. Primero las estafas y después `safety`, siempre en el mismo orden."""
+    return read_scams(tabiji_dir) + read_safety(tabiji_dir)

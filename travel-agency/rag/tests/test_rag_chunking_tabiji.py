@@ -76,3 +76,39 @@ def test_scam_is_one_chunk_with_spanish_header(markdown: Path, chunks_file: Path
     assert ring["indexed_text"].startswith(
         "tabiji · Estafas en París (Francia) · París › The Gold Ring Trick\nThe Gold Ring Trick\n"
     )
+
+
+SAFETY_SECTIONS = [
+    "Emergencias",
+    "Sanidad",
+    "Medicamentos",
+    "Seguridad",
+    "Costumbres",
+    "Conectividad",
+    "Datos prácticos",
+    "Hospitales",
+    "Catástrofes",
+]
+
+
+def test_useful_safety_sections_are_one_chunk_each(chunks_file: Path) -> None:
+    chunk_corpus(None, chunks_file, TABIJI)
+
+    chunks = read_chunks(chunks_file)
+    france = [c for c in chunks if c["title"] == "tabiji · Seguridad en Francia"]
+    # Una sección útil = un fragmento (con «(2)»… si una se parte), en este orden.
+    sections = [c["section"] for c in france if not c["section"].endswith(")")]
+    assert sections == [f"Francia › {name}" for name in SAFETY_SECTIONS]
+    texts = {c["section"]: c["text"] for c in france}
+    # El JSON, como texto: una línea por dato, sin llaves, coordenadas ni URL.
+    assert "systemType: Universal (Protection Maladie Universelle" in texts["Francia › Sanidad"]
+    assert "universal: 112" in texts["Francia › Emergencias"].splitlines()
+    assert "name: Hôpital Lariboisière" in texts["Francia › Hospitales"]
+    assert not any(token in c["text"] for c in france for token in ("{", "}", "lat:", "lng:", "http"))
+    # Las secciones de EE. UU. y Reino Unido y los metadatos no entran, ni los otros Parquet.
+    safety_names = {c["section"].split(" › ")[1].split(" (")[0] for c in chunks if "Seguridad en" in c["title"]}
+    assert safety_names == set(SAFETY_SECTIONS)
+    assert {c["source"] for c in chunks} == {
+        "general/tabiji/tabiji_scams.parquet",
+        "general/tabiji/tabiji_safety.parquet",
+    }
