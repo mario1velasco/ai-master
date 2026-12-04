@@ -12,6 +12,10 @@ from typing import Any
 
 import yaml
 
+from rag.conversion.convert import COMPANY_FOLDER, write_markdown
+
+# Lo que la cabecera de `empresa/` añade a la ficha: fuera de `empresa/` van vacíos.
+COMPANY_FIELDS = ("code", "version", "valid_from", "owner", "key", "status")
 # Una sección o página más larga se empaqueta por líneas; no parte una línea larga (MAX_PALABRAS de 10_corpus.py).
 MAX_WORDS = 320
 # La cabecera de un documento de `empresa/` (sus líneas de ficha) solo es fragmento si tiene contenido propio.
@@ -178,9 +182,9 @@ def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
         "official": metadata["official"],
         "reviewed": metadata["reviewed"],
     }
-    if metadata["folder"] == "empresa":
+    if metadata["folder"] == COMPANY_FOLDER:
         return card | company_header(body)
-    return card | dict.fromkeys(("code", "version", "valid_from", "owner", "key", "status"))
+    return card | dict.fromkeys(COMPANY_FIELDS)
 
 
 def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
@@ -214,7 +218,9 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     trocea HTML; la lista sale de la revisión de la muestra de TRAVEL-015.
     """
     card = document_card(metadata, body)
-    site = next((prefix for prefix in REMNANT_SECTIONS if metadata["source"].startswith(prefix)), None)
+    source = metadata["source"]
+    remnant_sections = next((v for prefix, v in REMNANT_SECTIONS.items() if source.startswith(prefix)), ())
+    remnant_tail = next((v for prefix, v in REMNANT_TAIL.items() if source.startswith(prefix)), None)
     frags = []
     path: list[str] = []
     for sec in HEADING_SPLIT.split(EXTERNAL_ICON.sub("", body).strip("\n")):
@@ -223,15 +229,17 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
         if heading:
             level, name = len(heading[1]), heading[2].strip()
             path = path[: level - 2] + [name] if level > 1 else []
-            if site and LINK.sub(r"\1", name) in REMNANT_SECTIONS[site]:
+            if LINK.sub(r"\1", name) in remnant_sections:
                 continue
             lines = lines[1:]
-        if site in REMNANT_TAIL and REMNANT_TAIL[site] in lines:
-            lines = lines[: lines.index(REMNANT_TAIL[site])]
+        if remnant_tail and remnant_tail in lines:
+            lines = lines[: lines.index(remnant_tail)]
         text = "\n".join(lines).strip()
         section = " › ".join(path) or "Cabecera"
         # Como en clase: sin cuerpo, nada; la cabecera, solo si tiene 25 palabras o más (en `empresa/`, la ficha).
-        if not text or (section == "Cabecera" and card["folder"] == "empresa" and word_count(text) < MIN_HEADER_WORDS):
+        if not text or (
+            section == "Cabecera" and card["folder"] == COMPANY_FOLDER and word_count(text) < MIN_HEADER_WORDS
+        ):
             continue
         for j, piece in enumerate(split_long(text)):
             frags.append({**card, "section": section + (f" ({j + 1})" if j else ""), "page": None, "text": piece})
@@ -287,11 +295,6 @@ def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
 def chunk_corpus(markdown_dir: Path, chunks_file: Path) -> ChunkingSummary:
     """Trocea todo `markdown_dir` y escribe un fragmento por línea en `chunks_file` (`main()` de 10_corpus.py)."""
     frags, documents = build(markdown_dir)
-    # Escritura atómica: primero un `.tmp` y después `replace` (`write_markdown` de la conversión, TRAVEL-015).
-    chunks_file.parent.mkdir(parents=True, exist_ok=True)
-    temporary = chunks_file.with_suffix(chunks_file.suffix + ".tmp")
-    with temporary.open("w", encoding="utf-8") as f:
-        for x in frags:
-            f.write(json.dumps(x, ensure_ascii=False) + "\n")
-    temporary.replace(chunks_file)
+    # Escritura atómica (`.tmp` y después `replace`), con la misma función que la conversión (TRAVEL-015).
+    write_markdown(chunks_file, "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in frags).encode("utf-8"))
     return ChunkingSummary(documents=documents, chunks=len(frags))

@@ -8,7 +8,7 @@ son cortos e inventados: AESA y Exteriores no están en git y los tests no puede
 from pathlib import Path
 from typing import Any
 
-from rag.conversion.convert import front_matter
+from rag.conversion.convert import front_matter, write_markdown
 
 LAW = "leyes/reglamento_prueba.md"
 # Una página de 400 palabras (40 líneas de 10): pasa de las 320 de clase y se parte por líneas en 32 + 8.
@@ -98,10 +98,12 @@ DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
 def build_markdown(markdown_dir: Path) -> Path:
     """Escribe los documentos en `markdown_dir`, en su carpeta, como los deja `python -m rag.conversion`."""
     for relative, (metadata, body) in DOCUMENTS.items():
-        path = markdown_dir / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(front_matter(metadata) + body.encode("utf-8"))
+        write_document(markdown_dir, relative, metadata, body)
     return markdown_dir
+
+
+def write_document(markdown_dir: Path, relative: str, metadata: dict[str, Any], body: str) -> None:
+    write_markdown(markdown_dir / relative, front_matter(metadata) + body.encode("utf-8"))
 
 
 # La versión anterior de la política, en `historico/` (el caso «versión derogada»). Solo la añaden los tests que la
@@ -153,6 +155,7 @@ def html_metadata(source: str, folder: str) -> dict[str, Any]:
 # una sección que solo tiene su título.
 EMPTY_PAGES_LAW = "leyes/rdl_paginas_vacias_prueba.md"
 SHORT_POLICY = "empresa/politicas/equipaje_prueba.md"
+
 
 EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
     EMPTY_PAGES_LAW: (
@@ -276,7 +279,4 @@ EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
 
 def add_document(markdown_dir: Path, relative: str) -> None:
     """Añade al `markdown/` uno de los documentos de `EXTRA_DOCUMENTS`."""
-    metadata, body = EXTRA_DOCUMENTS[relative]
-    path = markdown_dir / relative
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(front_matter(metadata) + body.encode("utf-8"))
+    write_document(markdown_dir, relative, *EXTRA_DOCUMENTS[relative])
