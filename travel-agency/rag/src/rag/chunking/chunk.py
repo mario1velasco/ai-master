@@ -247,6 +247,9 @@ def where(f: dict[str, Any]) -> str:
 def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
     """Los fragmentos de todo el corpus, con su ficha (`construir()` de clase), y cuántos documentos hay."""
     paths = sorted(markdown_dir.rglob("*.md"))
+    # Como `11_indice.py` cuando falta su entrada: se para antes de escribir nada.
+    if not paths:
+        raise SystemExit(f"Falta el Markdown en {markdown_dir}: ejecuta antes python -m rag.conversion")
     frags: list[dict[str, Any]] = []
     for path in paths:
         frags += read_document(*read_markdown(path))

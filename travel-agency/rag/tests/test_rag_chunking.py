@@ -269,3 +269,18 @@ def test_same_markdown_gives_the_same_file(markdown: Path, tmp_path: Path) -> No
     # Mismo orden de documentos y de fragmentos: los `id` (por posición) no cambian entre una vuelta y otra.
     assert first.read_bytes() == second.read_bytes()
     assert [c["id"] for c in read_chunks(first)] == list(range(len(read_chunks(first))))
+
+
+@pytest.mark.parametrize("state", ["missing", "empty"])
+def test_without_markdown_nothing_is_chunked(state: str, tmp_path: Path, chunks_file: Path) -> None:
+    markdown = tmp_path / "markdown"
+    if state == "empty":
+        markdown.mkdir()
+    chunks_file.parent.mkdir(parents=True)
+    chunks_file.write_text('{"id": 0}\n', encoding="utf-8")
+
+    with pytest.raises(SystemExit, match=r"python -m rag\.conversion"):
+        chunk_corpus(markdown, chunks_file)
+
+    # El JSONL de la vuelta anterior se queda como estaba.
+    assert chunks_file.read_text(encoding="utf-8") == '{"id": 0}\n'
