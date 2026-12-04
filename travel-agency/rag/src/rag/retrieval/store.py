@@ -1,4 +1,4 @@
-"""El índice cargado (TRAVEL-019): los vectores de FAISS, la ficha de cada fragmento y las estadísticas del BM25.
+"""El índice cargado en memoria (TRAVEL-019): los vectores de FAISS, la ficha de cada fragmento y el BM25.
 
 Como `Buscador.__init__` de `12_buscar.py` del tema 7 S2: se carga una vez y sirve para muchas búsquedas.
 """
@@ -17,26 +17,31 @@ from rag.retrieval.lexical import Bm25, build_bm25
 
 @dataclass(frozen=True, slots=True)
 class Store:
-    """El índice FAISS (la posición i es el fragmento i), sus fragmentos y el BM25 de sus `indexed_text`."""
+    """Todo lo que hace falta para buscar. Las tres piezas van en el mismo orden: la posición i de FAISS, de `chunks`
+    y de `bm25` es el mismo fragmento."""
 
-    index: Any  # faiss.Index (sin tipos en faiss)
-    chunks: list[dict[str, Any]]
-    bm25: Bm25
+    faiss_index: Any  # faiss.IndexFlatIP con un vector por fragmento (faiss no trae tipos)
+    chunks: list[dict[str, Any]]  # la ficha de cada fragmento, tal como está en `chunks.jsonl`
+    bm25: Bm25  # las estadísticas de palabras de sus `indexed_text`
 
-    def allowed(self, audience: str | None) -> list[int] | None:
-        """Las posiciones de los fragmentos de ese público (TRAVEL-019); sin público, todas (None: sin filtro)."""
+    def positions_for_audience(self, audience: str | None) -> list[int] | None:
+        """Las posiciones de los fragmentos de ese público («cliente» o «interno»). Sin público, None: no se filtra."""
         if audience is None:
             return None
-        return [i for i, c in enumerate(self.chunks) if c.get("audience") == audience]
+        return [position for position, chunk in enumerate(self.chunks) if chunk.get("audience") == audience]
 
 
 @lru_cache(maxsize=4)
-def _load(index_dir: Path, _stamp: int) -> Store:
-    chunks = [json.loads(line) for line in (index_dir / CHUNKS_FILE).read_text(encoding="utf-8").splitlines()]
-    index = faiss.read_index(str(index_dir / INDEX_FILE))
-    return Store(index, chunks, build_bm25([c["indexed_text"] for c in chunks]))
+def _read_store(index_dir: Path, info_modified_ns: int) -> Store:
+    """Lee el índice de disco. `info_modified_ns` solo sirve de clave de la caché: si se recrea el índice, cambia."""
+    lines = (index_dir / CHUNKS_FILE).read_text(encoding="utf-8").splitlines()
+    chunks = [json.loads(line) for line in lines]
+    faiss_index = faiss.read_index(str(index_dir / INDEX_FILE))
+    return Store(faiss_index, chunks, build_bm25([chunk["indexed_text"] for chunk in chunks]))
 
 
 def load_store(index_dir: Path) -> Store:
-    """Carga el índice una vez: se vuelve a leer solo si se recrea (cambia la fecha de `info.json`)."""
-    return _load(index_dir.resolve(), (index_dir / INFO_FILE).stat().st_mtime_ns)
+    """El índice de `index_dir`, leído una sola vez: se vuelve a leer solo si se recrea (cambia la fecha de
+    `info.json`, que `build_index` escribe el último)."""
+    info_modified_ns = (index_dir / INFO_FILE).stat().st_mtime_ns
+    return _read_store(index_dir.resolve(), info_modified_ns)

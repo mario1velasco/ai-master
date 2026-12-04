@@ -1,8 +1,11 @@
-"""`rag.search()` (TRAVEL-019): la pregunta entra; salen los pasajes más relevantes, con su cita.
+"""`rag.search()` (TRAVEL-019): la pregunta entra; salen los pasajes más relevantes, con su cita y su ficha.
 
 Como `Buscador.buscar` de `12_buscar.py` del tema 7 S2: tres modos (`dense` por significado, `lexical` por palabras,
 `hybrid` las dos con RRF) y, después, el reranker sobre los 20 primeros (`PROYECTO.md` §4). Y la regla de negocio de
 clase, en el código: si sale un fragmento de un documento sustituido, se avisa y se añade el documento que lo sustituye.
+
+Las funciones internas trabajan con «posiciones»: la posición i es el fragmento i del índice (FAISS, la ficha y el
+BM25 van en el mismo orden). Solo al final se convierten en pasajes (`RagHit`).
 """
 
 from pathlib import Path
@@ -20,60 +23,67 @@ Reranker = Literal["minilm", "bge", "none"]
 
 INDEX_DIR = Path(__file__).resolve().parents[3] / "index"
 # Pasajes que se devuelven (`K` de clase).
-K = 5
-# Candidatos de cada rama (`PROYECTO.md` §4; en clase, 20).
+TOP_K = 5
+# Candidatos de cada rama que entran en la fusión (`PROYECTO.md` §4; en clase, 20).
 CANDIDATES_PER_BRANCH = 50
-# La ficha de `chunks.jsonl` que va en cada pasaje (`RagHit`).
-CARD_FIELDS = tuple(f for f in RagHit.model_fields if f not in ("score", "initial_rank", "added"))
+# Los campos de la ficha de `chunks.jsonl` que lleva cada pasaje: los de `RagHit` menos los que pone la búsqueda.
+SEARCH_FIELDS = ("score", "initial_rank", "added")
+CARD_FIELDS = tuple(field for field in RagHit.model_fields if field not in SEARCH_FIELDS)
 
 
-def rank(store: Store, question: str, mode: Mode, k: int, allowed: list[int] | None) -> list[tuple[int, float]]:
-    """Las posiciones de los fragmentos con su puntuación, según el modo; con `allowed`, solo entre esas."""
+def rank_chunks(
+    store: Store, question: str, mode: Mode, k: int, allowed_positions: list[int] | None
+) -> list[tuple[int, float]]:
+    """Los `k` mejores fragmentos para la pregunta según el modo, como (posición, puntuación), de más a menos. Con
+    `allowed_positions`, solo entre esos fragmentos."""
     if mode == "dense":
-        return dense_search(store.index, question, k, allowed)
+        return dense_search(store.faiss_index, question, k, allowed_positions)
     if mode == "lexical":
-        return lexical_search(store.bm25, question, k, allowed)
-    branches = [
-        dense_search(store.index, question, CANDIDATES_PER_BRANCH, allowed),
-        lexical_search(store.bm25, question, CANDIDATES_PER_BRANCH, allowed),
-    ]
-    return reciprocal_rank_fusion(branches, k)
+        return lexical_search(store.bm25, question, k, allowed_positions)
+    # Híbrida: las dos listas, cada una con sus 50 mejores, fusionadas por su puesto.
+    by_meaning = dense_search(store.faiss_index, question, CANDIDATES_PER_BRANCH, allowed_positions)
+    by_words = lexical_search(store.bm25, question, CANDIDATES_PER_BRANCH, allowed_positions)
+    return reciprocal_rank_fusion([by_meaning, by_words], k)
 
 
 def to_hit(chunk: dict[str, Any], score: float | None, initial_rank: int | None, added: bool = False) -> RagHit:
-    """El pasaje con la ficha de su fragmento (pydantic la valida al leerla de `chunks.jsonl`)."""
-    card = {f: chunk.get(f) for f in CARD_FIELDS}
+    """El pasaje de un fragmento: su ficha más lo que pone la búsqueda (pydantic valida la ficha al leerla)."""
+    card = {field: chunk.get(field) for field in CARD_FIELDS}
     return RagHit.model_validate(card | {"score": score, "initial_rank": initial_rank, "added": added})
 
 
 def add_current_documents(store: Store, hits: list[RagHit], audience: str | None) -> list[RagHit]:
     """La regla de `buscar(…, vigentes=True)` de `12_buscar.py`: por cada pasaje de un documento sustituido, se añade
-    el primer fragmento del documento que lo sustituye que no esté ya entre los pasajes (y, con `audience`, de ese
-    público: el filtro vale también para lo que se añade)."""
-    ids = {h.id for h in hits}
-    added = []
+    al final el primer fragmento del documento que lo sustituye, si no está ya entre los pasajes (y, con `audience`,
+    solo si es de ese público: el filtro vale también para lo que se añade)."""
+    present_ids = {hit.id for hit in hits}
+    added_hits = []
     for hit in hits:
         if not hit.superseded_by:
             continue
-        current = [
-            c
-            for c in store.chunks
-            if c.get("code") == hit.superseded_by
-            and c["id"] not in ids
-            and (audience is None or c.get("audience") == audience)
+        current_chunks = [
+            chunk
+            for chunk in store.chunks
+            if chunk.get("code") == hit.superseded_by
+            and chunk["id"] not in present_ids
+            and (audience is None or chunk.get("audience") == audience)
         ]
-        for chunk in current[:1]:
-            added.append(to_hit(chunk, None, None, added=True))
-            ids.add(chunk["id"])
-    return hits + added
+        for chunk in current_chunks[:1]:
+            added_hits.append(to_hit(chunk, score=None, initial_rank=None, added=True))
+            present_ids.add(chunk["id"])
+    return hits + added_hits
 
 
 def superseded_warnings(hits: list[RagHit], add_current: bool) -> list[str]:
-    """El aviso de `main()` de `12_buscar.py` cuando sale un documento sustituido, uno por cada sustitución; sale
-    también sin `add_current` (con `--sin-vigentes` en clase), y entonces dice que no se añade nada."""
-    then = "se añade el vigente." if add_current else "no se ha añadido el vigente."
-    pairs = dict.fromkeys((h.code, h.superseded_by) for h in hits if h.superseded_by)
-    return [f"Ha salido un documento sustituido: {old} lo sustituye {new}; {then}" for old, new in pairs]
+    """El aviso de `main()` de `12_buscar.py` cuando sale un documento sustituido, uno por cada sustitución. Sale
+    también sin `add_current` (con `--sin-vigentes` en clase), y entonces dice que no se ha añadido el vigente."""
+    ending = "se añade el vigente." if add_current else "no se ha añadido el vigente."
+    # Cada pareja (sustituido, el que lo sustituye) una sola vez, en el orden en que salen.
+    substitutions = dict.fromkeys((hit.code, hit.superseded_by) for hit in hits if hit.superseded_by)
+    return [
+        f"Ha salido un documento sustituido: {old_code} lo sustituye {new_code}; {ending}"
+        for old_code, new_code in substitutions
+    ]
 
 
 def search(
@@ -81,25 +91,40 @@ def search(
     *,
     mode: Mode = "hybrid",
     reranker: Reranker = "minilm",
-    k: int = K,
+    k: int = TOP_K,
     add_current: bool = True,
     audience: str | None = None,
     index_dir: Path = INDEX_DIR,
 ) -> RagResult:
-    """Los `k` pasajes más relevantes para la pregunta: los del modo, reordenados por el reranker si lo hay. Con
-    `add_current`, si sale un documento sustituido se añade el vigente (como `vigentes=True` de clase). Con
-    `audience` («cliente»), solo se busca entre los fragmentos de ese público: prefiltro exacto, antes de buscar."""
+    """Los `k` pasajes más relevantes para la pregunta.
+
+    Args:
+        question: la pregunta, tal cual.
+        mode: `dense` (significado), `lexical` (palabras, BM25) o `hybrid` (las dos, con RRF).
+        reranker: `minilm`, `bge` o `none`; si hay, reordena los 20 primeros del modo.
+        k: cuántos pasajes devolver.
+        add_current: si sale un documento sustituido, añadir el vigente (`vigentes=True` de clase).
+        audience: «cliente» para buscar solo entre lo que puede ver el cliente (prefiltro exacto); None, todo.
+        index_dir: la carpeta del índice (la de `python -m rag.indexing`).
+    """
     store = load_store(index_dir)
-    allowed = store.allowed(audience)
+    allowed_positions = store.positions_for_audience(audience)
+
+    # 1. Buscar: los k mejores del modo o, con reranker, los 20 mejores reordenados por él.
     if reranker == "none":
-        ranked = rank(store, question, mode, k, allowed)
-        initial = {i: position for position, (i, _) in enumerate(ranked, start=1)}
+        final_ranking = rank_chunks(store, question, mode, k, allowed_positions)
+        rank_before_rerank = {position: rank for rank, (position, _) in enumerate(final_ranking, start=1)}
     else:
+        candidates = rank_chunks(store, question, mode, CANDIDATES, allowed_positions)
         # Como `rerank` de rag-tenerife: se guarda el puesto de cada candidato antes de reordenar.
-        candidates = rank(store, question, mode, CANDIDATES, allowed)
-        initial = {i: position for position, (i, _) in enumerate(candidates, start=1)}
-        ranked = rerank(reranker, question, [(i, store.chunks[i]["text"]) for i, _ in candidates])[:k]
-    hits = [to_hit(store.chunks[i], s, initial[i]) for i, s in ranked]
+        rank_before_rerank = {position: rank for rank, (position, _) in enumerate(candidates, start=1)}
+        candidate_texts = [(position, store.chunks[position]["text"]) for position, _ in candidates]
+        final_ranking = rerank(reranker, question, candidate_texts)[:k]
+
+    # 2. Convertir las posiciones en pasajes con su ficha.
+    hits = [to_hit(store.chunks[position], score, rank_before_rerank[position]) for position, score in final_ranking]
+
+    # 3. La regla del documento sustituido: avisar y, con `add_current`, añadir el vigente.
     warnings = superseded_warnings(hits, add_current)
     if add_current:
         hits = add_current_documents(store, hits, audience)
