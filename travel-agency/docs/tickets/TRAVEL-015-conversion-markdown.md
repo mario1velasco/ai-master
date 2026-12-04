@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`, `contracts/`) |
-| Estado | Hecho salvo la revisión de la muestra (2026-12-03): 20 criterios en verde (AC-15 a AC-20, tras la revisión del código); Sanidad espera TRAVEL-016 |
+| Estado | Hecho (2026-12-04): 20 criterios en verde (AC-15 a AC-20, tras la revisión del código); corpus real convertido (43/43, Sanidad con TRAVEL-016); muestra revisada con Mario |
 | Creado | 2026-12-02 (borrador) · criterios el 2026-12-03 |
 | Etiquetas | rag, fase-4, conversión, corpus, observabilidad |
 
@@ -274,8 +274,21 @@ fragmento son la ficha de cada trozo: se montan al trocear, en la fase 8.
 - [x] `uv run ruff check .`, `uv run ruff format .` y `uv run ty check` en verde
 - [x] Corpus real convertido (con la lectura de TRAVEL-016 para Sanidad, o fallido `missing_reading` si aún no está):
       42 convertidos, 1 fallido (Sanidad, `missing_reading`), 12 con avisos (los esperados, en `rag/AGENTS.md`)
-- [ ] **Pendiente:** revisión de una muestra con Mario (`PROYECTO.md` §9): una ley, Sanidad, un HTML de cada sitio y un documento de
-      `empresa/`, frente al original (títulos, tablas, páginas vacías, texto perdido)
+- [x] Revisión de una muestra con Mario (`PROYECTO.md` §9), el 2026-12-04, frente al original (títulos, tablas,
+      páginas vacías, texto perdido):
+      - **Leyes** (las 4; en detalle el 261/2004): 0 páginas distintas de la capa de texto, páginas que cuadran
+        (7, 33, 8 y 104), ninguna vacía. Sin títulos `#` («Artículo 7» es una línea de texto, como en clase) y sin
+        tablas (las 2 que `find_tables` ve en el 2027/97 son el maquetado de los considerandos).
+      - **Sanidad**: revisada en TRAVEL-016 (AC-3), con sus errores de letras corregidos y las omisiones aceptadas.
+      - **HTML** (los 11: Tu Europa, EASA, AESA, Exteriores): títulos con su jerarquía, sin tablas en el original,
+        ninguna palabra del `<main>` perdida (las que salían en el recuento eran palabras partidas por negritas o
+        capitulares, enteras en el Markdown).
+      - **`empresa/`** (los 26): texto idéntico al original; las tablas (p. ej. penalizaciones de cancelación) bien.
+      - **Aceptado y se trata al trocear en la fase 8** (decidido con Mario): las palabras partidas con guion al
+        final de línea en las leyes («pasa-/jeros»: 89 en el 261/2004, 26 en el 2027/97), como en clase; y los
+        restos de página de los HTML: «Compartir esta página» y «Elegir país Abrir Cerrar» (Tu Europa), «Más
+        información» con noticias del ministerio (Exteriores), «¿No encuentras lo que buscas? / Contacta» (AESA) y
+        el icono `<!-- imagen: Se abre en ventana nueva -->` dentro de los enlaces (Exteriores).
 - [x] `rag/AGENTS.md`, `contracts/AGENTS.md`, `AGENTS.md` raíz (fila 4 y contratos pendientes) y la fila de
       `docs/AGENTS.md` actualizados; decisión pendiente 2 de `PROYECTO.md` marcada como resuelta
 - [x] Commits sin atribución a la IA
@@ -294,5 +307,6 @@ fragmento son la ficha de cada trozo: se montan al trocear, en la fase 8.
 - `official: false` solo en `empresa/`; tabiji (también no oficial) no pasa por esta fase.
 
 **Preguntas abiertas**
-- Ninguna para empezar. La revisión de la muestra puede pedir reglas por sitio para los restos del `<main>` (migas,
-  «compartir», noticias de Exteriores); por defecto se filtran al trocear en la fase 8.
+- Ninguna. La revisión de la muestra (2026-12-04) confirmó que los restos del `<main>` y los guiones de fin de
+  línea de las leyes no se tratan aquí: se filtran o se unen al trocear en la fase 8 (lista en la Definición de
+  hecho y en `rag/AGENTS.md`).

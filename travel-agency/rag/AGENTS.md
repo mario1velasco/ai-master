@@ -2,8 +2,8 @@
 
 > Estado: **fase 4 hecha** (TRAVEL-015 y TRAVEL-016, 2026-12-03). `python -m rag.conversion` convierte los 43
 > documentos del corpus a `markdown/` con metadata; la guía de Sanidad, desde su lectura guardada de PaddleOCR-VL
-> (con errores de letras anotados en TRAVEL-016, cada página «sin revisar»). Falta la revisión de la muestra de
-> TRAVEL-015 con Mario. Siguiente: la fase 8 (búsqueda).
+> (con errores de letras corregidos en TRAVEL-016, cada página «sin revisar»). Muestra revisada con Mario el
+> 2026-12-04. Siguiente: la fase 8 (búsqueda).
 
 ## Propósito
 
@@ -129,6 +129,11 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   internos con espacios cuentan como palabras. Una página con menos de 25 caracteres se avisa como «sin texto».
 - **Git**: `markdown/` va a git salvo `seguridad/aesa/` y `seguridad/exteriores/` (uso privado; el repo es público).
   Las cabeceras y pies repetidos de los PDF siguen en el Markdown: se quitan al trocear (fase 8), como `ruido_pdf`.
+- **Para la fase 8 (revisión de la muestra, 2026-12-04)**: al trocear, unir las palabras partidas con guion al final
+  de línea de las leyes («pasa-/jeros»; 89 en el 261/2004 y 26 en el 2027/97) y quitar los restos de página de los
+  HTML: «Compartir esta página» con sus redes y «Elegir país Abrir Cerrar» (Tu Europa), «Más información» con
+  noticias del ministerio (Exteriores), «¿No encuentras lo que buscas? / Contacta» (AESA) y el icono
+  `<!-- imagen: Se abre en ventana nueva -->` dentro de los enlaces (Exteriores).
 - Si cambia un original, vuelve a lanzar el comando: reescribe todos los `.md`. Si un original sale del corpus, su
   `.md` no se borra solo: bórralo a mano.
 
