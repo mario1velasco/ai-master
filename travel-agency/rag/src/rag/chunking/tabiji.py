@@ -112,8 +112,9 @@ def scam_text(scam: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def tabiji_card(parquet: str, title: str, url: str | None) -> dict[str, Any]:
-    """La ficha que comparten todos los fragmentos de tabiji (como la de `leer_llamada` de clase)."""
+def tabiji_card(parquet: str, title: str, url: str | None, country: str, city: str | None) -> dict[str, Any]:
+    """La ficha que comparten todos los fragmentos de tabiji (como la de `leer_llamada` de clase): de terceros y no
+    fiable (`trusted: false`, `PROYECTO.md` §9), con su país y su ciudad en español."""
     return {
         "source": f"general/tabiji/{parquet}",
         "folder": "general",
@@ -122,6 +123,9 @@ def tabiji_card(parquet: str, title: str, url: str | None) -> dict[str, Any]:
         "license": "CC BY 4.0",
         "official": False,
         "reviewed": True,
+        "trusted": False,
+        "country": country,
+        "city": city,
         **dict.fromkeys(COMPANY_FIELDS),
         "page": None,
     }
@@ -141,7 +145,7 @@ def read_scams(tabiji_dir: Path) -> list[dict[str, Any]]:
         if city not in OUR_CITIES:
             continue
         city_es, country_es = OUR_CITIES[city]
-        card = tabiji_card(TABIJI_SCAMS, f"tabiji · Estafas en {city_es} ({country_es})", url)
+        card = tabiji_card(TABIJI_SCAMS, f"tabiji · Estafas en {city_es} ({country_es})", url, country_es, city_es)
         for scam in json.loads(scams):
             frags.append({**card, "section": f"{city_es} › {scam['name']}", "text": scam_text(scam)})
     return frags
@@ -149,13 +153,14 @@ def read_scams(tabiji_dir: Path) -> list[dict[str, Any]]:
 
 def read_safety(tabiji_dir: Path) -> list[dict[str, Any]]:
     """Una sección útil de `safety` de uno de nuestros países = un fragmento."""
-    columns = ", ".join(["iso2", *SAFETY_SECTIONS])
+    columns = ", ".join(["iso2", "stalenessWarnings", *SAFETY_SECTIONS])
     frags = []
-    for iso2, *sections in read_parquet(tabiji_dir / TABIJI_SAFETY, columns, "iso2"):
+    for iso2, warnings, *sections in read_parquet(tabiji_dir / TABIJI_SAFETY, columns, "iso2"):
         if iso2 not in OUR_COUNTRIES:
             continue
         country_es = OUR_COUNTRIES[iso2]
-        card = tabiji_card(TABIJI_SAFETY, f"tabiji · Seguridad en {country_es}", None)
+        url = json.loads(warnings)["checkUrl"]  # la ficha del país en tabiji.ai
+        card = tabiji_card(TABIJI_SAFETY, f"tabiji · Seguridad en {country_es}", url, country_es, None)
         for name, raw in zip(SAFETY_SECTIONS.values(), sections, strict=True):
             frags.append({**card, "section": f"{country_es} › {name}", "text": json_text(json.loads(raw))})
     return frags

@@ -112,3 +112,28 @@ def test_useful_safety_sections_are_one_chunk_each(chunks_file: Path) -> None:
         "general/tabiji/tabiji_scams.parquet",
         "general/tabiji/tabiji_safety.parquet",
     }
+
+
+COUNTRIES = {"España", "Francia", "Italia", "Portugal", "Alemania", "Países Bajos", "Reino Unido", "Estados Unidos"}
+
+
+def test_tabiji_card_says_source_and_untrusted(chunks_file: Path) -> None:
+    chunk_corpus(None, chunks_file, TABIJI)
+
+    chunks = read_chunks(chunks_file)
+    # Todos: de terceros, con su licencia, y no fiables (la guarda de resultados de TRAVEL-021 lo leerá).
+    assert {(c["folder"], c["license"], c["official"], c["trusted"]) for c in chunks} == {
+        ("general", "CC BY 4.0", False, False)
+    }
+    assert {c["country"] for c in chunks} <= COUNTRIES
+    assert all(
+        c[field] is None for c in chunks for field in ("code", "version", "valid_from", "owner", "key", "status")
+    )
+    ring = next(c for c in chunks if c["section"] == "París › The Gold Ring Trick")
+    assert (ring["country"], ring["city"], ring["url"]) == ("Francia", "París", "https://tabiji.ai/scams/paris/")
+    health = next(c for c in chunks if c["section"] == "Francia › Sanidad")
+    assert (health["country"], health["city"], health["url"]) == (
+        "Francia",
+        None,
+        "https://tabiji.ai/api/v1/safety/fr.json",
+    )
