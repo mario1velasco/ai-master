@@ -248,3 +248,20 @@ def test_empty_safety_section_skipped_and_long_one_split(tmp_path: Path, chunks_
         "Francia › Datos prácticos",
         "Francia › Catástrofes",
     ]
+
+
+@pytest.mark.parametrize("missing", ["tabiji_scams.parquet", "tabiji_safety.parquet"])
+def test_missing_tabiji_parquet_stops_without_writing(
+    missing: str, markdown: Path, tmp_path: Path, chunks_file: Path
+) -> None:
+    tabiji = tmp_path / "tabiji"
+    write_tabiji(tabiji, {"safety": {"overallRisk": "low"}})
+    (tabiji / missing).unlink()
+    chunks_file.parent.mkdir(parents=True)
+    chunks_file.write_text('{"id": 0}\n', encoding="utf-8")
+
+    # Como cuando falta el Markdown (`11_indice.py`): para nombrando lo que falta, sin escribir nada.
+    with pytest.raises(SystemExit, match=missing):
+        chunk_corpus(markdown, chunks_file, tabiji)
+
+    assert chunks_file.read_text(encoding="utf-8") == '{"id": 0}\n'

@@ -174,4 +174,8 @@ def read_safety(tabiji_dir: Path) -> list[dict[str, Any]]:
 def read_tabiji(tabiji_dir: Path) -> list[dict[str, Any]]:
     """Los fragmentos de tabiji, como `leer_llamada()` de clase: un lector propio con su ficha, que `build` pone detrás
     del Markdown. Primero las estafas y después `safety`, siempre en el mismo orden."""
+    # Como `11_indice.py` cuando falta su entrada: se para antes de escribir nada.
+    for parquet in (TABIJI_SCAMS, TABIJI_SAFETY):
+        if not (tabiji_dir / parquet).exists():
+            raise SystemExit(f"Falta {tabiji_dir / parquet}: se descarga desde su fila en rag/corpus/SOURCES.md")
     return read_scams(tabiji_dir) + read_safety(tabiji_dir)
