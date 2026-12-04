@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from chunking_markdown import build_markdown
 from conversion_corpus import build_corpus
-from retrieval_fixtures import FakeEncoder
+from retrieval_fixtures import FakeCrossEncoder, FakeEncoder
 
 from telemetry import close_log_files, configure, get_config
 
@@ -42,3 +42,16 @@ def fake_encoder(monkeypatch: pytest.MonkeyPatch) -> FakeEncoder:
     encoder = FakeEncoder()
     monkeypatch.setattr("rag.embeddings.load_model", lambda: encoder)
     return encoder
+
+
+@pytest.fixture
+def fake_reranker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Rerankers falsos (TRAVEL-019); devuelve la lista de los modelos que se pidieron cargar, en orden."""
+    loaded: list[str] = []
+
+    def load(name: str) -> FakeCrossEncoder:
+        loaded.append(name)
+        return FakeCrossEncoder(name)
+
+    monkeypatch.setattr("rag.retrieval.rerank.load_model", load)
+    return loaded

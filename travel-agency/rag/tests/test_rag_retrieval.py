@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from retrieval_fixtures import CHUNKS, FakeEncoder, write_chunks
+from retrieval_fixtures import CHUNKS, CHUNKS_BY_ID, FakeEncoder, write_chunks
 
 from contracts.rag import RagResult
 from rag import search
@@ -40,3 +40,38 @@ def test_modes_rank_by_meaning_words_or_both(index_dir: Path) -> None:
     expected = {i: sum(1 / (60 + r[i]) for r in (ranks(dense), ranks(lexical)) if i in r) for i in ranks(dense)}
     assert {h.id: h.score for h in hybrid.hits} == pytest.approx(expected)
     assert [h.score for h in hybrid.hits] == sorted(expected.values(), reverse=True)
+
+
+# La ficha que lleva cada pasaje, tal como está en `chunks.jsonl`.
+CARD = (
+    "citation",
+    "text",
+    "source",
+    "folder",
+    "title",
+    "section",
+    "page",
+    "url",
+    "official",
+    "trusted",
+    "code",
+    "version",
+    "valid_from",
+    "status",
+    "superseded_by",
+    "country",
+    "city",
+)
+
+
+def test_search_returns_top_passages_with_card(index_dir: Path, fake_reranker: list[str]) -> None:
+    """AC-2: por defecto (híbrida + mMiniLM), hasta 5 pasajes de más a menos relevante, cada uno con su ficha."""
+    result = search("¿Qué vacunas necesito antes de viajar en taxi?", index_dir=index_dir)
+
+    assert (result.mode, result.reranker) == ("hybrid", "minilm")
+    assert len(result.hits) == 5 < len(CHUNKS)
+    assert result.hits[0].id == 1
+    assert [h.score for h in result.hits] == sorted((h.score for h in result.hits), reverse=True)
+    for hit in result.hits:
+        assert {k: getattr(hit, k) for k in CARD} == {k: CHUNKS_BY_ID[hit.id].get(k) for k in CARD}
+    assert 3 in {h.id for h in result.hits}  # el de tabiji: no oficial, no fiable, con su país y su ciudad
