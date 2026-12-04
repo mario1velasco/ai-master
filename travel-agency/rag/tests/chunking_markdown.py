@@ -13,6 +13,8 @@ from rag.conversion.convert import front_matter
 LAW = "leyes/reglamento_prueba.md"
 # Una página de 400 palabras (40 líneas de 10): pasa de las 320 de clase y se parte por líneas en 32 + 8.
 LONG_PAGE = "".join(f"Línea {n} del artículo 3 con diez palabras de relleno.\n" for n in range(1, 41))
+# Lo mismo en una sección de Markdown: 40 líneas de 10 palabras.
+LONG_SECTION = "".join(f"Teléfono {n} del consulado con diez palabras de relleno.\n" for n in range(1, 41))
 EXTERIORES = "seguridad/exteriores/exteriores_prueba.md"
 POLICY = "empresa/politicas/cancelacion_prueba.md"
 
@@ -55,7 +57,10 @@ DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "## Francia\n\n"
         "Recomendaciones vigentes a 7 de noviembre de 2026.\n\n"
         "### Seguridad\n\n"
-        "Es aconsejable adoptar un mínimo de precauciones en los transportes públicos.\n",
+        "Es aconsejable adoptar un mínimo de precauciones en los transportes públicos.\n\n"
+        "#### En París\n\n"
+        "Cuidado con los carteristas en el metro.\n\n"
+        "### Direcciones y teléfonos\n\n" + LONG_SECTION,
     ),
     POLICY: (
         {

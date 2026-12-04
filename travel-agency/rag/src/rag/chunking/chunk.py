@@ -16,6 +16,9 @@ import yaml
 MAX_WORDS = 320
 # La marca de página que escribe la conversión (TRAVEL-015): `<!-- página 34 -->` o con su nota de lectura.
 PAGE_MARKER = re.compile(r"^<!-- página (\d+)[^>]*-->\n", re.MULTILINE)
+# Dónde empieza una sección: una línea con «# », «## » o «### » (en clase, solo «## »: `re.split(r"\n(?=## )")`).
+HEADING_SPLIT = re.compile(r"\n(?=#{1,3} )")
+HEADING = re.compile(r"^(#{1,3}) (.+)$")
 
 
 @dataclass(slots=True)
@@ -78,11 +81,38 @@ def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     return frags
 
 
+def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
+    """Un Markdown (HTML convertido o `empresa/`) por secciones (`leer_md()` de clase).
+
+    Desvío aprobado: clase corta solo en «## »; aquí en «# », «## » y «### », y la sección es la ruta de títulos
+    desde el «##» («Francia › Seguridad»): el «#» es el título de la página. Un «####» no corta. Lo que va antes del
+    primer «##» es la cabecera, como en clase.
+    """
+    card = document_card(metadata)
+    frags = []
+    path: list[str] = []
+    for sec in HEADING_SPLIT.split(body.strip("\n")):
+        lines = sec.splitlines()
+        heading = HEADING.match(lines[0])
+        if heading:
+            level, name = len(heading[1]), heading[2].strip()
+            path = path[: level - 2] + [name] if level > 1 else []
+            text = "\n".join(lines[1:]).strip()
+        else:
+            text = sec.strip()
+        if not text:
+            continue
+        section = " › ".join(path) or "Cabecera"
+        for j, piece in enumerate(split_long(text)):
+            frags.append({**card, "section": section + (f" ({j + 1})" if j else ""), "page": None, "text": piece})
+    return frags
+
+
 def read_document(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
-    """Los fragmentos de un documento: por página si es un PDF convertido (lleva `pages`); si no, entero."""
+    """Los fragmentos de un documento: por página si es un PDF convertido (lleva `pages`); si no, por secciones."""
     if "pages" in metadata:
         return read_pages(metadata, body)
-    return [{**document_card(metadata), "section": "", "page": None, "text": body.strip()}]
+    return read_sections(metadata, body)
 
 
 def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:

@@ -71,3 +71,23 @@ def test_pdf_documents_are_chunked_by_page(markdown: Path, chunks_file: Path) ->
     first, second = law[2]["text"].splitlines(), law[3]["text"].splitlines()
     assert (len(first), len(second)) == (32, 8)
     assert first[0].startswith("Línea 1 ") and second[-1].startswith("Línea 40 ")
+
+
+def test_markdown_is_cut_by_headings_up_to_h3(markdown: Path, chunks_file: Path) -> None:
+    chunk_corpus(markdown, chunks_file)
+
+    page = [c for c in read_chunks(chunks_file) if c["source"] == "seguridad/exteriores/exteriores_prueba.html"]
+    # La ruta empieza en el «##»: el «#» es el título de la página y, sin texto debajo, no da fragmento.
+    assert [chunk["section"] for chunk in page] == [
+        "Francia",
+        "Francia › Seguridad",
+        "Francia › Direcciones y teléfonos",
+        "Francia › Direcciones y teléfonos (2)",
+    ]
+    assert [chunk["page"] for chunk in page] == [None] * 4
+    _, security, phones, phones_2 = page
+    assert security["citation"] == "exteriores_prueba.html · Francia › Seguridad"
+    # Un «####» no corta: su texto sigue en la sección de su «###».
+    assert "#### En París" in security["text"] and "carteristas" in security["text"]
+    # Más de 320 palabras: se parte por líneas.
+    assert phones["text"].startswith("Teléfono 1 ") and phones_2["text"].splitlines()[-1].startswith("Teléfono 40 ")
