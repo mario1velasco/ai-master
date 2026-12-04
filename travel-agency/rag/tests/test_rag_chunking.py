@@ -12,10 +12,12 @@ from chunking_markdown import (
     CONSOLIDATED_LAW,
     DOCUMENTS,
     EASA,
+    EMPTY_PAGES_LAW,
     EXTERIORES_NEWS,
     HEALTH_GUIDE,
     POLICY,
     POLICY_V1,
+    SHORT_POLICY,
     TU_EUROPA,
     add_document,
     build_markdown,
@@ -227,3 +229,17 @@ def test_html_page_remnants_are_removed(markdown: Path, chunks_file: Path) -> No
     assert "[Registro de viajeros" in italy and "registroviajeros.exteriores.gob.es" in italy
     assert "Se abre en ventana nueva (" not in italy
     assert texts["easa_prueba.html · Cabecera"] == "Some items are forbidden on board."
+
+
+def test_parts_without_text_give_no_chunk(markdown: Path, chunks_file: Path) -> None:
+    for document in (EMPTY_PAGES_LAW, SHORT_POLICY):
+        add_document(markdown, document)
+
+    chunk_corpus(markdown, chunks_file)
+
+    chunks = read_chunks(chunks_file)
+    # La página 2 solo tiene ruido del BOE y la 3 está vacía: ninguna da fragmento.
+    assert [c["page"] for c in chunks if c["source"] == "leyes/rdl_paginas_vacias_prueba.pdf"] == [1]
+    # La cabecera de empresa/ (15 palabras, menos de 25) y «## Equipaje especial», sin texto, tampoco.
+    assert [c["section"] for c in chunks if c["source"] == SHORT_POLICY] == ["Equipaje de mano"]
+    assert all(chunk["text"].strip() for chunk in chunks)

@@ -149,7 +149,41 @@ def html_metadata(source: str, folder: str) -> dict[str, Any]:
     }
 
 
+# Partes sin texto: una ley con una página que solo es ruido y otra vacía, y una política con la cabecera corta y
+# una sección que solo tiene su título.
+EMPTY_PAGES_LAW = "leyes/rdl_paginas_vacias_prueba.md"
+SHORT_POLICY = "empresa/politicas/equipaje_prueba.md"
+
 EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
+    EMPTY_PAGES_LAW: (
+        pdf_metadata("leyes/rdl_paginas_vacias_prueba.pdf", "leyes"),
+        "<!-- página 1 -->\n"
+        "Artículo 1. Objeto.\n"
+        "Esta ley regula los derechos de los consumidores.\n"
+        "<!-- página 2 -->\n"
+        "BOLETÍN OFICIAL DEL ESTADO\n"
+        "LEGISLACIÓN CONSOLIDADA\n"
+        "Página 2\n"
+        "<!-- página 3 -->\n",
+    ),
+    SHORT_POLICY: (
+        {
+            "source": SHORT_POLICY,
+            "title": "Viajes Nimbo · Política de equipaje",
+            "license": "Apache 2.0 (nuestros)",
+            "folder": "empresa",
+            "official": False,
+            "method": "copy",
+            "reviewed": True,
+        },
+        "# Viajes Nimbo · Política de equipaje\n"
+        "Documento POL-EQU-01 · Versión 1 · Vigente desde 01/03/2025\n"
+        "Responsable: Operaciones\n"
+        "Ámbito: politicas · Público: cliente\n\n"
+        "## Equipaje especial\n\n"
+        "## Equipaje de mano\n"
+        "Una pieza de hasta 8 kg por pasajero.\n",
+    ),
     TU_EUROPA: (
         html_metadata("salud/tueuropa_prueba.html", "salud"),
         "# Cobertura médica para estancias temporales\n\n"

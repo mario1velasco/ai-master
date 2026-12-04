@@ -14,6 +14,8 @@ import yaml
 
 # Una sección o página más larga se empaqueta por líneas; no parte una línea larga (MAX_PALABRAS de 10_corpus.py).
 MAX_WORDS = 320
+# La cabecera de un documento de `empresa/` (sus líneas de ficha) solo es fragmento si tiene contenido propio.
+MIN_HEADER_WORDS = 25
 # La marca de página que escribe la conversión (TRAVEL-015): `<!-- página 34 -->` o con su nota de lectura.
 PAGE_MARKER = re.compile(r"^<!-- página (\d+)[^>]*-->\n", re.MULTILINE)
 # Dónde empieza una sección: una línea con «# », «## » o «### » (en clase, solo «## »: `re.split(r"\n(?=## )")`).
@@ -188,6 +190,8 @@ def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
         lines = [line.strip() for line in page.splitlines() if line.strip()]
         lines = [line for line, reason in clean(lines) if not reason]
         lines = join_lines(HYPHEN_BREAK.sub(r"\1\2", "\n".join(lines)).splitlines())
+        if not lines:  # una página sin texto, o solo con ruido, no da fragmento (desvío: clase no tenía ninguna)
+            continue
         for j, piece in enumerate(split_long("\n".join(lines))):
             frags.append({**card, "section": f"({j + 1})" if j else "", "page": int(n), "text": piece})
     return frags
@@ -219,9 +223,10 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
         if site in REMNANT_TAIL and REMNANT_TAIL[site] in lines:
             lines = lines[: lines.index(REMNANT_TAIL[site])]
         text = "\n".join(lines).strip()
-        if not text:
-            continue
         section = " › ".join(path) or "Cabecera"
+        # Como en clase: sin cuerpo, nada; la cabecera, solo si tiene 25 palabras o más (en `empresa/`, la ficha).
+        if not text or (section == "Cabecera" and card["folder"] == "empresa" and word_count(text) < MIN_HEADER_WORDS):
+            continue
         for j, piece in enumerate(split_long(text)):
             frags.append({**card, "section": section + (f" ({j + 1})" if j else ""), "page": None, "text": piece})
     return frags
