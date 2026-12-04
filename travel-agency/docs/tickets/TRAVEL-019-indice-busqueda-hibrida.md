@@ -77,8 +77,11 @@ Por qué el reranker por defecto no es el de `PROYECTO.md` y por qué no se inde
   `rerank` con `CrossEncoder("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")`, el `assert` de que el reranker conserva
   los candidatos, `evaluate_ranker`), `04-indexacion-busq-efic` (FAISS); `07-RAG/src/umbra/retrieval/hybrid.py`
   (`search`: pregunta de 1 a 2.000 caracteres, traza con candidatos por rama y latencia) y `domain/models.py`
-  (`Evidence`, `SearchResult`). `Ejercicios/rag-tenerife/experimentos/rerank.py` (`rerank` con posición inicial y
-  final).
+  (`Evidence`, `SearchResult`). `Ejercicios/rag-tenerife/Velasco_Alonso_Mario_RAG_Tenerife/`:
+  `experimentos/rerank.py` (`rerank` con posición inicial y final, `assert` de que no cambia el conjunto),
+  `experimentos/chunks.py` (`crear_modelos`: embeddings en CPU y normalizados, «en CPU evita bloqueos con la GPU»;
+  `ejecutar_pruebas_chunks`: una búsqueda con el k mayor y recortar, porque la búsqueda exacta da el mismo orden) y
+  `utilidades.py` (`construir_contexto`: el contexto que llega al LLM, para `context_chars`).
 
 **Desvíos respecto al patrón de clase:**
 - **Embeddings con sentence-transformers en CPU** (`SentenceTransformer("BAAI/bge-m3")`, vectores normalizados, como

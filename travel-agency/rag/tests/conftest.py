@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from chunking_markdown import build_markdown
 from conversion_corpus import build_corpus
+from retrieval_fixtures import FakeEncoder
 
 from telemetry import close_log_files, configure, get_config
 
@@ -33,3 +34,11 @@ def log_dir(tmp_path: Path) -> Iterator[Path]:
     yield tmp_path / "logs"
     close_log_files()
     configure(log_dir=previous.log_dir, environment=previous.environment, strict=previous.strict)
+
+
+@pytest.fixture
+def fake_encoder(monkeypatch: pytest.MonkeyPatch) -> FakeEncoder:
+    """bge-m3 falso (TRAVEL-019): se sustituye la función que carga el modelo, donde la busca `rag.embeddings`."""
+    encoder = FakeEncoder()
+    monkeypatch.setattr("rag.embeddings.load_model", lambda: encoder)
+    return encoder
