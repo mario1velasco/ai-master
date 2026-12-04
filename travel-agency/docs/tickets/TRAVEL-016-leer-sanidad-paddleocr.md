@@ -111,8 +111,9 @@ Jetson) y `clase_03/CLAUDE.md` (tiempos: ~25 s/página en el Jetson y ~40 s/pág
     la URL de la p. 6 y la cabecera lateral «LA SALUD TAMBIEN VIAJA» sin tilde (p. 6–48), en `vl.markdown` de la
     lectura guardada, cada uno comprobado con la capa de texto o con la imagen. La lista va en la cabecera del JSON
     (`correcciones`: páginas, leído, corregido y con qué se comprobó); si se vuelve a leer con PaddleOCR, hay que
-    volver a aplicarla. Siguen sin corregir las omisiones (números del índice de la p. 5, leyenda del mapa de la
-    p. 19). Las páginas siguen «sin revisar»: solo se han corregido los errores encontrados.
+    volver a aplicarla. Las omisiones (números del índice de la p. 5, leyenda del mapa de la p. 19) se aceptan
+    sin corregir (decidido con Mario el 2026-12-04): son mínimas y no importan para el proyecto; corregirlas queda
+    como opcional. Las páginas siguen «sin revisar»: solo se han corregido los errores encontrados.
 
 ### Casos límite
 
