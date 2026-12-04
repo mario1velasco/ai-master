@@ -9,14 +9,17 @@ BM25 van en el mismo orden). Solo al final se convierten en pasajes (`RagHit`).
 """
 
 from pathlib import Path
+from time import perf_counter
 from typing import Any, Literal
 
+from contracts.metrics import Component, RagMetrics, ScoreStats, Versions
 from contracts.rag import RagHit, RagResult
 from rag.retrieval.dense import dense_search
 from rag.retrieval.fusion import reciprocal_rank_fusion
 from rag.retrieval.lexical import lexical_search
 from rag.retrieval.rerank import CANDIDATES, rerank
 from rag.retrieval.store import Store, load_store
+from telemetry import span
 
 Mode = Literal["dense", "lexical", "hybrid"]
 Reranker = Literal["minilm", "bge", "none"]
@@ -86,6 +89,32 @@ def superseded_warnings(hits: list[RagHit], add_current: bool) -> list[str]:
     ]
 
 
+def elapsed_ms(started: float) -> float:
+    """Milisegundos desde `started` (un `perf_counter()`), con 3 decimales como `latency_ms` de los spans."""
+    return round((perf_counter() - started) * 1000, 3)
+
+
+def build_context(hits: list[RagHit]) -> str:
+    """El contexto que leerá el LLM: cada pasaje con su cita delante, separados por una línea en blanco
+    (`construir_contexto` de `Ejercicios/rag-tenerife/.../utilidades.py`). Con él se mide `context_chars`."""
+    return "\n\n".join(f"[{hit.citation}] (fragmento {hit.id})\n{hit.text}" for hit in hits)
+
+
+def search_metrics(hits: list[RagHit], candidate_count: int, search_ms: float, rerank_ms: float | None) -> dict:
+    """Los campos de `RagMetrics` de una búsqueda. Cuentan los pasajes que salieron de la búsqueda; los vigentes que
+    añade la regla del documento sustituido no (no son candidatos ni tienen score), pero sí entran en el contexto."""
+    found = [hit for hit in hits if not hit.added]
+    return {
+        "search_ms": search_ms,
+        "rerank_ms": rerank_ms,
+        "candidate_count": candidate_count,
+        "passages_returned": len(found),
+        "scores": ScoreStats.from_scores([hit.score for hit in found if hit.score is not None]),
+        "distinct_docs": len({hit.source for hit in found}),
+        "context_chars": len(build_context(hits)),
+    }
+
+
 def search(
     question: str,
     *,
@@ -109,23 +138,49 @@ def search(
     """
     store = load_store(index_dir)
     allowed_positions = store.positions_for_audience(audience)
+    versions = Versions(index_version=store.fingerprint)
+    with span(
+        "rag.search", component=Component.rag, metrics_cls=RagMetrics, input_text=question, versions=versions
+    ) as search_span:
+        # 1. Buscar: los k mejores del modo o, con reranker, los 20 mejores reordenados por él.
+        started = perf_counter()
+        if reranker == "none":
+            final_ranking = rank_chunks(store, question, mode, k, allowed_positions)
+            candidate_count = len(final_ranking)
+            rank_before_rerank = {position: rank for rank, (position, _) in enumerate(final_ranking, start=1)}
+            search_ms, rerank_ms = elapsed_ms(started), None
+        else:
+            candidates = rank_chunks(store, question, mode, CANDIDATES, allowed_positions)
+            candidate_count = len(candidates)
+            search_ms = elapsed_ms(started)
+            # Como `rerank` de rag-tenerife: se guarda el puesto de cada candidato antes de reordenar.
+            rank_before_rerank = {position: rank for rank, (position, _) in enumerate(candidates, start=1)}
+            candidate_texts = [(position, store.chunks[position]["text"]) for position, _ in candidates]
+            started = perf_counter()
+            final_ranking = rerank(reranker, question, candidate_texts)[:k]
+            rerank_ms = elapsed_ms(started)
 
-    # 1. Buscar: los k mejores del modo o, con reranker, los 20 mejores reordenados por él.
-    if reranker == "none":
-        final_ranking = rank_chunks(store, question, mode, k, allowed_positions)
-        rank_before_rerank = {position: rank for rank, (position, _) in enumerate(final_ranking, start=1)}
-    else:
-        candidates = rank_chunks(store, question, mode, CANDIDATES, allowed_positions)
-        # Como `rerank` de rag-tenerife: se guarda el puesto de cada candidato antes de reordenar.
-        rank_before_rerank = {position: rank for rank, (position, _) in enumerate(candidates, start=1)}
-        candidate_texts = [(position, store.chunks[position]["text"]) for position, _ in candidates]
-        final_ranking = rerank(reranker, question, candidate_texts)[:k]
+        # 2. Convertir las posiciones en pasajes con su ficha.
+        hits = [
+            to_hit(store.chunks[position], score, rank_before_rerank[position]) for position, score in final_ranking
+        ]
 
-    # 2. Convertir las posiciones en pasajes con su ficha.
-    hits = [to_hit(store.chunks[position], score, rank_before_rerank[position]) for position, score in final_ranking]
+        # 3. La regla del documento sustituido: avisar y, con `add_current`, añadir el vigente.
+        warnings = superseded_warnings(hits, add_current)
+        if add_current:
+            hits = add_current_documents(store, hits, audience)
 
-    # 3. La regla del documento sustituido: avisar y, con `add_current`, añadir el vigente.
-    warnings = superseded_warnings(hits, add_current)
-    if add_current:
-        hits = add_current_documents(store, hits, audience)
-    return RagResult(question=question, mode=mode, reranker=reranker, hits=hits, warnings=warnings)
+        # 4. Las métricas del span (`PROYECTO.md` §8): se escriben al cerrarlo.
+        search_span.fields.update(search_metrics(hits, candidate_count, search_ms, rerank_ms))
+        search_span.attributes["added_current"] = sum(hit.added for hit in hits)
+        search_span.output_text = build_context(hits)
+    metrics = search_span.metrics if isinstance(search_span.metrics, RagMetrics) else None
+    return RagResult(
+        question=question,
+        mode=mode,
+        reranker=reranker,
+        hits=hits,
+        metrics=metrics,
+        trace_id=search_span.trace_id,
+        warnings=warnings,
+    )

@@ -9,6 +9,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from contracts.metrics import RagMetrics
+
 
 class RagHit(BaseModel):
     """Un pasaje devuelto por la búsqueda, con su ficha."""
@@ -61,6 +63,12 @@ class RagResult(BaseModel):
     reranker: Literal["minilm", "bge", "none"] = Field(description="Reranker con el que se reordenó, o none.")
     hits: list[RagHit] = Field(
         default_factory=list, description="Pasajes, de más a menos relevante; al final, los vigentes añadidos."
+    )
+    metrics: RagMetrics | None = Field(
+        default=None, description="Métricas de su span `rag.search`; null solo si la telemetría no pudo registrarlas."
+    )
+    trace_id: str = Field(
+        min_length=1, description="Traza de la búsqueda: con ella se encuentran sus eventos (como en `SqlResult`)."
     )
     warnings: list[str] = Field(
         default_factory=list, description="Avisos para quien lee los pasajes (p. ej. que salió uno sustituido)."

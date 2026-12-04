@@ -1,5 +1,6 @@
 """Tests de la búsqueda (TRAVEL-019): `rag.search()` sobre un índice pequeño, con bge-m3 y el reranker falsos."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -7,9 +8,11 @@ import numpy as np
 import pytest
 from retrieval_fixtures import CHUNKS, CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
 
+from contracts.metrics import Component, RagMetrics, ScoreStats
 from contracts.rag import RagResult
 from rag import search
 from rag.indexing import build_index
+from telemetry import events_path, read_events
 
 
 @pytest.fixture
@@ -175,3 +178,41 @@ def test_untrusted_sources_marked(index_dir: Path) -> None:
         "general/tabiji/tabiji_scams.parquet",
         "empresa/pruebas/documento_trampa.md",
     }
+
+
+def rag_events() -> list[RagMetrics]:
+    """Las métricas de los spans `rag.search` escritos hoy (en la carpeta temporal del test)."""
+    events = read_events(events_path(Component.rag, datetime.now(UTC).date()))
+    return [e.metrics for e in events if isinstance(e.metrics, RagMetrics) and e.metrics.name == "rag.search"]
+
+
+def test_search_writes_span_with_metrics(tmp_path: Path, index_dir: Path, fake_reranker: list[str]) -> None:
+    """AC-11: cada búsqueda escribe su span `rag.search` con `RagMetrics`, y el resultado lleva esas métricas."""
+    question = "¿Qué vacunas necesito antes de viajar en taxi?"
+
+    reranked = search(question, index_dir=index_dir)
+    plain = search(question, reranker="none", index_dir=index_dir)
+    other_dir = tmp_path / "other_index"
+    build_index(write_chunks(tmp_path / "other.jsonl", CHUNKS[:3]), other_dir)
+    other = search(question, reranker="none", index_dir=other_dir)
+
+    assert [m.span_id for m in rag_events()] == [r.metrics.span_id for r in (reranked, plain, other) if r.metrics]
+    metrics = reranked.metrics
+    assert metrics is not None
+    assert reranked.trace_id == metrics.trace_id
+    assert metrics.search_ms >= 0
+    assert metrics.rerank_ms is not None and metrics.rerank_ms >= 0
+    assert plain.metrics is not None and plain.metrics.rerank_ms is None
+    # Todos los fragmentos son candidatos (son menos de 20) y la búsqueda devuelve 5; los vigentes que añade la regla
+    # del AC-7 no cuentan como devueltos (no salieron de la búsqueda ni tienen score): van en `added_current`.
+    found = [h for h in reranked.hits if not h.added]
+    assert (metrics.candidate_count, metrics.passages_returned) == (len(CHUNKS), len(found)) == (len(CHUNKS), 5)
+    assert metrics.attributes["added_current"] == len(reranked.hits) - len(found)
+    assert metrics.distinct_docs == len({h.source for h in found})
+    assert metrics.scores == ScoreStats.from_scores([h.score for h in found if h.score is not None])
+    # El contexto que leerá el LLM: el texto de cada pasaje con su cita delante.
+    assert metrics.context_chars > sum(len(h.text) + len(h.citation) for h in reranked.hits)
+    # La huella del índice: la misma para el mismo índice, otra si el índice cambia.
+    assert metrics.versions.index_version is not None
+    assert plain.metrics.versions.index_version == metrics.versions.index_version
+    assert other.metrics is not None and other.metrics.versions.index_version != metrics.versions.index_version

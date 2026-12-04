@@ -23,6 +23,7 @@ class Store:
     faiss_index: Any  # faiss.IndexFlatIP con un vector por fragmento (faiss no trae tipos)
     chunks: list[dict[str, Any]]  # la ficha de cada fragmento, tal como está en `chunks.jsonl`
     bm25: Bm25  # las estadísticas de palabras de sus `indexed_text`
+    fingerprint: str  # la huella del índice (de `info.json`), para `versions.index_version` del span
 
     def positions_for_audience(self, audience: str | None) -> list[int] | None:
         """Las posiciones de los fragmentos de ese público («cliente» o «interno»). Sin público, None: no se filtra."""
@@ -37,7 +38,8 @@ def _read_store(index_dir: Path, info_modified_ns: int) -> Store:
     lines = (index_dir / CHUNKS_FILE).read_text(encoding="utf-8").splitlines()
     chunks = [json.loads(line) for line in lines]
     faiss_index = faiss.read_index(str(index_dir / INDEX_FILE))
-    return Store(faiss_index, chunks, build_bm25([chunk["indexed_text"] for chunk in chunks]))
+    fingerprint = json.loads((index_dir / INFO_FILE).read_text(encoding="utf-8"))["fingerprint"]
+    return Store(faiss_index, chunks, build_bm25([chunk["indexed_text"] for chunk in chunks]), fingerprint)
 
 
 def load_store(index_dir: Path) -> Store:

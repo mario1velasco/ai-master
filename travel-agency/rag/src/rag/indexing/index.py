@@ -14,6 +14,7 @@ from pathlib import Path
 
 import faiss
 
+from contracts.metrics import short_hash
 from rag.embeddings import MODEL, embed
 
 INDEX_FILE = "index.faiss"
@@ -44,6 +45,15 @@ def build_index(chunks_file: Path, index_dir: Path, progress: bool = False) -> I
     faiss.write_index(index, str(index_dir / INDEX_FILE))
     shutil.copyfile(chunks_file, index_dir / CHUNKS_FILE)
     summary = IndexSummary(MODEL, vectors.shape[1], len(chunks), seconds, index_dir)
-    info = {"model": summary.model, "dimensions": summary.dimensions, "chunks": summary.chunks, "seconds": seconds}
+    # La huella del índice (TRAVEL-019, `versions.index_version` del span `rag.search`): cambia si cambian los
+    # fragmentos o el modelo, así cada búsqueda queda ligada al índice con el que se hizo.
+    fingerprint = short_hash(MODEL + "\n" + chunks_file.read_text(encoding="utf-8"))
+    info = {
+        "model": summary.model,
+        "dimensions": summary.dimensions,
+        "chunks": summary.chunks,
+        "seconds": seconds,
+        "fingerprint": fingerprint,
+    }
     (index_dir / INFO_FILE).write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary
