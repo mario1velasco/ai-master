@@ -156,3 +156,17 @@ def test_only_our_countries_and_cities(chunks_file: Path) -> None:
     # Países Bajos no tiene fila en `safety`: solo da las estafas de Ámsterdam, sin error.
     assert {c["country"] for c in safety} == COUNTRIES - {"Países Bajos"}
     assert {c["city"] for c in chunks if c["country"] == "Países Bajos"} == {"Ámsterdam"}
+
+
+def test_tabiji_does_not_change_markdown_chunks(markdown: Path, tmp_path: Path) -> None:
+    alone, with_tabiji = tmp_path / "alone.jsonl", tmp_path / "with_tabiji.jsonl"
+
+    chunk_corpus(markdown, alone)
+    chunk_corpus(markdown, with_tabiji, TABIJI)
+
+    def without_trusted(chunk: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in chunk.items() if k != "trusted"}
+
+    # tabiji va detrás: los fragmentos del Markdown, con sus `id`, salen iguales (salvo el campo nuevo `trusted`).
+    markdown_part = [c for c in read_chunks(with_tabiji) if not is_tabiji(c)]
+    assert [without_trusted(c) for c in markdown_part] == [without_trusted(c) for c in read_chunks(alone)]
