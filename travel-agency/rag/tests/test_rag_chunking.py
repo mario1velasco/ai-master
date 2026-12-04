@@ -91,3 +91,16 @@ def test_markdown_is_cut_by_headings_up_to_h3(markdown: Path, chunks_file: Path)
     assert "#### En París" in security["text"] and "carteristas" in security["text"]
     # Más de 320 palabras: se parte por líneas.
     assert phones["text"].startswith("Teléfono 1 ") and phones_2["text"].splitlines()[-1].startswith("Teléfono 40 ")
+
+
+def test_indexed_text_starts_with_context_header(markdown: Path, chunks_file: Path) -> None:
+    chunk_corpus(markdown, chunks_file)
+
+    chunks = {chunk["citation"]: chunk for chunk in read_chunks(chunks_file)}
+    law_page = chunks["reglamento_prueba.pdf · pág. 2"]
+    security = chunks["exteriores_prueba.html · Francia › Seguridad"]
+    # La cabecera de contexto (título del documento y su página o sección) y, debajo, el texto del fragmento.
+    assert law_page["indexed_text"] == ("Reglamento de prueba, derechos de los pasajeros · pág. 2\n" + law_page["text"])
+    assert security["indexed_text"] == (
+        "Exteriores · Recomendaciones de viaje: Prueba · Francia › Seguridad\n" + security["text"]
+    )

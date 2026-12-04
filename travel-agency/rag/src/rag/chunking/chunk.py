@@ -124,9 +124,10 @@ def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
     for f in frags:
         where = f"pág. {f['page']}" if f["page"] else f["section"]
         f["citation"] = f"{Path(f['source']).name} · {where}"
+        # El texto que se indexa: cabecera de contexto + contenido (así el fragmento se entiende aunque llegue solo).
+        f["indexed_text"] = f"{f['title']} · {where}\n{f['text']}"
     for i, f in enumerate(frags):
         f["id"] = i
-        f["indexed_text"] = f["text"]
     return frags, len(paths)
 
 
