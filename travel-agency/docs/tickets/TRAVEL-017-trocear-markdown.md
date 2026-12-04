@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`) |
-| Estado | Hecho (2026-12-04): 15 criterios, 14 con tests (17, 3 de ellos del cierre tras `simplify`) y el AC-15 con `git check-ignore`; corpus real troceado (754 fragmentos) |
+| Estado | Hecho (2026-12-04): 15 criterios, 14 con tests (25: 3 del cierre tras `simplify` y 8 de la revisión de código) y el AC-15 con `git check-ignore`; corpus real troceado (754 fragmentos) |
 | Creado | 2026-12-04 |
 | Etiquetas | rag, fase-8, chunking, corpus |
 
@@ -260,7 +260,18 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
   de EASA, y «Más información», «Preguntas frecuentes» y «Ver la principal información» de Tu Europa. Una regla
   general (80 % de líneas de enlaces) casi se lleva la lista de hospitales de «Portugal › Sanidad» y no cogía las
   de EASA: se dejan. Si alguna sale arriba en una pregunta, su título va a `REMNANT_SECTIONS`.
-- Los títulos de la FAQ de Tu Europa acaban en «Abrir Cerrar» y los enlaces de Exteriores llevan el título «Se abre
-  en ventana nueva: URL» (60 fragmentos): se dejan.
+- Los enlaces de Exteriores llevan el título «Se abre en ventana nueva: URL» (60 fragmentos): se deja.
 - La regla «sustituye a» solo ve la frase si su fragmento existe: en la v2 de cancelación está en la cabecera, que
   pasa de 25 palabras (unas 30). Si esa cabecera se acortara, la v1 dejaría de salir sustituida.
+
+**Revisión de código (`/code-review`, 2026-12-04): 10 hallazgos arreglados, con un test cada uno (8 tests)**
+- Una línea de PDF con solo caracteres invisibles ya no rompe `join_lines`, y los invisibles se quitan línea a línea
+  antes de buscar el ruido (una cabecera con U+FEFF se reconoce). El guion blando al final de línea pasa a «-».
+- La unión de guiones solo une letras con la siguiente en minúscula: un código cortado («POL-CAN-» / «2025-02»)
+  conserva su guion. En el corpus real, las 149 uniones eran de este tipo: no cambia nada.
+- Un Markdown sin cuerpo no da fragmento (antes, `IndexError`). Los subtítulos de una sección de resto también son
+  resto. El «Abrir Cerrar» del acordeón de Tu Europa se quita de los títulos (7 citas).
+- Un Markdown inválido para nombrando el archivo en todos los casos: YAML roto, no UTF-8, sin `folder`, `title`,
+  `license`, `official` o `reviewed`, y un PDF sin marca de página o con texto antes de la primera.
+- La regla «sustituye a» solo la aplican los documentos con código (`empresa/`), sin cambiar la regla de clase; un
+  documento de `empresa/` sin «Documento …» no tiene clave ni la línea «( v, …)» en el texto indexado.

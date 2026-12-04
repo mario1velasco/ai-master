@@ -28,7 +28,8 @@ HEADING_SPLIT = re.compile(r"\n(?=#{1,3} )")
 HEADING = re.compile(r"^(#{1,3}) (.+)$")
 # «pasa-» al final de una línea y «jeros» en la siguiente (la primera regla de `join_hyphens` de second_reader.py,
 # de any-to-any; la segunda, que quita el guion de cualquier compuesto, rompería códigos como «POL-CAN-2025-02»).
-HYPHEN_BREAK = re.compile(r"(\w)[-\u00ad][ \t]*\n[ \t]*(\w)")
+# Solo entre letras y con la siguiente en minúscula: un código que se corta («POL-CAN-» / «2025-02») no se une.
+HYPHEN_BREAK = re.compile(r"([^\W\d_])-\n([a-záéíóúüñç])")
 
 # Ruido de página de nuestros PDF (`DESCARTE` y `ruido_pdf()` de 10_corpus.py llevan las de DropLab).
 DOUE = "Diario Oficial de la Unión Europea"
@@ -43,13 +44,17 @@ DOUE_PART = re.compile(r"ES|L \d+/\d+|\d{1,2}\.\d{1,2}\.\d{4}")
 # Restos de página de los HTML (revisión de la muestra de TRAVEL-015), por sitio: el prefijo de `source`.
 # Secciones enteras que no son contenido, por el texto de su título (sin el enlace, si lo lleva).
 REMNANT_SECTIONS = {
-    "salud/tueuropa_": ("Elegir país Abrir Cerrar",),
+    "salud/tueuropa_": ("Elegir país",),
     "seguridad/exteriores/": ("Más información",),  # noticias del ministerio
     "seguridad/aesa/": ("¿No encuentras lo que buscas?", "Preguntas frecuentes", "Contacta"),
     "seguridad/easa/": ("You are here",),  # las migas: Home › Domains › …
 }
 # Desde esta línea hasta el final de su sección, todo es resto («Compartir esta página» y las redes).
 REMNANT_TAIL = {"salud/tueuropa_": "Compartir esta página"}
+# El texto del botón del acordeón al final de los títulos («¿Quién decide…? Abrir Cerrar»): se quita del título.
+HEADING_SUFFIX = {"salud/tueuropa_": " Abrir Cerrar"}
+# Lo que `document_card` lee del front matter: sin una de estas claves, el Markdown no vale.
+REQUIRED_KEYS = ("source", "folder", "title", "license", "official", "reviewed")
 # El icono de enlace externo de Exteriores: se quita el comentario; el enlace y su texto se quedan.
 EXTERNAL_ICON = re.compile(r"<!-- imagen: Se abre en ventana nueva[^>]*-->")
 LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
@@ -120,13 +125,17 @@ def join_lines(lines: list[str]) -> list[str]:
 
 def read_markdown(path: Path) -> tuple[dict[str, Any], str]:
     """El front matter (YAML entre las dos primeras líneas `---`) y el cuerpo de un Markdown de la fase 4."""
-    parts = path.read_text(encoding="utf-8").split("---\n", 2)
-    metadata = yaml.safe_load(parts[1]) if len(parts) == 3 and not parts[0] else None
     # Sin ficha no hay cita: se para nombrando el archivo, antes de escribir nada.
-    if not isinstance(metadata, dict) or "source" not in metadata:
-        raise SystemExit(
-            f"{path} no tiene un front matter válido con source: vuelve a convertirlo (python -m rag.conversion)"
-        )
+    invalid = f"{path} no tiene un front matter válido: vuelve a convertirlo (python -m rag.conversion)"
+    try:
+        parts = path.read_text(encoding="utf-8").split("---\n", 2)
+        metadata = yaml.safe_load(parts[1]) if len(parts) == 3 and not parts[0] else None
+    except (UnicodeDecodeError, yaml.YAMLError) as exc:
+        raise SystemExit(f"{invalid} ({type(exc).__name__})") from exc
+    if not isinstance(metadata, dict):
+        raise SystemExit(invalid)
+    if missing := [key for key in REQUIRED_KEYS if key not in metadata]:
+        raise SystemExit(f"{invalid} (falta {', '.join(missing)})")
     return metadata, parts[2]
 
 
@@ -166,7 +175,7 @@ def company_header(body: str) -> dict[str, Any]:
         "version": version,
         "valid_from": valid_from,
         "owner": owner,
-        "key": f"{code} v{version}",
+        "key": (f"{code} v{version}" if version else code) or None,  # sin «Documento …», sin clave
         "status": normalized_status(header),
     }
 
@@ -190,9 +199,16 @@ def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
 
 def drop_invisible(text: str) -> str:
     """Quita los caracteres invisibles de formato (categoría Unicode «Cf»: los U+200B de Exteriores dentro de las
-    palabras), con el filtro por categoría de `normalizar()` de `12_buscar.py`. El guion blando (U+00AD) también es
-    «Cf»: en los PDF se quita después de unir las palabras partidas."""
+    palabras), con el filtro por categoría de `normalizar()` de `12_buscar.py`."""
     return "".join(c for c in text if unicodedata.category(c) != "Cf")
+
+
+def pdf_line(line: str) -> str:
+    """Una línea de un PDF sin espacios a los lados ni caracteres invisibles, antes de buscar el ruido (así una
+    cabecera con un U+FEFF también se reconoce). El guion blando (U+00AD) también es «Cf»: al final de la línea
+    marca una palabra partida, así que pasa a «-» para que `HYPHEN_BREAK` la una."""
+    visible = drop_invisible(line).strip()
+    return visible + "-" if visible and line.rstrip().endswith("\u00ad") else visible
 
 
 def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
@@ -203,11 +219,14 @@ def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     de la muestra de TRAVEL-015): si no, quedaría «pasa- jeros»."""
     card = document_card(metadata, body)
     parts = PAGE_MARKER.split(body)
+    # Todo el texto de un PDF convertido va en sus páginas: si falta la marca o hay texto antes, algo se perdería.
+    if len(parts) == 1 or drop_invisible(parts[0]).strip():
+        raise ValueError("su texto no empieza con la marca <!-- página 1 -->")
     frags = []
     for n, page in zip(parts[1::2], parts[2::2], strict=True):
-        lines = [line.strip() for line in page.splitlines() if line.strip()]
+        lines = [line for line in map(pdf_line, page.splitlines()) if line]
         lines = [line for line, reason in clean(lines) if not reason]
-        lines = join_lines(drop_invisible(HYPHEN_BREAK.sub(r"\1\2", "\n".join(lines))).splitlines())
+        lines = join_lines(HYPHEN_BREAK.sub(r"\1\2", "\n".join(lines)).splitlines())
         if not lines:  # una página sin texto, o solo con ruido, no da fragmento (desvío: clase no tenía ninguna)
             continue
         for j, piece in enumerate(split_long("\n".join(lines))):
@@ -229,16 +248,26 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     source = metadata["source"]
     remnant_sections = next((v for prefix, v in REMNANT_SECTIONS.items() if source.startswith(prefix)), ())
     remnant_tail = next((v for prefix, v in REMNANT_TAIL.items() if source.startswith(prefix)), None)
+    heading_suffix = next((v for prefix, v in HEADING_SUFFIX.items() if source.startswith(prefix)), None)
     frags = []
     path: list[tuple[int, str]] = []  # (nivel, título) de cada «##» y «###» abiertos
+    skip_below: int | None = None  # el nivel de un título de resto: sus subtítulos también son resto
     for sec in HEADING_SPLIT.split(drop_invisible(EXTERNAL_ICON.sub("", body)).strip("\n")):
         lines = sec.splitlines()
+        if not lines:  # un Markdown sin cuerpo
+            continue
         heading = HEADING.match(lines[0])
         if heading:
             level, name = len(heading[1]), heading[2].strip()
+            if heading_suffix:
+                name = name.removesuffix(heading_suffix)
+            if skip_below is not None and level > skip_below:
+                continue
+            skip_below = None
             # Un título cierra los de su nivel o más pequeños: un «###» sin «##» encima sale solo.
             path = [(lv, n) for lv, n in path if lv < level] + [(level, name)] if level > 1 else []
             if LINK.sub(r"\1", name) in remnant_sections:
+                skip_below = level
                 continue
             lines = lines[1:]
         if remnant_tail and remnant_tail in lines:
@@ -273,13 +302,17 @@ def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
         raise SystemExit(f"Falta el Markdown en {markdown_dir}: ejecuta antes python -m rag.conversion")
     frags: list[dict[str, Any]] = []
     for path in paths:
-        frags += read_document(*read_markdown(path))
+        try:
+            frags += read_document(*read_markdown(path))
+        except ValueError as exc:
+            raise SystemExit(f"{path}: {exc}: vuelve a convertirlo (python -m rag.conversion)") from exc
     # La cita se prepara antes de relacionar versiones, para conservar la fuente explícita de la inferencia.
     for f in frags:
         f["citation"] = f"{Path(f['source']).name} · {where(f)}"
     # Regla literal de clase: buscar «sustituye a CÓDIGO». No valida firma, autoridad ni fecha.
     replacements = {}
-    for f in frags:
+    # Solo la dice un documento con código (en `empresa/`): una ley o una web que «sustituye a las…» no cuenta.
+    for f in (f for f in frags if f["code"]):
         for m in re.finditer(r"sustituye a ([A-Z0-9-]+)", f["text"], re.IGNORECASE):
             replacements[m[1]] = {"by": f["code"], "evidence": f["citation"], "mention": m[0]}
     for f in frags:
@@ -294,7 +327,7 @@ def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
     for i, f in enumerate(frags):
         f["id"] = i
         # El texto que se indexa: cabecera de contexto + contenido (así el fragmento se entiende aunque llegue solo).
-        card = f" ({f['key']}, {f['status']}, {f['valid_from']})" if f["key"] else ""
+        card = f" ({f['key']}, {f['status']}, {f['valid_from']})" if f["code"] else ""
         f["indexed_text"] = f"{f['title']}{card} · {where(f)}\n{f['text']}"
     return frags, len(paths)
 

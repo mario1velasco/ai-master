@@ -166,10 +166,11 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   de enlace externo) y los caracteres invisibles (U+200B de Exteriores). Una página o sección sin texto no da
   fragmento. Si una página nueva trae otro resto, se añade su título a `REMNANT_SECTIONS`.
 - **Límites conocidos** (se miran con el Hit@k): quedan unas 7 secciones de listas de enlaces (menú de AESA,
-  «Downloads» y «Related Content» de EASA, listas de Tu Europa), «Abrir Cerrar» al final de los títulos de la FAQ
-  de Tu Europa y el título «Se abre en ventana nueva: URL» de los enlaces de Exteriores.
-- **Errores**: sin `.md` en `markdown/`, para pidiendo `python -m rag.conversion`; un `.md` sin front matter con
-  `source`, para nombrando el archivo. En los dos casos el `chunks.jsonl` anterior no cambia (escritura atómica).
+  «Downloads» y «Related Content» de EASA, listas de Tu Europa) y el título «Se abre en ventana nueva:
+  URL» de los enlaces de Exteriores.
+- **Errores**: sin `.md` en `markdown/`, para pidiendo `python -m rag.conversion`; un `.md` inválido (sin front
+  matter, YAML roto, no UTF-8, sin una clave de la ficha, o un PDF sin `<!-- página 1 -->` al principio) para
+  nombrando el archivo. En los dos casos el `chunks.jsonl` anterior no cambia (escritura atómica).
 
 ## Leer con PaddleOCR-VL (TRAVEL-016)
 

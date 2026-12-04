@@ -26,6 +26,9 @@ from chunking_markdown import (
     TU_EUROPA,
     add_document,
     build_markdown,
+    html_metadata,
+    pdf_metadata,
+    write_document,
 )
 
 from rag.chunking import chunk_corpus
@@ -349,3 +352,105 @@ def test_invisible_format_characters_are_removed(markdown: Path, chunks_file: Pa
         "Para entrar en Alemania basta el DNI, pero por desconocimiento se viaja con pasaporte."
     )
     assert texts["ley_invisibles_prueba.pdf · pág. 1"] == "Artículo 1\nLos pasajeros recibirán la compensación."
+
+
+# Revisión de código del cierre (2026-12-04): un caso por hallazgo, con documentos escritos aquí mismo.
+
+
+def chunks_of(markdown: Path, chunks_file: Path, relative: str, metadata: dict[str, Any], body: str) -> list[dict]:
+    """Trocea `markdown/` con un documento más y devuelve los fragmentos de ese documento."""
+    write_document(markdown, relative, metadata, body)
+    chunk_corpus(markdown, chunks_file)
+    return [chunk for chunk in read_chunks(chunks_file) if chunk["source"] == metadata["source"]]
+
+
+def test_pdf_invisible_characters_do_not_break_lines_nor_hide_noise(markdown: Path, chunks_file: Path) -> None:
+    body = (
+        "<!-- página 1 -->\n"
+        "﻿Diario Oficial de la Unión Europea\n"
+        "ES\n"
+        "Una línea sin punto\n"
+        "​\n"
+        "sigue aquí. Los pasa­\n"
+        "­\n"
+        "jeros cobran.\n"
+    )
+    (law,) = chunks_of(
+        markdown, chunks_file, "leyes/invisibles.md", pdf_metadata("leyes/invisibles.pdf", "leyes"), body
+    )
+    # Una línea que solo tiene invisibles no rompe la unión de líneas, y la cabecera con U+FEFF se reconoce.
+    assert law["text"] == "Una línea sin punto sigue aquí. Los pasajeros cobran."
+
+
+def test_codes_cut_at_line_end_keep_their_hyphen(markdown: Path, chunks_file: Path) -> None:
+    body = "<!-- página 1 -->\nVéase la política POL-CAN-\n2025-02 de la agencia.\n"
+    (law,) = chunks_of(markdown, chunks_file, "leyes/codigo.md", pdf_metadata("leyes/codigo.pdf", "leyes"), body)
+    assert "CAN2025" not in law["text"] and "POL-CAN-" in law["text"]
+
+
+def test_markdown_without_body_gives_no_chunk(markdown: Path, chunks_file: Path) -> None:
+    metadata = html_metadata("seguridad/easa/vacia.html", "seguridad")
+    assert chunks_of(markdown, chunks_file, "seguridad/easa/vacia.md", metadata, "") == []
+
+
+def test_subsections_of_a_remnant_section_are_remnants_too(markdown: Path, chunks_file: Path) -> None:
+    body = (
+        "# Detalle recomendaciones de viaje\n\n## Grecia\n\nTexto del país.\n\n"
+        "## Más información\n\n### Noticia\n\nNoticia uno.\n\n## Otra sección\n\nOtro texto.\n"
+    )
+    metadata = html_metadata("seguridad/exteriores/grecia.html", "seguridad")
+    sections = [
+        c["section"] for c in chunks_of(markdown, chunks_file, "seguridad/exteriores/grecia.md", metadata, body)
+    ]
+    assert sections == ["Grecia", "Otra sección"]
+
+
+def test_accordion_text_is_removed_from_headings(markdown: Path, chunks_file: Path) -> None:
+    body = "# Preguntas\n\n### ¿Quién decide si es «necesario»? Abrir Cerrar\n\nEl médico del país.\n"
+    metadata = html_metadata("salud/tueuropa_faq.html", "salud")
+    (faq,) = chunks_of(markdown, chunks_file, "salud/tueuropa_faq.md", metadata, body)
+    assert faq["citation"] == "tueuropa_faq.html · ¿Quién decide si es «necesario»?"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "---\nsource: x\ntitle: [sin cerrar\n---\nTexto.\n",
+        "---\nsource: salud/roto.html\ntitle: Sin carpeta\nlicense: L\nofficial: true\nreviewed: true\n---\nTexto.\n",
+        b"---\nsource: x\n---\nTexto \xff.\n",
+        "---\nsource: salud/roto.pdf\nfolder: salud\ntitle: T\nlicense: L\nofficial: true\nreviewed: true\npages: 1\n"
+        "---\n# Texto antes de la primera página\n<!-- página 1 -->\nTexto.\n",
+        "---\nsource: salud/roto.pdf\nfolder: salud\ntitle: T\nlicense: L\nofficial: true\nreviewed: true\npages: 1\n"
+        "---\nUn PDF sin marcas de página.\n",
+    ],
+    ids=["yaml-error", "missing-folder", "not-utf8", "text-before-page-1", "no-page-markers"],
+)
+def test_any_invalid_markdown_stops_naming_the_file(content: str | bytes, markdown: Path, chunks_file: Path) -> None:
+    broken = markdown / "salud" / "roto.md"
+    broken.parent.mkdir(parents=True, exist_ok=True)
+    broken.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
+
+    with pytest.raises(SystemExit, match=r"salud/roto\.md"):
+        chunk_corpus(markdown, chunks_file)
+
+    assert not chunks_file.exists()
+
+
+def test_only_company_documents_can_supersede_another(markdown: Path, chunks_file: Path) -> None:
+    for path in markdown.rglob("cancelacion_prueba.md"):
+        path.unlink()  # sin la v2, nadie de empresa/ sustituye a la v1
+    add_document(markdown, POLICY_V1)
+    body = "# Guía\n\n## Cambios\n\nEsta guía sustituye a POL-CAN-2023-01 y sustituye a las anteriores.\n"
+    metadata = html_metadata("salud/guia.html", "salud")
+    chunks_of(markdown, chunks_file, "salud/guia.md", metadata, body)
+
+    v1 = [c for c in read_chunks(chunks_file) if c["source"] == POLICY_V1]
+    assert {c["status"] for c in v1} == {"vigente"}
+
+
+def test_company_document_without_code_has_no_key(markdown: Path, chunks_file: Path) -> None:
+    metadata = {**DOCUMENTS[POLICY][0], "source": "empresa/sin_codigo.md", "title": "Viajes Nimbo · Nota"}
+    body = "# Viajes Nimbo · Nota\nResponsable: Atención al cliente\n\n## Aviso\n\nTexto del aviso.\n"
+    (note,) = chunks_of(markdown, chunks_file, "empresa/sin_codigo.md", metadata, body)
+    assert note["key"] is None
+    assert note["indexed_text"].startswith("Viajes Nimbo · Nota · Aviso\n")
