@@ -38,6 +38,19 @@ OUR_CITIES = {
 TABIJI_SCAMS = "tabiji_scams.parquet"
 
 
+def scam_text(scam: dict[str, Any]) -> str:
+    """El texto de una estafa: su nombre, la descripción, dónde y cómo evitarla, y su gravedad y frecuencia. El cuerpo
+    queda en inglés, sin traducir; las etiquetas, en español. Sin `id`, `tags` ni `sources` (no son contenido)."""
+    lines = [
+        scam["name"],
+        scam["description"],
+        f"Dónde: {scam['location']}",
+        f"Cómo evitarla: {scam['avoidance']}",
+        f"Gravedad: {scam['severity']} · Frecuencia: {scam['frequency']}",
+    ]
+    return "\n".join(lines)
+
+
 def read_tabiji(tabiji_dir: Path) -> list[dict[str, Any]]:
     """Los fragmentos de tabiji, leídos de sus Parquet con DuckDB (`read_csv_auto` de `02_capa_semantica.py`, aquí
     `read_parquet`), como `leer_llamada()` de clase: un lector propio con su ficha, que `build` pone detrás."""
@@ -51,20 +64,21 @@ def read_tabiji(tabiji_dir: Path) -> list[dict[str, Any]]:
     for city, url, scams in rows:
         if city not in OUR_CITIES:
             continue
+        city_es, country_es = OUR_CITIES[city]
         for scam in json.loads(scams):
             frags.append(
                 {
                     "source": f"general/tabiji/{TABIJI_SCAMS}",
                     "folder": "general",
-                    "title": f"tabiji · Estafas en {OUR_CITIES[city][0]}",
+                    "title": f"tabiji · Estafas en {city_es} ({country_es})",
                     "url": url,
                     "license": "CC BY 4.0",
                     "official": False,
                     "reviewed": True,
                     **dict.fromkeys(COMPANY_FIELDS),
-                    "section": scam["name"],
+                    "section": f"{city_es} › {scam['name']}",
                     "page": None,
-                    "text": scam["description"],
+                    "text": scam_text(scam),
                 }
             )
     return frags

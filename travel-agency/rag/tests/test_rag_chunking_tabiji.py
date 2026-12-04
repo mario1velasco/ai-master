@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from chunking_markdown import build_markdown
 
+from rag.chunking import chunk_corpus
 from rag.chunking.__main__ import main
 
 TABIJI = Path(__file__).resolve().parents[1] / "corpus" / "general" / "tabiji"
@@ -56,3 +57,22 @@ def test_only_option_chunks_one_part(only: str, markdown: Path, chunks_file: Pat
     # Solo esa parte, con sus ids desde 0.
     assert chunks and {is_tabiji(chunk) for chunk in chunks} == {only == "tabiji"}
     assert [chunk["id"] for chunk in chunks] == list(range(len(chunks)))
+
+
+def test_scam_is_one_chunk_with_spanish_header(markdown: Path, chunks_file: Path) -> None:
+    chunk_corpus(None, chunks_file, TABIJI)
+
+    (ring,) = [c for c in read_chunks(chunks_file) if c["section"] == "París › The Gold Ring Trick"]
+    assert ring["title"] == "tabiji · Estafas en París (Francia)"
+    assert ring["citation"] == "tabiji_scams.parquet · París › The Gold Ring Trick"
+    # El cuerpo, en inglés y sin traducir, con sus etiquetas en español; sin id, tags, sources ni URL.
+    lines = ring["text"].splitlines()
+    assert lines[0] == "The Gold Ring Trick"
+    assert lines[1].startswith("You're strolling along the Seine near Pont de l'Alma")
+    assert "Dónde: Along the Seine, Pont de l'Alma, near Champ de Mars" in lines
+    assert any(line.startswith("Cómo evitarla: Say 'Non, merci' and keep walking") for line in lines)
+    assert "Gravedad: moderate · Frecuencia: common" in lines
+    assert not any(token in ring["text"] for token in ("scam:paris", "tabiji:scams", "distraction", "http"))
+    assert ring["indexed_text"].startswith(
+        "tabiji · Estafas en París (Francia) · París › The Gold Ring Trick\nThe Gold Ring Trick\n"
+    )

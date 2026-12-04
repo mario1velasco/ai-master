@@ -172,6 +172,9 @@ fuera de git (AC-15).
 - La `url` de una estafa es la de su ciudad (`https://tabiji.ai/scams/paris/`); la de `safety`, la de su país en
   tabiji.ai.
 - `reviewed: true` en tabiji: es texto tal cual, no una lectura de OCR.
+- Una estafa es siempre un fragmento entero, aunque pase de 320 palabras (69 de las 145; la más larga, 532): la
+  descripción es una sola línea y `split_long` separaría «Dónde / Cómo evitarla» de su estafa (decidido en el AC-2,
+  2026-12-04). Riesgo a medir en TRAVEL-019/020: un reranker que corte a 512 tokens perdería el final.
 - El orden de tabiji en el archivo: primero las estafas y después `safety`, por país y ciudad, siempre el mismo.
 - Una sola versión del lector; solo se prueba otra si su Hit@k sale mal (TRAVEL-020).
 
