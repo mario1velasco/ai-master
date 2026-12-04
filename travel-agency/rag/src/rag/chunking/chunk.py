@@ -55,6 +55,28 @@ def read_markdown(path: Path) -> tuple[dict[str, Any], str]:
     return yaml.safe_load(head), body
 
 
+def normalized_status(text: str) -> str:
+    """El estado de un documento por las palabras de su cabecera (`estado_normalizado()` de 10_corpus.py)."""
+    t = text.lower()
+    for key, value in [
+        ("sustituido", "sustituido"),
+        ("pendiente de aprobación", "borrador"),
+        ("borrador", "borrador"),
+        ("aprobado", "aprobado"),
+        ("vigente", "vigente"),
+        ("emitido", "emitido"),
+        ("recibido", "recibido"),
+        ("consolidado", "consolidado"),
+        ("observado", "registro"),
+        ("registro", "registro"),
+        ("referencia", "referencia"),
+        ("pendiente", "pendiente"),
+    ]:
+        if key in t:
+            return value
+    return "vigente" if "versión" in t else "sin estado"  # con versión y sin estado: documento en vigor
+
+
 def company_header(body: str) -> dict[str, Any]:
     """Código, versión, vigencia y responsable de la cabecera de un documento de `empresa/` (`leer_md()` de clase):
     las líneas 2 a 4, unidas con « · ». La versión entra en la clave, como «LOG-2026-06 v1.1» de `lectura.py`."""
@@ -64,7 +86,14 @@ def company_header(body: str) -> dict[str, Any]:
     valid_from = (re.findall(r"\d{2}/\d{2}/\d{4}", header) or [""])[0]
     owner_match = re.search(r"Responsable: ([^·.]+)", header)  # `(… or [None, ""])[1].strip()` en clase (ty)
     owner = owner_match[1].strip() if owner_match else ""
-    return {"code": code, "version": version, "valid_from": valid_from, "owner": owner, "key": f"{code} v{version}"}
+    return {
+        "code": code,
+        "version": version,
+        "valid_from": valid_from,
+        "owner": owner,
+        "key": f"{code} v{version}",
+        "status": normalized_status(header),
+    }
 
 
 def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
@@ -81,7 +110,7 @@ def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
     }
     if metadata["folder"] == "empresa":
         return card | company_header(body)
-    return card | dict.fromkeys(("code", "version", "valid_from", "owner", "key"))
+    return card | dict.fromkeys(("code", "version", "valid_from", "owner", "key", "status"))
 
 
 def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
@@ -131,19 +160,39 @@ def read_document(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     return read_sections(metadata, body)
 
 
+def where(f: dict[str, Any]) -> str:
+    """Dónde está el fragmento dentro de su documento: la página o, si no tiene, la sección (`cita` de clase)."""
+    return f"pág. {f['page']}" if f["page"] else f["section"]
+
+
 def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
     """Los fragmentos de todo el corpus, con su ficha (`construir()` de clase), y cuántos documentos hay."""
     paths = sorted(markdown_dir.rglob("*.md"))
     frags: list[dict[str, Any]] = []
     for path in paths:
         frags += read_document(*read_markdown(path))
+    # La cita se prepara antes de relacionar versiones, para conservar la fuente explícita de la inferencia.
     for f in frags:
-        where = f"pág. {f['page']}" if f["page"] else f["section"]
-        f["citation"] = f"{Path(f['source']).name} · {where}"
-        # El texto que se indexa: cabecera de contexto + contenido (así el fragmento se entiende aunque llegue solo).
-        f["indexed_text"] = f"{f['title']} · {where}\n{f['text']}"
+        f["citation"] = f"{Path(f['source']).name} · {where(f)}"
+    # Regla literal de clase: buscar «sustituye a CÓDIGO». No valida firma, autoridad ni fecha.
+    replacements = {}
+    for f in frags:
+        for m in re.finditer(r"sustituye a ([A-Z0-9-]+)", f["text"], re.IGNORECASE):
+            replacements[m[1]] = {"by": f["code"], "evidence": f["citation"], "mention": m[0]}
+    for f in frags:
+        relation = replacements.get(f["code"])
+        if relation and f["code"] != relation["by"]:
+            if f["status"] != "sustituido":
+                f["document_status"] = f["status"]  # lo que decía el propio documento (p. ej. «vigente»)
+            f["status"] = "sustituido"
+            f["superseded_by"] = relation["by"]
+            f["superseded_evidence"] = relation["evidence"]
+            f["superseded_mention"] = relation["mention"]
     for i, f in enumerate(frags):
         f["id"] = i
+        # El texto que se indexa: cabecera de contexto + contenido (así el fragmento se entiende aunque llegue solo).
+        card = f" ({f['key']}, {f['status']}, {f['valid_from']})" if f["key"] else ""
+        f["indexed_text"] = f"{f['title']}{card} · {where(f)}\n{f['text']}"
     return frags, len(paths)
 
 

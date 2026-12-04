@@ -75,7 +75,8 @@ DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "# Viajes Nimbo · Política de cancelación y reembolsos\n"
         "Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025\n"
         "Responsable: Atención al cliente\n"
-        "Ámbito: politicas · Público: cliente\n\n"
+        "Ámbito: politicas · Público: cliente\n"
+        "Este documento sustituye a POL-CAN-2023-01 para todas las cancelaciones solicitadas desde el 01/03/2025.\n\n"
         "## Cancelación de un paquete\n"
         "La penalización depende de los días que faltan para la salida.\n",
     ),

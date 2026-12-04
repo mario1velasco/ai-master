@@ -121,3 +121,24 @@ def test_company_chunks_carry_code_version_and_owner(markdown: Path, chunks_file
     # La versión va en la clave: la v1 es otro documento.
     assert {c["key"] for c in v2} == {"POL-CAN-2025-02 v2"}
     assert {c["key"] for c in v1} == {"POL-CAN-2023-01 v1"}
+
+
+def test_superseded_document_is_marked_with_evidence(markdown: Path, chunks_file: Path) -> None:
+    add_document(markdown, POLICY_V1)
+
+    chunk_corpus(markdown, chunks_file)
+
+    chunks = read_chunks(chunks_file)
+    v2 = [chunk for chunk in chunks if chunk["source"] == DOCUMENTS[POLICY][0]["source"]]
+    v1 = [chunk for chunk in chunks if chunk["source"] == POLICY_V1]
+    # La v2 dice «Este documento sustituye a POL-CAN-2023-01»: la v1 sale sustituida, con dónde y qué lo dice.
+    assert {(c["status"], c["superseded_by"]) for c in v1} == {("sustituido", "POL-CAN-2025-02")}
+    assert {c["superseded_evidence"] for c in v1} == {"cancelacion_prueba.md · Cabecera"}
+    assert {c["superseded_mention"] for c in v1} == {"sustituye a POL-CAN-2023-01"}
+    assert {c["status"] for c in v2} == {"vigente"}
+    # La cabecera del texto indexado lleva (código y versión, estado, fecha), como en clase.
+    v1_section = next(c for c in v1 if c["section"] == "Cancelación de un paquete")
+    assert v1_section["indexed_text"].startswith(
+        "Viajes Nimbo · Política de cancelación y reembolsos (versión anterior) "
+        "(POL-CAN-2023-01 v1, sustituido, 01/09/2023) · Cancelación de un paquete\n"
+    )

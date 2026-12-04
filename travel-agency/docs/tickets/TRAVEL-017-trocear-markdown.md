@@ -143,6 +143,9 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
 - **Entonces** los fragmentos de la v1 llevan `status` «sustituido» y `superseded_by` «POL-CAN-2025-02»
 - **Y** llevan la cita del fragmento de la v2 donde lo dice y la frase que disparó la regla
 - **Y** los fragmentos de la v2 llevan `status` «vigente»
+- **Y** en `empresa/`, la cabecera del texto indexado lleva entre paréntesis código y versión, estado y fecha, como
+  en clase: «… (POL-CAN-2023-01 v1, sustituido, 01/09/2023) · Cancelación de un paquete» (añadido en el ciclo del
+  AC-6, 2026-12-04)
 
 ### Limpieza (lo anotado para la fase 8)
 
