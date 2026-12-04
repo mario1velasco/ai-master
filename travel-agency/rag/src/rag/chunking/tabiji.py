@@ -10,7 +10,7 @@ from typing import Any
 
 import duckdb
 
-from rag.chunking.common import COMPANY_FIELDS, split_long
+from rag.chunking.common import COMPANY_FIELDS, PUBLIC_AUDIENCE, split_long
 
 # tabiji (TRAVEL-018): las ciudades de nuestros aeropuertos (`database/data/aeropuertos.csv`), con su nombre en
 # tabiji, en español y su país. Si cambian los aeropuertos, se actualiza a mano: `rag` no lee `database/`.
@@ -119,6 +119,7 @@ def tabiji_card(parquet: str, title: str, url: str | None, country: str, city: s
         "official": False,
         "reviewed": True,
         "trusted": False,
+        "audience": PUBLIC_AUDIENCE,
         "country": country,
         "city": city,
         **dict.fromkeys(COMPANY_FIELDS),

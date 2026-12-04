@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from rag.chunking.common import COMPANY_FIELDS, split_long, word_count
+from rag.chunking.common import COMPANY_FIELDS, PUBLIC_AUDIENCE, split_long, word_count
 from rag.conversion.convert import COMPANY_FOLDER
 
 # La cabecera de un Markdown solo es fragmento si tiene contenido propio (en `empresa/`, más que sus líneas de ficha).
@@ -149,6 +149,15 @@ def company_header(body: str) -> dict[str, Any]:
     }
 
 
+def company_audience(body: str) -> str | None:
+    """El público de un documento de `empresa/` («Ámbito: interno · Público: interno»), de las mismas líneas de
+    cabecera que `company_header` y con una regex como la de «Responsable» (TRAVEL-019). Sin «Público:», null: no es
+    de cliente, así que el filtro de la búsqueda no lo deja pasar."""
+    header = " · ".join(line for line in body.splitlines()[1:4] if line and not line.startswith("#"))
+    match = re.search(r"Público: (\w+)", header)
+    return match[1] if match else None
+
+
 def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
     """La ficha del documento entero, del front matter (y, en `empresa/`, de su cabecera): la llevan todos sus
     fragmentos. Los documentos de fuera no tienen código, versión ni responsable: van vacíos."""
@@ -163,8 +172,8 @@ def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
         "trusted": not metadata["source"].startswith(UNTRUSTED_PREFIX),
     }
     if metadata["folder"] == COMPANY_FOLDER:
-        return card | company_header(body)
-    return card | dict.fromkeys(COMPANY_FIELDS)
+        return card | {"audience": company_audience(body)} | company_header(body)
+    return card | {"audience": PUBLIC_AUDIENCE} | dict.fromkeys(COMPANY_FIELDS)
 
 
 def drop_invisible(text: str) -> str:

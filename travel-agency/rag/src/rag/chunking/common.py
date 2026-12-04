@@ -6,6 +6,9 @@ import re
 
 # Lo que la cabecera de `empresa/` añade a la ficha: fuera de `empresa/` van vacíos.
 COMPANY_FIELDS = ("code", "version", "valid_from", "owner", "key", "status")
+# El público de las fuentes de fuera de `empresa/` (leyes, salud, seguridad, tabiji): las puede ver el cliente
+# (TRAVEL-019; `PROYECTO.md` §9: `search_documents` solo sobre «Público: cliente»).
+PUBLIC_AUDIENCE = "cliente"
 # Una sección o página más larga se empaqueta por líneas; no parte una línea larga (MAX_PALABRAS de 10_corpus.py).
 MAX_WORDS = 320
 

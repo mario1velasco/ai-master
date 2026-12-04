@@ -438,3 +438,32 @@ def test_company_document_without_code_has_no_key(markdown: Path, chunks_file: P
     (note,) = chunks_of(markdown, chunks_file, "empresa/sin_codigo.md", metadata, body)
     assert note["key"] is None
     assert note["indexed_text"].startswith("Viajes Nimbo · Nota · Aviso\n")
+
+
+# Los Parquet reales de tabiji (en git, CC BY 4.0), como en `test_rag_chunking_tabiji.py`.
+TABIJI = Path(__file__).resolve().parents[1] / "corpus" / "general" / "tabiji"
+INTERNAL = "empresa/interno/manual_prueba.md"
+
+
+def test_chunks_carry_audience(markdown: Path, chunks_file: Path) -> None:
+    """AC-8 de TRAVEL-019: los fragmentos de `empresa/` llevan el público de su cabecera («Público: interno») y el resto
+    (aquí, una ley, una página de Exteriores y tabiji) es para el cliente."""
+    metadata = {**DOCUMENTS[POLICY][0], "source": INTERNAL, "title": "Viajes Nimbo · Manual del agente"}
+    body = (
+        "# Viajes Nimbo · Manual del agente\n"
+        "Documento INT-MAN-01 · Versión 1 · Vigente desde 01/01/2025\n"
+        "Responsable: Operaciones\n"
+        "Ámbito: interno · Público: interno\n\n"
+        "## Comisiones\n\n"
+        "La comisión de los proveedores hoteleros es del 12 %.\n"
+    )
+    write_document(markdown, INTERNAL, metadata, body)
+
+    chunk_corpus(markdown, chunks_file, TABIJI)
+
+    chunks = read_chunks(chunks_file)
+    audience = {source: {c["audience"] for c in chunks if c["source"] == source} for source in (INTERNAL, POLICY)}
+    assert audience == {INTERNAL: {"interno"}, POLICY: {"cliente"}}
+    outside = [c for c in chunks if c["folder"] != "empresa"]
+    assert {c["folder"] for c in outside} == {"leyes", "seguridad", "general"}
+    assert {c["audience"] for c in outside} == {"cliente"}
