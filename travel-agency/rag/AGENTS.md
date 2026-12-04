@@ -12,7 +12,7 @@ Corpus documental (`corpus/`), conversión a Markdown con metadata (`corpus/` �
 `src/rag/conversion/`), troceo en fragmentos con su ficha (`markdown/` → `chunks/chunks.jsonl`, código en
 `src/rag/chunking/`) y búsqueda híbrida BM25 + FAISS + RRF + reranker (sección 4, fase 8).
 
-Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md).
+Depende de: `contracts`, `telemetry` (y `duckdb` para leer los Parquet de tabiji). Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md).
 
 ## Archivos clave
 
@@ -22,13 +22,17 @@ Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](.
   S3), `second_reader.py` (segundo lector: copia de `_md.py` y `convert_docs.py` de any-to-any), `__main__.py` (el
   comando y la lista `OCR_DOCUMENTS`), `paddleocr_reading.py` (TRAVEL-016: lee un PDF con PaddleOCR-VL y guarda la
   lectura, como `08_leer_documentos.py --guardar`; se lanza con `.venv-ocr`, no con el workspace).
-- `src/rag/chunking/` (TRAVEL-017): `chunk.py` (`chunk_corpus()`, `ChunkingSummary`; copia de `10_corpus.py` del tema 7
-  S2: `leer_md`, `leer_pdf`, `partir`, `unir_lineas`, `ruido_pdf`, `construir`) y `__main__.py` (el comando).
+- `src/rag/chunking/` (TRAVEL-017 y TRAVEL-018), copia de `10_corpus.py` del tema 7 S2 repartida en cuatro archivos:
+  `chunk.py` (`chunk_corpus()`, `ChunkingSummary` y `build()`: junta los dos lectores, la cita, la regla «sustituye
+  a», los ids y el texto indexado, como `construir`), `markdown.py` (el lector del Markdown: `leer_md`, `leer_pdf`,
+  `unir_lineas`, `ruido_pdf` y los restos de los HTML), `tabiji.py` (el lector de los Parquet de tabiji, como
+  `leer_llamada`), `common.py` (lo que usan los dos: `split_long`, que es `partir`, y los campos de `empresa/`) y
+  `__main__.py` (el comando). `markdown.py` y `tabiji.py` no se importan entre sí: solo de `common.py`.
 - `tests/`: tests con pytest. `test_rag_conversion.py` monta un corpus pequeño en `tmp_path` (`conversion_corpus.py`:
   PDF creados con PyMuPDF, HTML y `SOURCES.md` con sus huellas, y una lectura guardada).
   `test_rag_paddleocr_reading.py` prueba el script con un PaddleOCR falso. `test_rag_chunking.py` monta un
   `markdown/` pequeño en `tmp_path` (`chunking_markdown.py`: textos inventados con la forma del real, porque AESA y
-  Exteriores no están en git).
+  Exteriores no están en git). `test_rag_chunking_tabiji.py` lee los Parquet reales de tabiji (en git).
 - `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF, en la misma ruta que el PDF en
   `corpus/` con `.json` (`salud/<nombre>.json`; formato de `08_leer_documentos.py --guardar`). Van a git: son caras
   de repetir. `conversion/requirements_ocr.txt`: el entorno aparte de PaddleOCR (sección «Leer con PaddleOCR-VL»).
@@ -46,8 +50,9 @@ Depende de: `contracts`, `telemetry`. Detalle de diseño en [`../PROYECTO.md`](.
 La búsqueda (`rag.search()`) llega con TRAVEL-019. La conversión es un proceso por lotes, como `database.seed`:
 `rag.conversion.convert_corpus(corpus_dir, output_dir, *, readings_dir, ocr_documents) -> ConversionSummary` y el
 comando `python -m rag.conversion` (opciones `--corpus`, `--out`, `--readings`; por defecto, las carpetas de `rag/`).
-El troceo, igual: `rag.chunking.chunk_corpus(markdown_dir, chunks_file) -> ChunkingSummary` y el comando
-`python -m rag.chunking` (opciones `--markdown`, `--out`).
+El troceo, igual: `rag.chunking.chunk_corpus(markdown_dir, chunks_file, tabiji_dir=None) -> ChunkingSummary` y el
+comando `python -m rag.chunking` (opciones `--markdown`, `--tabiji`, `--out` y `--only markdown|tabiji`, que trocea
+solo esa parte, con sus ids desde 0, para revisarla; sin `--only`, las dos: es lo que lee el índice).
 
 ## Ejecutar y testear
 
@@ -57,7 +62,8 @@ Desde la raíz `travel-agency/`:
 uv sync
 uv run pytest rag/tests
 uv run python -m rag.conversion        # corpus/ → markdown/ (unos 6 s, sin PaddleOCR ni red); eventos en logs/conversion/
-uv run python -m rag.chunking          # markdown/ → chunks/chunks.jsonl (menos de 1 s)
+uv run python -m rag.chunking          # markdown/ y tabiji → chunks/chunks.jsonl (menos de 1 s)
+uv run python -m rag.chunking --only tabiji --out /tmp/tabiji.jsonl   # solo tabiji, para revisarlo
 ```
 
 Variables en `.env` (copiar de `.env.example`): `RAG_EMBEDDING_MODEL`, `RAG_RERANKER_MODEL`.
