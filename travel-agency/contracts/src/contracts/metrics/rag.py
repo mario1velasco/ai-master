@@ -28,7 +28,9 @@ class ScoreStats(BaseModel):
         """Calcula el resumen; None si no hay pasajes."""
         if not scores:
             return None
-        return cls(max=max(scores), min=min(scores), mean=round(sum(scores) / len(scores), 6))
+        # Los tres con 6 decimales: si solo se redondeara la media, con scores iguales podría quedar por encima del
+        # máximo (TRAVEL-019). Redondear no cambia el orden, así que min <= mean <= max se sigue cumpliendo.
+        return cls(max=round(max(scores), 6), min=round(min(scores), 6), mean=round(sum(scores) / len(scores), 6))
 
 
 class RagMetrics(BaseMetrics):

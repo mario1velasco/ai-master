@@ -59,3 +59,11 @@ def test_rag_metrics_rejects_incoherent_counts(
 ) -> None:
     with pytest.raises(ValidationError, match=message):
         RagMetrics.model_validate(rag_fields | changes)
+
+
+def test_score_stats_from_equal_scores_with_many_decimals() -> None:
+    """Encontrado en TRAVEL-019: con scores iguales y más de 6 decimales, la media redondeada quedaba por encima del
+    máximo sin redondear y el propio validador la rechazaba."""
+    stats = ScoreStats.from_scores([3.396475651494068, 3.396475651494068])
+
+    assert stats == ScoreStats(max=3.396476, min=3.396476, mean=3.396476)
