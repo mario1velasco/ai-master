@@ -115,8 +115,14 @@ def join_lines(lines: list[str]) -> list[str]:
 
 def read_markdown(path: Path) -> tuple[dict[str, Any], str]:
     """El front matter (YAML entre las dos primeras líneas `---`) y el cuerpo de un Markdown de la fase 4."""
-    _, head, body = path.read_text(encoding="utf-8").split("---\n", 2)
-    return yaml.safe_load(head), body
+    parts = path.read_text(encoding="utf-8").split("---\n", 2)
+    metadata = yaml.safe_load(parts[1]) if len(parts) == 3 and not parts[0] else None
+    # Sin ficha no hay cita: se para nombrando el archivo, antes de escribir nada.
+    if not isinstance(metadata, dict) or "source" not in metadata:
+        raise SystemExit(
+            f"{path} no tiene un front matter válido con source: vuelve a convertirlo (python -m rag.conversion)"
+        )
+    return metadata, parts[2]
 
 
 def normalized_status(text: str) -> str:
@@ -281,8 +287,11 @@ def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
 def chunk_corpus(markdown_dir: Path, chunks_file: Path) -> ChunkingSummary:
     """Trocea todo `markdown_dir` y escribe un fragmento por línea en `chunks_file` (`main()` de 10_corpus.py)."""
     frags, documents = build(markdown_dir)
+    # Escritura atómica: primero un `.tmp` y después `replace` (`write_markdown` de la conversión, TRAVEL-015).
     chunks_file.parent.mkdir(parents=True, exist_ok=True)
-    with chunks_file.open("w", encoding="utf-8") as f:
+    temporary = chunks_file.with_suffix(chunks_file.suffix + ".tmp")
+    with temporary.open("w", encoding="utf-8") as f:
         for x in frags:
             f.write(json.dumps(x, ensure_ascii=False) + "\n")
+    temporary.replace(chunks_file)
     return ChunkingSummary(documents=documents, chunks=len(frags))

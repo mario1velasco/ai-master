@@ -284,3 +284,28 @@ def test_without_markdown_nothing_is_chunked(state: str, tmp_path: Path, chunks_
 
     # El JSONL de la vuelta anterior se queda como estaba.
     assert chunks_file.read_text(encoding="utf-8") == '{"id": 0}\n'
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "# Sin ficha\n\nUn Markdown sin front matter.\n",
+        "---\ntitle: Sin fuente\nfolder: salud\n---\n# Sin fuente\n\nUn front matter sin source.\n",
+    ],
+    ids=["no-front-matter", "no-source"],
+)
+def test_markdown_without_valid_front_matter_stops_without_half_written_jsonl(
+    content: str, markdown: Path, chunks_file: Path
+) -> None:
+    # En medio del corpus: los documentos de antes ya se han leído cuando llega a él.
+    broken = markdown / "salud" / "roto.md"
+    broken.parent.mkdir(parents=True, exist_ok=True)
+    broken.write_text(content, encoding="utf-8")
+    chunks_file.parent.mkdir(parents=True)
+    chunks_file.write_text('{"id": 0}\n', encoding="utf-8")
+
+    with pytest.raises(SystemExit, match=r"salud/roto\.md"):
+        chunk_corpus(markdown, chunks_file)
+
+    assert chunks_file.read_text(encoding="utf-8") == '{"id": 0}\n'
+    assert list(chunks_file.parent.iterdir()) == [chunks_file]
