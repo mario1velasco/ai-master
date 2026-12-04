@@ -85,6 +85,8 @@ San Cristóbal de La Laguna es Tenerife Norte).
 - **Cuando** se lanza `python -m rag.chunking`
 - **Entonces** `chunks.jsonl` lleva los fragmentos del Markdown y, detrás, los de tabiji
 - **Y** el resumen del comando cuenta los fragmentos de tabiji aparte de los 43 documentos
+- **Y** con `--only markdown` el archivo solo lleva los del Markdown, y con `--only tabiji` solo los de tabiji (con
+  sus ids desde 0): sirve para revisar una parte; el índice se crea con los dos (añadido al empezar `tdd`, 2026-12-04)
 
 **AC-2 — Una estafa de una de nuestras 19 ciudades es un fragmento con cabecera en español**
 - **Dado** la estafa «The Gold Ring Trick» de París en `tabiji_scams.parquet`

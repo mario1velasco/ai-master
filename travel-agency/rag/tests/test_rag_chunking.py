@@ -69,7 +69,7 @@ def read_chunks(path: Path) -> list[dict[str, Any]]:
 def test_command_chunks_every_document_into_jsonl(
     markdown: Path, chunks_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    main(["--markdown", str(markdown), "--out", str(chunks_file)])
+    main(["--markdown", str(markdown), "--out", str(chunks_file), "--only", "markdown"])
 
     chunks = read_chunks(chunks_file)
     assert chunks

@@ -5,6 +5,7 @@ description = "Corpus documental, conversión a Markdown y búsqueda híbrida"
 requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.15.0",
+    "duckdb>=2.0.0",
     "markdown-it-py>=4.0.0",
     "markitdown==0.1.8",
     "pymupdf>=1.28.2",

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import duckdb
 import yaml
 
 from rag.conversion.convert import COMPANY_FOLDER, write_markdown
@@ -60,13 +61,39 @@ EXTERNAL_ICON = re.compile(r"<!-- imagen: Se abre en ventana nueva[^>]*-->")
 LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 EURLEX_CONSOLIDATED = re.compile(r"\d{4}R\d{4} — ES — .+")  # «1997R2027 — ES — 30.05.2002 — 001.001 — 3»
 
+# tabiji (TRAVEL-018): las ciudades de nuestros aeropuertos (`database/data/aeropuertos.csv`), con su nombre en
+# tabiji, en español y su país. Si cambian los aeropuertos, se actualiza a mano: `rag` no lee `database/`.
+OUR_CITIES = {
+    "Paris": ("París", "Francia"),
+    "Nice": ("Niza", "Francia"),
+    "Rome": ("Roma", "Italia"),
+    "Milan": ("Milán", "Italia"),
+    "Lisbon": ("Lisboa", "Portugal"),
+    "Porto": ("Oporto", "Portugal"),
+    "Frankfurt": ("Fráncfort", "Alemania"),
+    "Munich": ("Múnich", "Alemania"),
+    "London": ("Londres", "Reino Unido"),
+    "Amsterdam": ("Ámsterdam", "Países Bajos"),
+    "New York City": ("Nueva York", "Estados Unidos"),
+    "Madrid": ("Madrid", "España"),
+    "Barcelona": ("Barcelona", "España"),
+    "Málaga": ("Málaga", "España"),
+    "Valencia": ("Valencia", "España"),
+    "Seville": ("Sevilla", "España"),
+    "Palma de Mallorca": ("Palma", "España"),
+    "Bilbao": ("Bilbao", "España"),
+    "Tenerife": ("Tenerife", "España"),
+}
+TABIJI_SCAMS = "tabiji_scams.parquet"
+
 
 @dataclass(slots=True)
 class ChunkingSummary:
-    """Cuántos documentos se han troceado y cuántos fragmentos han salido."""
+    """Cuántos documentos se han troceado y cuántos fragmentos han salido, y cuántos de tabiji."""
 
     documents: int
     chunks: int
+    tabiji_chunks: int = 0
 
 
 def word_count(text: str) -> int:
@@ -289,23 +316,61 @@ def read_document(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     return read_sections(metadata, body)
 
 
+def read_tabiji(tabiji_dir: Path) -> list[dict[str, Any]]:
+    """Los fragmentos de tabiji, leídos de sus Parquet con DuckDB (`read_csv_auto` de `02_capa_semantica.py`, aquí
+    `read_parquet`), como `leer_llamada()` de clase: un lector propio con su ficha, que `build` pone detrás."""
+    path = tabiji_dir / TABIJI_SCAMS
+    rows = (
+        duckdb.connect()
+        .execute(f"SELECT city, url, scams FROM read_parquet('{path.as_posix()}') ORDER BY city")
+        .fetchall()
+    )
+    frags = []
+    for city, url, scams in rows:
+        if city not in OUR_CITIES:
+            continue
+        for scam in json.loads(scams):
+            frags.append(
+                {
+                    "source": f"general/tabiji/{TABIJI_SCAMS}",
+                    "folder": "general",
+                    "title": f"tabiji · Estafas en {OUR_CITIES[city][0]}",
+                    "url": url,
+                    "license": "CC BY 4.0",
+                    "official": False,
+                    "reviewed": True,
+                    **dict.fromkeys(COMPANY_FIELDS),
+                    "section": scam["name"],
+                    "page": None,
+                    "text": scam["description"],
+                }
+            )
+    return frags
+
+
 def where(f: dict[str, Any]) -> str:
     """Dónde está el fragmento dentro de su documento: la página o, si no tiene, la sección (`cita` de clase)."""
     return f"pág. {f['page']}" if f["page"] else f["section"]
 
 
-def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
-    """Los fragmentos de todo el corpus, con su ficha (`construir()` de clase), y cuántos documentos hay."""
-    paths = sorted(markdown_dir.rglob("*.md"))
-    # Como `11_indice.py` cuando falta su entrada: se para antes de escribir nada.
-    if not paths:
-        raise SystemExit(f"Falta el Markdown en {markdown_dir}: ejecuta antes python -m rag.conversion")
+def build(markdown_dir: Path | None, tabiji_dir: Path | None = None) -> tuple[list[dict[str, Any]], ChunkingSummary]:
+    """Los fragmentos de todo el corpus, con su ficha (`construir()` de clase): el Markdown y, detrás, tabiji (como la
+    llamada detrás de los documentos en clase). `None` deja fuera esa parte (`--only` del comando)."""
     frags: list[dict[str, Any]] = []
+    paths = sorted(markdown_dir.rglob("*.md")) if markdown_dir is not None else []
+    # Como `11_indice.py` cuando falta su entrada: se para antes de escribir nada.
+    if markdown_dir is not None and not paths:
+        raise SystemExit(f"Falta el Markdown en {markdown_dir}: ejecuta antes python -m rag.conversion")
     for path in paths:
         try:
             frags += read_document(*read_markdown(path))
         except ValueError as exc:
             raise SystemExit(f"{path}: {exc}: vuelve a convertirlo (python -m rag.conversion)") from exc
+    summary = ChunkingSummary(documents=len(paths), chunks=len(frags))
+    if tabiji_dir is not None:
+        tabiji = read_tabiji(tabiji_dir)
+        frags += tabiji
+        summary.tabiji_chunks = len(tabiji)
     # La cita se prepara antes de relacionar versiones, para conservar la fuente explícita de la inferencia.
     for f in frags:
         f["citation"] = f"{Path(f['source']).name} · {where(f)}"
@@ -329,12 +394,13 @@ def build(markdown_dir: Path) -> tuple[list[dict[str, Any]], int]:
         # El texto que se indexa: cabecera de contexto + contenido (así el fragmento se entiende aunque llegue solo).
         card = f" ({f['key']}, {f['status']}, {f['valid_from']})" if f["code"] else ""
         f["indexed_text"] = f"{f['title']}{card} · {where(f)}\n{f['text']}"
-    return frags, len(paths)
+    return frags, summary
 
 
-def chunk_corpus(markdown_dir: Path, chunks_file: Path) -> ChunkingSummary:
-    """Trocea todo `markdown_dir` y escribe un fragmento por línea en `chunks_file` (`main()` de 10_corpus.py)."""
-    frags, documents = build(markdown_dir)
+def chunk_corpus(markdown_dir: Path | None, chunks_file: Path, tabiji_dir: Path | None = None) -> ChunkingSummary:
+    """Trocea todo `markdown_dir` (y tabiji, si se le da su carpeta) y escribe un fragmento por línea en `chunks_file`
+    (`main()` de 10_corpus.py)."""
+    frags, summary = build(markdown_dir, tabiji_dir)
     # Escritura atómica (`.tmp` y después `replace`), con la misma función que la conversión (TRAVEL-015).
     write_markdown(chunks_file, "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in frags).encode("utf-8"))
-    return ChunkingSummary(documents=documents, chunks=len(frags))
+    return summary

@@ -1656,6 +1656,7 @@ version = "0.1.0"
 source = { editable = "rag" }
 dependencies = [
     { name = "beautifulsoup4" },
+    { name = "duckdb" },
     { name = "markdown-it-py" },
     { name = "markitdown" },
     { name = "pymupdf" },
@@ -1668,6 +1669,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.15.0" },
+    { name = "duckdb", specifier = ">=2.0.0" },
     { name = "markdown-it-py", specifier = ">=4.0.0" },
     { name = "markitdown", specifier = "==0.1.8" },
     { name = "pymupdf", specifier = ">=1.28.2" },
