@@ -26,9 +26,14 @@ def normalize(text: str) -> str:
     return "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
 
 
+# Una palabra: letras, cifras y «_», unidas por «-» (la regex de `tokens` de clase) o por «/». Desvío: la de clase parte
+# «261/2004» en «261» y «2004», y BM25 deja de clavar los códigos legales (fila 8 de `AGENTS.md`, AC-6 de TRAVEL-019).
+WORD = re.compile(r"[a-z0-9_]+(?:[-/][a-z0-9_]+)*")
+
+
 def tokens(text: str) -> list[str]:
     """Las palabras que cuentan para BM25 (`tokens` de clase)."""
-    return [w for w in re.findall(r"[a-z0-9_]+(?:-[a-z0-9_]+)*", normalize(text)) if w not in STOP]
+    return [w for w in WORD.findall(normalize(text)) if w not in STOP]
 
 
 @dataclass(frozen=True, slots=True)

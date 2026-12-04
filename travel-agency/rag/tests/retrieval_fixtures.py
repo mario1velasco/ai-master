@@ -80,7 +80,8 @@ CHUNKS = [
         0,
         "leyes/reglamento_ce_261_2004.pdf",
         "Artículo 7",
-        "Derecho a compensación: los pasajeros recibirán 250 euros por vuelos de 1500 kilómetros o menos.",
+        "Reglamento (CE) n.º 261/2004. Derecho a compensación: los pasajeros recibirán 250 euros por vuelos de 1500 "
+        "kilómetros o menos.",
         page=4,
         citation="reglamento_ce_261_2004.pdf · pág. 4",
     ),
@@ -165,6 +166,16 @@ CHUNKS = [
         license="Apache 2.0 (nuestros)",
         official=False,
         trusted=False,
+    ),
+    # Una ley con «Artículo 7» y con «261» y «2004» sueltos (dos veces): si «261/2004» se partiera en dos palabras,
+    # BM25 la pondría por delante del Reglamento 261/2004 (AC-6).
+    fragment(
+        8,
+        "leyes/directiva_ue_2015_2302.pdf",
+        "Artículo 7",
+        "Año 2004: 261 oficinas abiertas. Año 2004: 261 empleados.",
+        page=9,
+        citation="directiva_ue_2015_2302.pdf · pág. 9",
     ),
 ]
 CHUNKS_BY_ID = {c["id"]: c for c in CHUNKS}

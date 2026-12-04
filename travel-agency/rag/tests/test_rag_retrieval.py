@@ -118,3 +118,10 @@ def test_reranker_options_reorder_top_20(
     assert [h.initial_rank for h in result.hits] == initial_ranks
     # El puesto de antes es el de la fusión: el pasaje que sale es el que estaba en ese puesto.
     assert [h.id for h in result.hits] == [fused.hits[r - 1].id for r in initial_ranks]
+
+
+def test_legal_code_is_one_word(index_dir: Path) -> None:
+    """AC-6: «261/2004» es una palabra, no «261» y «2004»: por palabras, primero sale el Reglamento 261/2004."""
+    result = search("artículo 7 del 261/2004", mode="lexical", reranker="none", index_dir=index_dir)
+
+    assert result.hits[0].source == "leyes/reglamento_ce_261_2004.pdf"
