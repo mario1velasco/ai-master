@@ -18,11 +18,18 @@ class RagHit(BaseModel):
     id: int = Field(ge=0, description="Id del fragmento en `chunks.jsonl`.")
     citation: str = Field(min_length=1, description="Cita del fragmento («documento · pág. N» o «… · sección»).")
     text: str = Field(description="Texto del pasaje.")
-    score: float = Field(description="Puntuación con la que salió: del reranker, o RRF, coseno o BM25 sin él.")
-    initial_rank: int = Field(
+    score: float | None = Field(
+        description="Puntuación con la que salió: del reranker, o RRF, coseno o BM25 sin él; null si se añadió."
+    )
+    initial_rank: int | None = Field(
         ge=1,
         description="Puesto antes del reranker, en la lista del modo (`posición_inicial` de rag-tenerife); sin "
-        "reranker, su puesto final.",
+        "reranker, su puesto final; null si se añadió.",
+    )
+    added: bool = Field(
+        default=False,
+        description="True si no salió de la búsqueda: se añadió por ser el documento vigente de uno sustituido "
+        "(`anadido` de `12_buscar.py`).",
     )
     source: str = Field(min_length=1, description="Ruta del documento dentro del corpus (p. ej. `leyes/….pdf`).")
     folder: str = Field(description="Carpeta del corpus: leyes, salud, seguridad, empresa o general.")
@@ -49,4 +56,9 @@ class RagResult(BaseModel):
     question: str = Field(min_length=1, description="La pregunta buscada.")
     mode: Literal["dense", "lexical", "hybrid"] = Field(description="Cómo se buscó: significado, palabras o las dos.")
     reranker: Literal["minilm", "bge", "none"] = Field(description="Reranker con el que se reordenó, o none.")
-    hits: list[RagHit] = Field(default_factory=list, description="Pasajes, de más a menos relevante.")
+    hits: list[RagHit] = Field(
+        default_factory=list, description="Pasajes, de más a menos relevante; al final, los vigentes añadidos."
+    )
+    warnings: list[str] = Field(
+        default_factory=list, description="Avisos para quien lee los pasajes (p. ej. que salió uno sustituido)."
+    )

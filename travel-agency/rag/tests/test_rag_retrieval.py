@@ -24,6 +24,13 @@ def ranks(result: RagResult) -> dict[int, int]:
     return {hit.id: position for position, hit in enumerate(result.hits, start=1)}
 
 
+def scores(result: RagResult) -> list[float]:
+    """Las puntuaciones de los pasajes, comprobando que ninguno viene sin ella (los añadidos no tienen)."""
+    values = [h.score for h in result.hits if h.score is not None]
+    assert len(values) == len(result.hits)
+    return values
+
+
 def test_modes_rank_by_meaning_words_or_both(index_dir: Path) -> None:
     """AC-3: `dense` por significado, `lexical` por BM25 y `hybrid` por la suma de 1/(60 + puesto) de las dos."""
     question = "¿Qué vacunas necesito antes de viajar en taxi?"
@@ -35,7 +42,7 @@ def test_modes_rank_by_meaning_words_or_both(index_dir: Path) -> None:
     # Por significado salen todos, del más parecido al menos: primero el de las vacunas.
     assert len(dense.hits) == len(CHUNKS)
     assert dense.hits[0].citation == CHUNKS[1]["citation"]
-    assert [h.score for h in dense.hits] == sorted((h.score for h in dense.hits), reverse=True)
+    assert scores(dense) == sorted(scores(dense), reverse=True)
     # Por palabras, solo los que comparten alguna que distinga («vacunas», «taxi»…; no «de», «qué», «en»).
     assert set(ranks(lexical)) == {1, 3}
     # La híbrida suma 1/(60 + puesto) de cada lista en la que sale (RRF de `12_buscar.py`).
@@ -73,7 +80,7 @@ def test_search_returns_top_passages_with_card(index_dir: Path, fake_reranker: l
     assert (result.mode, result.reranker) == ("hybrid", "minilm")
     assert len(result.hits) == 5 < len(CHUNKS)
     assert result.hits[0].id == 1
-    assert [h.score for h in result.hits] == sorted((h.score for h in result.hits), reverse=True)
+    assert scores(result) == sorted(scores(result), reverse=True)
     for hit in result.hits:
         assert {k: getattr(hit, k) for k in CARD} == {k: CHUNKS_BY_ID[hit.id].get(k) for k in CARD}
     assert 3 in {h.id for h in result.hits}  # el de tabiji: no oficial, no fiable, con su país y su ciudad
@@ -125,3 +132,17 @@ def test_legal_code_is_one_word(index_dir: Path) -> None:
     result = search("artículo 7 del 261/2004", mode="lexical", reranker="none", index_dir=index_dir)
 
     assert result.hits[0].source == "leyes/reglamento_ce_261_2004.pdf"
+
+
+def test_superseded_hit_adds_current_document(index_dir: Path) -> None:
+    """AC-7: si sale la política sustituida (POL-CAN-2023-01), se avisa y se añade la vigente (POL-CAN-2025-02),
+    marcada como añadida y sin score; no se repite si ya estaba, ni se añade con `add_current=False`."""
+    found = search("reembolso del 80 %", mode="lexical", reranker="none", k=1, index_dir=index_dir)
+    both = search("reembolso del 80 % o del 100 %", mode="lexical", reranker="none", k=2, index_dir=index_dir)
+    off = search("reembolso del 80 %", mode="lexical", reranker="none", k=1, add_current=False, index_dir=index_dir)
+
+    assert [(h.id, h.added) for h in found.hits] == [(4, False), (5, True)]
+    assert (found.hits[1].score, found.hits[1].initial_rank) == (None, None)
+    assert any("POL-CAN-2023-01" in w and "POL-CAN-2025-02" in w for w in found.warnings)
+    assert sorted((h.id, h.added) for h in both.hits) == [(4, False), (5, False)]
+    assert [h.id for h in off.hits] == [4]
