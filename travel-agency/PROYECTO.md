@@ -423,8 +423,8 @@ Ninguno llama a una API de pago.
 |---|---|---|---|---|
 | **LLM del agente** (decide herramienta y redacta) | [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) (`qwen3:4b-instruct` en Ollama, el de clase) | Apache 2.0 ✅ | Ollama | `agent/` |
 | **LLM text-to-SQL** (pregunta → SQL) | **El mismo**: Qwen3-4B-Instruct-2507; con LoRA solo si la evaluación lo justifica (sección 6) | Apache 2.0 ✅ | Ollama | `text2sql/` |
-| **Embeddings del RAG** | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | MIT ✅ | Python local (`sentence-transformers`) | `rag/` |
-| **Reranker del RAG** | Configurable: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (por defecto) o [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (TRAVEL-019) | bge: Apache 2.0 ✅; mMiniLM: comprobar su ficha en TRAVEL-019 | Python local (CPU) | `rag/` |
+| **Embeddings del RAG** | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | MIT ✅ | Python local (`sentence-transformers`, **CPU**) | `rag/` |
+| **Reranker del RAG** | Configurable: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (por defecto) o [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (TRAVEL-019) | Apache 2.0 ✅ los dos (mMiniLM, entrenado con mMARCO, traducción de MS MARCO: sus condiciones son de investigación) | Python local (CPU) | `rag/` |
 | **Conversión a Markdown** | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (PP-StructureV3) | Apache 2.0 ✅ | Python local | `rag/conversion/` |
 
 ### Por qué estos
@@ -460,6 +460,13 @@ Equipo en el que se desarrolla y se ejecuta todo (comprobado el 2026-10-25):
 | **Cada pregunta** | Qwen3-4B (decide) → Qwen3-4B (SQL) y/o bge-m3 + reranker (RAG) → Qwen3-4B (redacta) | En secuencia. En memoria a la vez: 4B (~2,5 GB) + bge-m3 (~1–2 GB) + reranker (~1–2 GB) ≈ **5–6 GB** |
 
 Con dos LLM distintos (4B + 7B) habrían sido ~9–11 GB de RAM y cambios de modelo en cada pregunta mixta.
+
+**El RAG corre en CPU, con `torch` solo CPU** (decidido con Mario el 2026-12-04, TRAVEL-019). sentence-transformers usa
+PyTorch por debajo; la versión normal de PyPI trae CUDA (varios GB, frente a ~760 MB de la de solo CPU) y coge la GPU por defecto si la ve. Con ~2,4 GB
+libres en la GTX 1650 y el Qwen ocupando ~2,5 GB, bge-m3 o el reranker en la GPU obligarían a Ollama a sacar al Qwen y
+volver a cargarlo en cada pregunta. En CPU, la pregunta → vector tarda ~0,15 s y el reranker mMiniLM 1,8 s (tabla de
+la sección 4). Se pierde crear el índice en la GPU (~20 minutos en CPU, una vez por corpus); si un día molesta, se
+cambia la versión de `torch` sin tocar el código.
 
 Rendimiento esperado (a medir con `SystemMetrics`, sección 8): ~8–15 tokens/s con el 4B, y del orden de
 **decenas de segundos** para una pregunta mixta. Suficiente para desarrollo y demo, no para atención en tiempo real.

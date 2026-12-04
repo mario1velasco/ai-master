@@ -38,6 +38,13 @@ travel-rag = { workspace = true }
 travel-text2sql = { workspace = true }
 travel-agent = { workspace = true }
 travel-api = { workspace = true }
+# torch solo CPU (TRAVEL-019): el RAG corre en CPU para no quitarle VRAM al Qwen; ~760 MB instalado en vez de varios GB con CUDA
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.pytest.ini_options]
 testpaths = [

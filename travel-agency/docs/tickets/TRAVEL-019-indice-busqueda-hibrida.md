@@ -272,7 +272,23 @@ función se exporta desde `rag/__init__.py`, y el comando de prueba es `python -
 - Los modelos se descargan de Hugging Face la primera vez (bge-m3 y bge-reranker-v2-m3, ~2,2 GB cada uno; mMiniLM ya
   está en la caché).
 
-**Preguntas abiertas**
-- La licencia de mMiniLM (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) no está en la caché local: comprobarla en su
-  ficha de Hugging Face antes de dejarlo por defecto (`PROYECTO.md` §5 pide licencia abierta comprobada).
-- Cómo se instala `torch` (de PyPI, con CUDA, o la versión solo CPU): se decide en `tdd` al añadir las dependencias.
+**Preguntas abiertas** (resueltas al empezar con `tdd`, 2026-12-04)
+- ~~La licencia de mMiniLM~~: su ficha de Hugging Face dice Apache 2.0, igual que bge-reranker-v2-m3. Matiz: está
+  entrenado con mMARCO, una traducción de MS MARCO, que tiene sus propias condiciones de uso (investigación); para
+  este proyecto de máster no es un problema, pero hay que tenerlo en cuenta si se usara en un producto.
+- ~~Cómo se instala `torch`~~: **solo CPU** (decidido con Mario). sentence-transformers usa PyTorch por debajo, así
+  que `torch` entra sí o sí; lo que se elige es la versión:
+
+  | | `torch` normal (PyPI) | `torch` solo CPU (elegido) |
+  |---|---|---|
+  | Qué trae | Código para CPU y para GPU NVIDIA (CUDA, cuDNN) | Solo el de CPU |
+  | Tamaño | Varios GB (con las librerías de CUDA) | ~760 MB instalado (~200 MB de descarga) |
+  | Usa la GTX 1650 | Sí, y por defecto si la ve | No |
+  | Instalación | `uv add` | `uv add` + el índice de PyTorch (`download.pytorch.org/whl/cpu`) en `pyproject.toml` |
+
+  **Por qué CPU:** la GTX 1650 tiene ~2,4 GB libres y el Qwen ocupa ~2,5 GB (`PROYECTO.md` §5). Si bge-m3 o el
+  reranker usaran la GPU al buscar, Ollama tendría que sacar al Qwen y volver a cargarlo (varios segundos por
+  pregunta), y con el `torch` normal sentence-transformers coge la GPU por defecto sin avisar. En CPU, pasar la
+  pregunta a vector tarda ~0,15 s y el reranker mMiniLM 1,8 s: no compensa. Lo que se pierde es crear el índice en la
+  GPU (~20 minutos en CPU con los 968 fragmentos, una vez por corpus); si un día molesta, se cambia la versión de
+  `torch` sin tocar el código.
