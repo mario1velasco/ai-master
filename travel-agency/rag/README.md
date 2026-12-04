@@ -27,4 +27,86 @@ chunks/chunks.jsonl  fragmentos con su ficha y su cita   ◄── tabiji entra 
   `11_indice.py`. Va fuera de git: incluye AESA y Exteriores, de uso privado.
 - Dónde se guarda el índice, y si va a git, se decide en TRAVEL-019.
 
+## Cómo ejecutarlo
+
+Todos los comandos se lanzan desde `travel-agency/`, no desde `rag/`:
+
+```bash
+cd travel-agency                    # desde la raíz del repo (ebis/); si estás en rag/: cd ..
+uv sync                             # la primera vez: instala el workspace
+uv run python -m rag.conversion     # corpus/ → markdown/ (unos 6 s)
+uv run python -m rag.chunking       # markdown/ → chunks/chunks.jsonl (menos de 1 s)
+uv run pytest rag/tests             # tests de la conversión y del troceo
+```
+
+En una máquina nueva faltan los archivos que no están en git: AESA y Exteriores (uso privado) y el PDF de Sanidad
+(más de 10 MB). Se descargan desde la URL de su fila en `corpus/SOURCES.md`, se comprueban las huellas (comandos en
+[`AGENTS.md`](AGENTS.md), «Comprobar el corpus») y después se lanzan la conversión y el troceo.
+
+## Formato de `chunks/chunks.jsonl`
+
+Un fragmento por línea, en JSON (aquí, con sangría y el texto recortado para leerlo). Un PDF, por página:
+
+```json
+{
+  "id": 545,
+  "source": "leyes/reglamento_ce_261_2004.pdf",
+  "folder": "leyes",
+  "title": "Reglamento (CE) n.º 261/2004, derechos de los pasajeros aéreos (DOUE L 46/1, 17.2.2004)",
+  "url": "https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=CELEX:32004R0261",
+  "license": "Reutilización libre UE (Decisión 2011/833/UE)",
+  "official": true,
+  "reviewed": true,
+  "code": null, "version": null, "valid_from": null, "owner": null, "key": null, "status": null,
+  "section": "",
+  "page": 5,
+  "citation": "reglamento_ce_261_2004.pdf · pág. 5",
+  "text": "Artículo 7\nDerecho a compensación\n1.\nCuando se haga referencia al presente artículo, …",
+  "indexed_text": "Reglamento (CE) n.º 261/2004, … · pág. 5\nArtículo 7\nDerecho a compensación\n…"
+}
+```
+
+Un documento de `empresa/`, por secciones, con su versión y, si otro lo sustituye, de dónde sale:
+
+```json
+{
+  "id": 136,
+  "source": "empresa/politicas/historico/cancelacion_reembolsos_v1.md",
+  "folder": "empresa",
+  "title": "Viajes Nimbo · Política de cancelación y reembolsos (versión anterior)",
+  "url": null,
+  "license": "Apache 2.0 (nuestros)",
+  "official": false,
+  "reviewed": true,
+  "code": "POL-CAN-2023-01",
+  "version": "1",
+  "valid_from": "01/09/2023",
+  "owner": "Atención al cliente",
+  "key": "POL-CAN-2023-01 v1",
+  "status": "sustituido",
+  "document_status": "vigente",
+  "superseded_by": "POL-CAN-2025-02",
+  "superseded_evidence": "cancelacion_reembolsos.md · Cabecera",
+  "superseded_mention": "sustituye a POL-CAN-2023-01",
+  "section": "Estado",
+  "page": null,
+  "citation": "cancelacion_reembolsos_v1.md · Estado",
+  "text": "Esta versión estuvo en vigor del 01/09/2023 al 28/02/2025. …",
+  "indexed_text": "Viajes Nimbo · Política de cancelación y reembolsos (versión anterior) (POL-CAN-2023-01 v1, sustituido, 01/09/2023) · Estado\nEsta versión estuvo en vigor…"
+}
+```
+
+| Campo | Qué es |
+|---|---|
+| `id` | Posición en el corpus (0, 1, 2…), como en clase. Cambia si cambia un documento de delante |
+| `source`, `folder`, `title`, `url`, `license`, `official` | La ficha del documento, de su front matter (de `corpus/SOURCES.md`) |
+| `reviewed` | `false` si el texto viene de PaddleOCR y nadie lo ha revisado (la guía de Sanidad) |
+| `page` | La página del PDF; `null` en HTML y `empresa/` |
+| `section` | La ruta de títulos («Francia › Seguridad»), «Cabecera» si va antes del primer título, o vacía en un PDF; «(2)», «(3)»… si la página o sección pasaba de 320 palabras y se partió |
+| `citation` | Lo que se enseña al citar: archivo · página o sección |
+| `code`, `version`, `valid_from`, `owner`, `key`, `status` | Solo en `empresa/`, de su cabecera; `key` lleva la versión («POL-CAN-2023-01 v1»). Fuera de `empresa/`, `null` |
+| `superseded_by`, `superseded_evidence`, `superseded_mention`, `document_status` | Solo si otro documento dice «sustituye a» este: quién, dónde lo dice, la frase, y el estado que decía el propio documento |
+| `text` | El texto del fragmento, limpio |
+| `indexed_text` | Lo que se indexa (TRAVEL-019): una línea de contexto (título, versión y estado, página o sección) y debajo `text` |
+
 Ver [`AGENTS.md`](AGENTS.md) y [`../PROYECTO.md`](../PROYECTO.md).

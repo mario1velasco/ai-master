@@ -15,9 +15,11 @@ sobre DuckDB) o la documentación (RAG con búsqueda híbrida), con modelos open
 | 2. Base de datos | ✅ Filas escritas a mano con trampas a propósito, conjunto grande generado con semilla fija (~15.000 filas) y capa semántica de vistas DuckDB con comentarios |
 | 3. Corpus | ✅ Corpus externo reunido en `rag/corpus/` (leyes, salud, seguridad y general), con fuente, licencia y huella de cada archivo en [`SOURCES.md`](rag/corpus/SOURCES.md); lo de uso privado, fuera de git. Y 26 documentos propios de la agencia (políticas, condiciones, FAQ…) en `rag/corpus/empresa/` |
 | 4. Conversión a Markdown | ✅ `python -m rag.conversion` convierte los 43 documentos del corpus a `rag/markdown/`, con metadata de `SOURCES.md` en un bloque YAML y la marca de cada página de los PDF. La guía de Sanidad, desde su lectura con PaddleOCR-VL en un entorno aparte ([TRAVEL-016](docs/tickets/TRAVEL-016-leer-sanidad-paddleocr.md)) |
-| 5. Text-to-SQL | 🚧 Línea base hecha: `text2sql.ask()` (pregunta → SQL con Qwen3-4B → validador → DuckDB, con bucle de corrección) y el validador (una sentencia, solo `SELECT`, solo vistas permitidas, 50 filas como mucho); falta medirla con el Qwen real |
-| 6. Agente | 🚧 Agente mínimo hecho: LangGraph con la tool `query_db` → `text2sql.ask()`, respuesta con fuentes (y su SQL) y la traza de cada paso; faltan citas y verificador, otra estrategia y casos dorados |
-| 7, 7b, 8 y 10–15 | Pendientes: hoja de ruta en [`PROYECTO.md`](PROYECTO.md) §10. La 9 (fine-tuning) es opcional, para el futuro |
+| 5. Text-to-SQL | ✅ `text2sql.ask()`: pregunta → SQL con Qwen3-4B → validador → DuckDB, con bucle de corrección. Medida con el Qwen real: batería 81 %, examen final 67 % |
+| 6. Agente | ✅ LangGraph con la tool `query_db`, guardarraíles y su examen (`python -m agent.evaluation`): seguridad 100 %, examen final 67 %. Las citas y el verificador se aplazan a después de la fase 8 |
+| 7. API | ✅ `api/` (FastAPI) con `/health`, mensajes, `/trace` y `/alerts`; tutoriales en [`api/docs/`](api/docs/) |
+| 8. RAG | 🚧 Troceo hecho ([TRAVEL-017](docs/tickets/TRAVEL-017-trocear-markdown.md)): `python -m rag.chunking` deja 754 fragmentos con su ficha y su cita; faltan tabiji, el índice y la búsqueda |
+| 7b y 10–15 | Pendientes: hoja de ruta en [`PROYECTO.md`](PROYECTO.md) §10. La 9 (fine-tuning) es opcional, para el futuro |
 
 ## Paquetes
 
@@ -28,12 +30,13 @@ sobre DuckDB) o la documentación (RAG con búsqueda híbrida), con modelos open
 | [`database/`](database/) | `data/` (los datos de la app), `fixtures/` (las filas a mano, datos de los tests), capa semántica y generador |
 | [`text2sql/`](text2sql/) | Pregunta → SQL validado → DuckDB |
 | [`agent/`](agent/) | El agente: decide si consulta la base, llama a `text2sql` y redacta la respuesta |
-| [`rag/`](rag/) | El corpus de documentos y su conversión a Markdown (la búsqueda, por hacer) |
-| [`api/`](api/) | La API FastAPI (por hacer) |
+| [`rag/`](rag/) | El corpus, su conversión a Markdown y el troceo en fragmentos (la búsqueda, por hacer) |
+| [`api/`](api/) | La API FastAPI: `/health`, mensajes, `/trace` y `/alerts` |
 
 ## Puesta en marcha
 
 ```bash
+cd travel-agency      # desde la raíz del repo (ebis/)
 uv sync
 uv run pytest
 ```
@@ -42,7 +45,7 @@ Requisitos: [uv](https://docs.astral.sh/uv/) y, a partir de la fase 5, [Ollama](
 
 ## Comandos útiles
 
-Todos desde `travel-agency/`. El detalle de cada uno está en el `AGENTS.md` de su paquete.
+Todos desde `travel-agency/` (`cd travel-agency` desde la raíz del repo). El detalle de cada uno está en el `AGENTS.md` de su paquete.
 
 **Desarrollo**
 
@@ -136,4 +139,13 @@ delante. No usa PaddleOCR ni red y tarda unos segundos. Avisos y fallos esperado
 ```bash
 uv run python -m rag.conversion                     # corpus/ → markdown/; eventos en logs/conversion/
 uv run python -m rag.conversion --out /tmp/md       # a otra carpeta (--corpus, --out, --readings)
+```
+
+**Troceo** (`rag/chunking/`): cada Markdown de `rag/markdown/` pasa a fragmentos con su ficha y su cita en
+`rag/chunks/chunks.jsonl` (fuera de git: lleva AESA y Exteriores), como `10_corpus.py` del tema 7. Formato de cada
+fragmento, en [`rag/README.md`](rag/README.md).
+
+```bash
+uv run python -m rag.chunking                       # markdown/ → chunks/chunks.jsonl
+uv run python -m rag.chunking --out /tmp/c.jsonl    # a otro archivo (--markdown, --out)
 ```
