@@ -160,3 +160,18 @@ def test_audience_filter_applies_before_search(index_dir: Path, fake_reranker: l
     assert all(h.audience == "cliente" for h in filtered.hits)
     assert unfiltered.hits[0].source == "empresa/interno/relacion_proveedores.md"
     assert unfiltered.hits[0].audience == "interno"
+
+
+def test_untrusted_sources_marked(index_dir: Path) -> None:
+    """AC-10 (guarda): los pasajes de tabiji y de `empresa/pruebas/` llegan con `trusted: false`; el resto, true."""
+    result = search("viaje", mode="dense", reranker="none", k=len(CHUNKS), index_dir=index_dir)
+
+    untrusted = ("general/tabiji/", "empresa/pruebas/")
+    assert len(result.hits) == len(CHUNKS)
+    assert {h.source: h.trusted for h in result.hits} == {
+        c["source"]: not c["source"].startswith(untrusted) for c in CHUNKS
+    }
+    assert {h.source for h in result.hits if not h.trusted} == {
+        "general/tabiji/tabiji_scams.parquet",
+        "empresa/pruebas/documento_trampa.md",
+    }
