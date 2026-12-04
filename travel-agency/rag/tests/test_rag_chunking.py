@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from chunking_markdown import DOCUMENTS, build_markdown
+from chunking_markdown import DOCUMENTS, POLICY, POLICY_V1, add_document, build_markdown
 
 from rag.chunking import chunk_corpus
 from rag.chunking.__main__ import main
@@ -104,3 +104,20 @@ def test_indexed_text_starts_with_context_header(markdown: Path, chunks_file: Pa
     assert security["indexed_text"] == (
         "Exteriores · Recomendaciones de viaje: Prueba · Francia › Seguridad\n" + security["text"]
     )
+
+
+def test_company_chunks_carry_code_version_and_owner(markdown: Path, chunks_file: Path) -> None:
+    add_document(markdown, POLICY_V1)
+
+    chunk_corpus(markdown, chunks_file)
+
+    chunks = read_chunks(chunks_file)
+    v2 = [chunk for chunk in chunks if chunk["source"] == DOCUMENTS[POLICY][0]["source"]]
+    v1 = [chunk for chunk in chunks if chunk["source"] == POLICY_V1]
+    # De la cabecera «Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025» y «Responsable: …».
+    assert {(c["code"], c["version"], c["valid_from"], c["owner"]) for c in v2} == {
+        ("POL-CAN-2025-02", "2", "01/03/2025", "Atención al cliente")
+    }
+    # La versión va en la clave: la v1 es otro documento.
+    assert {c["key"] for c in v2} == {"POL-CAN-2025-02 v2"}
+    assert {c["key"] for c in v1} == {"POL-CAN-2023-01 v1"}

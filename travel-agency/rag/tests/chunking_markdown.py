@@ -89,3 +89,35 @@ def build_markdown(markdown_dir: Path) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(front_matter(metadata) + body.encode("utf-8"))
     return markdown_dir
+
+
+# La versión anterior de la política, en `historico/` (el caso «versión derogada»). Solo la añaden los tests que la
+# necesitan: el corpus base son los 3 documentos de arriba.
+POLICY_V1 = "empresa/politicas/historico/cancelacion_prueba_v1.md"
+EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
+    POLICY_V1: (
+        {
+            "source": POLICY_V1,
+            "title": "Viajes Nimbo · Política de cancelación y reembolsos (versión anterior)",
+            "license": "Apache 2.0 (nuestros)",
+            "folder": "empresa",
+            "official": False,
+            "method": "copy",
+            "reviewed": True,
+        },
+        "# Viajes Nimbo · Política de cancelación y reembolsos (versión anterior)\n"
+        "Documento POL-CAN-2023-01 · Versión 1 · Vigente desde 01/09/2023\n"
+        "Responsable: Atención al cliente\n"
+        "Ámbito: politicas · Público: cliente\n\n"
+        "## Cancelación de un paquete\n"
+        "Con más de 15 días de antelación, la cancelación no tiene coste.\n",
+    ),
+}
+
+
+def add_document(markdown_dir: Path, relative: str) -> None:
+    """Añade al `markdown/` uno de los documentos de `EXTRA_DOCUMENTS`."""
+    metadata, body = EXTRA_DOCUMENTS[relative]
+    path = markdown_dir / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(front_matter(metadata) + body.encode("utf-8"))

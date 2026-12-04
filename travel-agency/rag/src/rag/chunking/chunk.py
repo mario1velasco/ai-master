@@ -55,9 +55,22 @@ def read_markdown(path: Path) -> tuple[dict[str, Any], str]:
     return yaml.safe_load(head), body
 
 
-def document_card(metadata: dict[str, Any]) -> dict[str, Any]:
-    """La ficha del documento entero, del front matter: la llevan todos sus fragmentos."""
-    return {
+def company_header(body: str) -> dict[str, Any]:
+    """Código, versión, vigencia y responsable de la cabecera de un documento de `empresa/` (`leer_md()` de clase):
+    las líneas 2 a 4, unidas con « · ». La versión entra en la clave, como «LOG-2026-06 v1.1» de `lectura.py`."""
+    header = " · ".join(line for line in body.splitlines()[1:4] if line and not line.startswith("#"))
+    code = (re.search(r"Documento ([A-Z0-9-]+)", header) or [None, ""])[1]
+    version = (re.search(r"Versión (\d+)", header) or [None, ""])[1]
+    valid_from = (re.findall(r"\d{2}/\d{2}/\d{4}", header) or [""])[0]
+    owner_match = re.search(r"Responsable: ([^·.]+)", header)  # `(… or [None, ""])[1].strip()` en clase (ty)
+    owner = owner_match[1].strip() if owner_match else ""
+    return {"code": code, "version": version, "valid_from": valid_from, "owner": owner, "key": f"{code} v{version}"}
+
+
+def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
+    """La ficha del documento entero, del front matter (y, en `empresa/`, de su cabecera): la llevan todos sus
+    fragmentos. Los documentos de fuera no tienen código, versión ni responsable: van vacíos."""
+    card = {
         "source": metadata["source"],
         "folder": metadata["folder"],
         "title": metadata["title"],
@@ -66,12 +79,15 @@ def document_card(metadata: dict[str, Any]) -> dict[str, Any]:
         "official": metadata["official"],
         "reviewed": metadata["reviewed"],
     }
+    if metadata["folder"] == "empresa":
+        return card | company_header(body)
+    return card | dict.fromkeys(("code", "version", "valid_from", "owner", "key"))
 
 
 def read_pages(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     """Un PDF ya convertido, página a página (`leer_pdf()` de clase): la página es la unidad y se parte con
     `split_long`. La página sale de la marca `<!-- página N -->` de la conversión."""
-    card = document_card(metadata)
+    card = document_card(metadata, body)
     parts = PAGE_MARKER.split(body)
     frags = []
     for n, page in zip(parts[1::2], parts[2::2], strict=True):
@@ -88,7 +104,7 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
     desde el «##» («Francia › Seguridad»): el «#» es el título de la página. Un «####» no corta. Lo que va antes del
     primer «##» es la cabecera, como en clase.
     """
-    card = document_card(metadata)
+    card = document_card(metadata, body)
     frags = []
     path: list[str] = []
     for sec in HEADING_SPLIT.split(body.strip("\n")):
