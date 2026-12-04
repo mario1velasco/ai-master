@@ -18,7 +18,7 @@ from rag.conversion.convert import COMPANY_FOLDER, write_markdown
 COMPANY_FIELDS = ("code", "version", "valid_from", "owner", "key", "status")
 # Una sección o página más larga se empaqueta por líneas; no parte una línea larga (MAX_PALABRAS de 10_corpus.py).
 MAX_WORDS = 320
-# La cabecera de un documento de `empresa/` (sus líneas de ficha) solo es fragmento si tiene contenido propio.
+# La cabecera de un Markdown solo es fragmento si tiene contenido propio (en `empresa/`, más que sus líneas de ficha).
 MIN_HEADER_WORDS = 25
 # La marca de página que escribe la conversión (TRAVEL-015): `<!-- página 34 -->` o con su nota de lectura.
 PAGE_MARKER = re.compile(r"^<!-- página (\d+)[^>]*-->\n", re.MULTILINE)
@@ -237,10 +237,8 @@ def read_sections(metadata: dict[str, Any], body: str) -> list[dict[str, Any]]:
             lines = lines[: lines.index(remnant_tail)]
         text = "\n".join(lines).strip()
         section = " › ".join(n for _, n in path) or "Cabecera"
-        # Como en clase: sin cuerpo, nada; la cabecera, solo si tiene 25 palabras o más (en `empresa/`, la ficha).
-        if not text or (
-            section == "Cabecera" and card["folder"] == COMPANY_FOLDER and word_count(text) < MIN_HEADER_WORDS
-        ):
+        # Como en clase: sin cuerpo, nada; la cabecera, solo si tiene 25 palabras o más.
+        if not text or (section == "Cabecera" and word_count(text) < MIN_HEADER_WORDS):
             continue
         for j, piece in enumerate(split_long(text)):
             frags.append({**card, "section": section + (f" ({j + 1})" if j else ""), "page": None, "text": piece})

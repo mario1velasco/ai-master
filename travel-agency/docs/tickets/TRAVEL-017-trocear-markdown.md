@@ -182,6 +182,9 @@ POL-CAN-2023-01»; la v1 está en `empresa/politicas/historico/` (el caso «vers
   `empresa/` con menos de 25 palabras
 - **Cuando** se trocea
 - **Entonces** ninguna de las tres da un fragmento
+- **Y** la cabecera de cualquier otro Markdown con menos de 25 palabras tampoco, como en `leer_md` de clase (el
+  banner de las páginas de Exteriores, solo `<!-- imagen (…RecomendacionesViaje.jpg) -->`; añadido en el cierre tras
+  `simplify`, 2026-12-04)
 
 **AC-11 — La lectura «sin revisar» de Sanidad viaja en la ficha**
 - **Dado** Sanidad, con `reviewed: false` en su front matter, y las leyes con `reviewed: true`

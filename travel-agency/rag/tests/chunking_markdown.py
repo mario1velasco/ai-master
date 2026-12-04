@@ -158,6 +158,9 @@ SHORT_POLICY = "empresa/politicas/equipaje_prueba.md"
 # Una página que salta del «#» al «###» sin «##», como la FAQ de Tu Europa y Dangerous Goods de EASA.
 SKIPPED_LEVELS = "seguridad/easa/easa_niveles_prueba.md"
 
+# Una página de Exteriores cuya cabecera es solo la imagen del banner (4 palabras: menos de 25).
+BANNER_PAGE = "seguridad/exteriores/exteriores_prueba_grecia.md"
+
 
 EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
     EMPTY_PAGES_LAW: (
@@ -192,7 +195,9 @@ EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
     TU_EUROPA: (
         html_metadata("salud/tueuropa_prueba.html", "salud"),
         "# Cobertura médica para estancias temporales\n\n"
-        "Aunque no lleves la tarjeta sanitaria europea, no pueden negarte la asistencia médica.\n\n"
+        "Aunque no lleves la tarjeta sanitaria europea, no pueden negarte la asistencia médica. Como ciudadano "
+        "de la UE, si enfermas durante una estancia temporal en otro país, tienes derecho a la asistencia que no "
+        "pueda esperar.\n\n"
         "## Solicitar la tarjeta sanitaria europea (TSE)\n\n"
         "Es siempre gratuita.\n\n"
         "### Elegir país Abrir Cerrar\n\n"
@@ -233,7 +238,8 @@ EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "* [Domains](/en/domains)\n"
         "* Dangerous Goods\n\n"
         "# Dangerous Goods\n\n"
-        "Some items are forbidden on board.\n",
+        "Some items are forbidden on board. Others are only allowed in cabin baggage or in checked baggage, and some "
+        "need the approval of the airline before you fly with them.\n",
     ),
     BOE_LAW: (
         pdf_metadata("leyes/rdl_prueba.pdf", "leyes"),
@@ -286,6 +292,13 @@ EXTRA_DOCUMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "## Liquids\n\n"
         "### Medicines\n\n"
         "Medicines are allowed in cabin baggage.\n",
+    ),
+    BANNER_PAGE: (
+        html_metadata("seguridad/exteriores/exteriores_prueba_grecia.html", "seguridad"),
+        "# Detalle recomendaciones de viaje\n\n"
+        "<!-- imagen (/es/PublishingImages/Representaciones/RecomendacionesViaje.jpg?width=1440) -->\n\n"
+        "## Grecia\n\n"
+        "Se recomienda viajar con el DNI o el pasaporte en vigor.\n",
     ),
 }
 

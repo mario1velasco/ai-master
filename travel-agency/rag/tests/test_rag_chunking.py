@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from chunking_markdown import (
     AESA,
+    BANNER_PAGE,
     BOE_LAW,
     CONSOLIDATED_LAW,
     DOCUMENTS,
@@ -242,7 +243,7 @@ def test_html_page_remnants_are_removed(markdown: Path, chunks_file: Path) -> No
     italy = texts["exteriores_prueba_italia.html · Italia"]
     assert "[Registro de viajeros" in italy and "registroviajeros.exteriores.gob.es" in italy
     assert "Se abre en ventana nueva (" not in italy
-    assert texts["easa_prueba.html · Cabecera"] == "Some items are forbidden on board."
+    assert texts["easa_prueba.html · Cabecera"].startswith("Some items are forbidden on board.")
 
 
 def test_parts_without_text_give_no_chunk(markdown: Path, chunks_file: Path) -> None:
@@ -322,3 +323,13 @@ def test_markdown_without_valid_front_matter_stops_without_half_written_jsonl(
 
     assert chunks_file.read_text(encoding="utf-8") == '{"id": 0}\n'
     assert list(chunks_file.parent.iterdir()) == [chunks_file]
+
+
+def test_short_header_gives_no_chunk_in_any_document(markdown: Path, chunks_file: Path) -> None:
+    add_document(markdown, BANNER_PAGE)
+
+    chunk_corpus(markdown, chunks_file)
+
+    # Como `leer_md` de clase: la cabecera de menos de 25 palabras (aquí, solo el banner) no da fragmento.
+    sections = [c["section"] for c in read_chunks(chunks_file) if c["source"].endswith("exteriores_prueba_grecia.html")]
+    assert sections == ["Grecia"]
