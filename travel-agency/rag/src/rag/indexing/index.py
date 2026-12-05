@@ -34,7 +34,10 @@ class IndexSummary:
 
 
 def build_index(chunks_file: Path, index_dir: Path, progress: bool = False) -> IndexSummary:
-    """Pasa el `indexed_text` de cada fragmento a vector y guarda el índice, la ficha y sus datos en `index_dir`."""
+    """Pasa el `indexed_text` de cada fragmento a vector y guarda el índice, la ficha y sus datos en `index_dir`.
+    Sin `chunks_file`, para antes de tocar nada (como `cargar_corpus` de clase)."""
+    if not chunks_file.exists():
+        raise SystemExit(f"Falta {chunks_file}: ejecuta antes python -m rag.chunking")
     chunks = [json.loads(line) for line in chunks_file.read_text(encoding="utf-8").splitlines()]
     started = time.time()
     vectors = embed([c["indexed_text"] for c in chunks], progress=progress)

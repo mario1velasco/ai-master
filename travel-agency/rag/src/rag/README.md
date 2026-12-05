@@ -381,7 +381,7 @@ como instrucciones (el documento trampa de `pruebas/` intenta dar órdenes).
 | `k` mayor que los fragmentos permitidos | Salen los que hay | — |
 | Pregunta vacía o solo espacios | Busca igual | AC-14: error sin buscar |
 | No existe `rag/index/` | `search()` lanza `ComponentError` `index_missing` (pieza `rag`) con el mensaje «créalo con python -m rag.indexing»; el comando lo enseña como `[ERROR] index_missing: …` y sale con código 1 | — |
-| Al indexar, falta `chunks.jsonl` | `FileNotFoundError` | AC-13: para con un mensaje y no toca el índice anterior |
+| Al indexar, falta `chunks.jsonl` | Para antes de tocar nada: «Falta …/chunks.jsonl: ejecuta antes python -m rag.chunking»; el índice anterior no cambia | — |
 | La indexación falla a medias | Puede dejar el índice a medias | AC-15: el índice anterior sigue sirviendo |
 | Se vuelve a trocear sin reindexar | Busca con las fichas del índice (coherentes con sus vectores); la huella no cambia | — |
 | Se recrea el índice con el proceso abierto | La siguiente búsqueda lo detecta (fecha de `info.json`) y lo vuelve a leer | — |
@@ -597,9 +597,9 @@ search(question, reranker="bge")  # híbrida con bge
 
 ## 12. Lo que falta
 
-TRAVEL-019 está a medias (2026-12-05): hechos los criterios 1 a 12.
+TRAVEL-019 está a medias (2026-12-05): hechos los criterios 1 a 13.
 
-- **AC-13 y 14:** mensaje claro si falta `chunks.jsonl`, y error con la pregunta vacía.
+- **AC-14:** error con la pregunta vacía.
 - **AC-15:** escritura atómica del índice.
 - **Cierre:** crear el índice real, medir los tiempos con cada reranker y revisar una muestra de búsquedas.
 - **Después:** TRAVEL-020 mide Hit@k de cada combinación; TRAVEL-021 conecta `search()` al agente.

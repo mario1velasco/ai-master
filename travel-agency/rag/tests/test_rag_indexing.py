@@ -27,3 +27,21 @@ def test_command_indexes_every_chunk(
     out = capsys.readouterr().out
     assert f"{len(CHUNKS)} fragmentos × {DIMENSIONS} dimensiones" in out
     assert " s con BAAI/bge-m3" in out
+
+
+def test_missing_chunks_stops_without_touching_previous_index(tmp_path: Path, fake_encoder: FakeEncoder) -> None:
+    """AC-13: sin `chunks.jsonl`, para con un mensaje que nombra el archivo y el comando que lo crea (como
+    `cargar_corpus` de `11_indice.py`), y el índice anterior no cambia."""
+    chunks_file = write_chunks(tmp_path / "chunks" / "chunks.jsonl")
+    index_dir = tmp_path / "index"
+    main(["--chunks", str(chunks_file), "--out", str(index_dir)])
+    previous_index = {path.name: path.read_bytes() for path in index_dir.iterdir()}
+    chunks_file.unlink()
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--chunks", str(chunks_file), "--out", str(index_dir)])
+
+    message = str(exit_info.value.code)
+    assert str(chunks_file) in message
+    assert "python -m rag.chunking" in message
+    assert {path.name: path.read_bytes() for path in index_dir.iterdir()} == previous_index
