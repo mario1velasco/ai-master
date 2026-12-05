@@ -8,6 +8,7 @@ Las funciones internas trabajan con «posiciones»: la posición i es el fragmen
 BM25 van en el mismo orden). Solo al final se convierten en pasajes (`RagHit`).
 """
 
+from dataclasses import dataclass, field
 from pathlib import Path
 from time import perf_counter
 from typing import Any, Literal
@@ -30,29 +31,46 @@ TOP_K = 5
 # Candidatos de cada rama que entran en la fusión (`PROYECTO.md` §4; en clase, 20).
 CANDIDATES_PER_BRANCH = 50
 # Los campos de la ficha de `chunks.jsonl` que lleva cada pasaje: los de `RagHit` menos los que pone la búsqueda.
-SEARCH_FIELDS = ("score", "initial_rank", "added")
-CARD_FIELDS = tuple(field for field in RagHit.model_fields if field not in SEARCH_FIELDS)
+SEARCH_FIELDS = ("score", "initial_rank", "dense_rank", "lexical_rank", "added")
+CARD_FIELDS = tuple(name for name in RagHit.model_fields if name not in SEARCH_FIELDS)
 
 
-def rank_chunks(
-    store: Store, question: str, mode: Mode, k: int, allowed_positions: list[int] | None
-) -> list[tuple[int, float]]:
-    """Los `k` mejores fragmentos para la pregunta según el modo, como (posición, puntuación), de más a menos. Con
-    `allowed_positions`, solo entre esos fragmentos."""
+@dataclass(slots=True)
+class Ranking:
+    """Lo que sale de buscar en un modo: los fragmentos de mejor a peor y, para explicar por qué salen, su puesto en
+    cada rama (como las columnas «puesto por significado» y «puesto por palabras» de `12_buscar.py`)."""
+
+    ranked: list[tuple[int, float]]  # (posición, puntuación), de mejor a peor
+    dense_ranks: dict[int, int] = field(default_factory=dict)  # posición → puesto en la rama densa
+    lexical_ranks: dict[int, int] = field(default_factory=dict)  # posición → puesto en la rama léxica
+
+
+def ranks_of(ranking: list[tuple[int, float]]) -> dict[int, int]:
+    """El puesto (desde 1) de cada posición en una lista."""
+    return {position: rank for rank, (position, _) in enumerate(ranking, start=1)}
+
+
+def rank_chunks(store: Store, question: str, mode: Mode, k: int, allowed_positions: list[int] | None) -> Ranking:
+    """Los `k` mejores fragmentos para la pregunta según el modo, de más a menos. Con `allowed_positions`, solo entre
+    esos fragmentos."""
     if mode == "dense":
-        return dense_search(store.faiss_index, question, k, allowed_positions)
+        by_meaning = dense_search(store.faiss_index, question, k, allowed_positions)
+        return Ranking(by_meaning, dense_ranks=ranks_of(by_meaning))
     if mode == "lexical":
-        return lexical_search(store.bm25, question, k, allowed_positions)
+        by_words = lexical_search(store.bm25, question, k, allowed_positions)
+        return Ranking(by_words, lexical_ranks=ranks_of(by_words))
     # Híbrida: las dos listas, cada una con sus 50 mejores, fusionadas por su puesto.
     by_meaning = dense_search(store.faiss_index, question, CANDIDATES_PER_BRANCH, allowed_positions)
     by_words = lexical_search(store.bm25, question, CANDIDATES_PER_BRANCH, allowed_positions)
-    return reciprocal_rank_fusion([by_meaning, by_words], k)
+    fused = reciprocal_rank_fusion([by_meaning, by_words], k)
+    return Ranking(fused, dense_ranks=ranks_of(by_meaning), lexical_ranks=ranks_of(by_words))
 
 
-def to_hit(chunk: dict[str, Any], score: float | None, initial_rank: int | None, added: bool = False) -> RagHit:
-    """El pasaje de un fragmento: su ficha más lo que pone la búsqueda (pydantic valida la ficha al leerla)."""
-    card = {field: chunk.get(field) for field in CARD_FIELDS}
-    return RagHit.model_validate(card | {"score": score, "initial_rank": initial_rank, "added": added})
+def to_hit(chunk: dict[str, Any], **found: Any) -> RagHit:
+    """El pasaje de un fragmento: su ficha más lo que pone la búsqueda (`found`: score, puestos, added); pydantic
+    valida la ficha al leerla."""
+    card = {name: chunk.get(name) for name in CARD_FIELDS}
+    return RagHit.model_validate(card | found)
 
 
 def add_current_documents(store: Store, hits: list[RagHit], audience: str | None) -> list[RagHit]:
@@ -145,24 +163,30 @@ def search(
         # 1. Buscar: los k mejores del modo o, con reranker, los 20 mejores reordenados por él.
         started = perf_counter()
         if reranker == "none":
-            final_ranking = rank_chunks(store, question, mode, k, allowed_positions)
-            candidate_count = len(final_ranking)
-            rank_before_rerank = {position: rank for rank, (position, _) in enumerate(final_ranking, start=1)}
+            ranking = rank_chunks(store, question, mode, k, allowed_positions)
+            final_ranking = ranking.ranked
             search_ms, rerank_ms = elapsed_ms(started), None
         else:
-            candidates = rank_chunks(store, question, mode, CANDIDATES, allowed_positions)
-            candidate_count = len(candidates)
+            ranking = rank_chunks(store, question, mode, CANDIDATES, allowed_positions)
             search_ms = elapsed_ms(started)
-            # Como `rerank` de rag-tenerife: se guarda el puesto de cada candidato antes de reordenar.
-            rank_before_rerank = {position: rank for rank, (position, _) in enumerate(candidates, start=1)}
-            candidate_texts = [(position, store.chunks[position]["text"]) for position, _ in candidates]
+            candidate_texts = [(position, store.chunks[position]["text"]) for position, _ in ranking.ranked]
             started = perf_counter()
             final_ranking = rerank(reranker, question, candidate_texts)[:k]
             rerank_ms = elapsed_ms(started)
+        candidate_count = len(ranking.ranked)
+        # Como `rerank` de rag-tenerife: el puesto de cada candidato antes de reordenar (sin reranker, el final).
+        rank_before_rerank = ranks_of(ranking.ranked)
 
-        # 2. Convertir las posiciones en pasajes con su ficha.
+        # 2. Convertir las posiciones en pasajes con su ficha y sus puestos.
         hits = [
-            to_hit(store.chunks[position], score, rank_before_rerank[position]) for position, score in final_ranking
+            to_hit(
+                store.chunks[position],
+                score=score,
+                initial_rank=rank_before_rerank[position],
+                dense_rank=ranking.dense_ranks.get(position),
+                lexical_rank=ranking.lexical_ranks.get(position),
+            )
+            for position, score in final_ranking
         ]
 
         # 3. La regla del documento sustituido: avisar y, con `add_current`, añadir el vigente.

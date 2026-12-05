@@ -28,6 +28,16 @@ class RagHit(BaseModel):
         description="Puesto antes del reranker, en la lista del modo (`posición_inicial` de rag-tenerife); sin "
         "reranker, su puesto final; null si se añadió.",
     )
+    dense_rank: int | None = Field(
+        default=None,
+        ge=1,
+        description="Puesto en la rama densa (por significado, top-50); null si no salió o no se buscó por ella.",
+    )
+    lexical_rank: int | None = Field(
+        default=None,
+        ge=1,
+        description="Puesto en la rama léxica (BM25, top-50); null si no salió o no se buscó por ella.",
+    )
     added: bool = Field(
         default=False,
         description="True si no salió de la búsqueda: se añadió por ser el documento vigente de uno sustituido "

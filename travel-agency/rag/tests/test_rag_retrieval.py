@@ -12,6 +12,7 @@ from contracts.metrics import Component, RagMetrics, ScoreStats
 from contracts.rag import RagResult
 from rag import search
 from rag.indexing import build_index
+from rag.retrieval.__main__ import main
 from telemetry import events_path, read_events
 
 
@@ -216,3 +217,23 @@ def test_search_writes_span_with_metrics(tmp_path: Path, index_dir: Path, fake_r
     assert metrics.versions.index_version is not None
     assert plain.metrics.versions.index_version == metrics.versions.index_version
     assert other.metrics is not None and other.metrics.versions.index_version != metrics.versions.index_version
+
+
+def test_command_prints_ranking(index_dir: Path, fake_reranker: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-5: `python -m rag.retrieval "pregunta"` enseña el ranking como `12_buscar.py --corto`: puesto, cita,
+    puntuación, si es fiable y el puesto en cada rama (por significado y por palabras)."""
+    question = "¿Qué vacunas necesito antes de viajar en taxi?"
+    args = ["--mode", "hybrid", "--reranker", "none", "-k", "3", "--audience", "cliente"]
+
+    main([question, *args, "--index", str(index_dir)])
+
+    out = capsys.readouterr().out
+    result = search(question, mode="hybrid", reranker="none", k=3, audience="cliente", index_dir=index_dir)
+    assert "palabras que busca BM25: antes necesito taxi vacunas viajar" in out
+    for position, hit in enumerate(result.hits, start=1):
+        [line] = [line for line in out.splitlines() if hit.citation in line]
+        assert line.split()[0] == str(position)
+        assert f"{hit.score:.4f}" in line
+        assert ("no fiable" in line) is (not hit.trusted)
+        assert hit.dense_rank is not None and f"{hit.dense_rank}º" in line
+        assert (f"{hit.lexical_rank}º" if hit.lexical_rank else "no sale") in line
