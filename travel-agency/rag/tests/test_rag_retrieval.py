@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from retrieval_fixtures import CHUNKS, CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
 
+from contracts.errors import ComponentError
 from contracts.metrics import Component, RagMetrics, ScoreStats
 from contracts.rag import RagResult
 from rag import search
@@ -237,3 +238,19 @@ def test_command_prints_ranking(index_dir: Path, fake_reranker: list[str], capsy
         assert ("no fiable" in line) is (not hit.trusted)
         assert hit.dense_rank is not None and f"{hit.dense_rank}º" in line
         assert (f"{hit.lexical_rank}º" if hit.lexical_rank else "no sale") in line
+
+
+def test_missing_index_says_how_to_build_it(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-12: sin índice, la búsqueda para y dice cómo crearlo (`python -m rag.indexing`), como `Buscador.__init__` de
+    `12_buscar.py`. `search()` lanza el error del proyecto y el comando lo enseña sin traza, como `text2sql`."""
+    empty_dir = tmp_path / "index"
+
+    with pytest.raises(ComponentError) as error:
+        search("¿Qué compensación me corresponde?", index_dir=empty_dir)
+
+    assert (error.value.code, error.value.component) == ("index_missing", "rag")
+    assert "python -m rag.indexing" in error.value.message
+    with pytest.raises(SystemExit) as exit_info:
+        main(["¿Qué compensación me corresponde?", "--index", str(empty_dir)])
+    assert exit_info.value.code == 1
+    assert capsys.readouterr().err.startswith("[ERROR] index_missing: ")

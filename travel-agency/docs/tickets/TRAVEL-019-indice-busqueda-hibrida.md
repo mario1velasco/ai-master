@@ -99,6 +99,9 @@ Por qué el reranker por defecto no es el de `PROYECTO.md` y por qué no se inde
   clase; lo piden `PROYECTO.md` §4 (filtros) y §9.
 - **Contratos `RagHit` / `RagResult`** en `contracts/` (pydantic, como `SqlResult`), en vez de los dict de clase, y
   el span `rag.search` con `RagMetrics`.
+- **Sin índice, `ComponentError("index_missing", "rag", …)`** en vez del `SystemExit` de `Buscador.__init__` (AC-12,
+  acordado con Mario): el agente buscará dentro de un proceso que no debe cerrarse. El comando `python -m
+  rag.retrieval` lo enseña como `python -m text2sql` («[ERROR] código: mensaje», sin traza) y sale con código 1.
 - **Escritura atómica del índice** (`.tmp` + `replace`, como `chunks.jsonl` en TRAVEL-017); en clase,
   `ruta.unlink()` y se escribe encima.
 

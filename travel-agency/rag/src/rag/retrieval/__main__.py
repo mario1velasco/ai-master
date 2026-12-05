@@ -12,8 +12,10 @@ Ejemplos:
 """
 
 import argparse
+import sys
 from pathlib import Path
 
+from contracts.errors import ComponentError
 from contracts.rag import RagHit, RagResult
 from rag.retrieval.lexical import tokenize
 from rag.retrieval.search import INDEX_DIR, TOP_K, search
@@ -64,15 +66,19 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--index", type=Path, default=INDEX_DIR, help="Carpeta del índice.")
     args = parser.parse_args(argv)
-    result = search(
-        args.question,
-        mode=args.mode,
-        reranker=args.reranker,
-        k=args.k,
-        add_current=not args.no_current,
-        audience=args.audience,
-        index_dir=args.index,
-    )
+    try:
+        result = search(
+            args.question,
+            mode=args.mode,
+            reranker=args.reranker,
+            k=args.k,
+            add_current=not args.no_current,
+            audience=args.audience,
+            index_dir=args.index,
+        )
+    except ComponentError as exc:  # Como `python -m text2sql`: el código y el mensaje, sin traza de Python
+        print(f"[ERROR] {exc.code}: {exc.message}", file=sys.stderr)
+        raise SystemExit(1) from None
     print_result(result, args.audience)
 
 
