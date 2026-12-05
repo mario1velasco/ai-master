@@ -295,3 +295,11 @@ función se exporta desde `rag/__init__.py`, y el comando de prueba es `python -
   pregunta a vector tarda ~0,15 s y el reranker mMiniLM 1,8 s: no compensa. Lo que se pierde es crear el índice en la
   GPU (~20 minutos en CPU con los 968 fragmentos, una vez por corpus); si un día molesta, se cambia la versión de
   `torch` sin tocar el código.
+
+**Para revisar en el cierre** (apuntado durante el desarrollo)
+- **Posible fallo: reranker sin candidatos** (2026-12-05, al escribir `rag/src/rag/README.md`). Con `mode="lexical"` y
+  un reranker, si ninguna palabra de la pregunta está en el corpus (o el filtro de público deja la rama vacía), no hay
+  candidatos, pero `search()` llama igual a `rerank()` con una lista vacía. En la versión instalada de
+  sentence-transformers, `CrossEncoder.predict([])` parece devolver un array vacío, así que no rompería, pero **carga
+  el modelo en vano** (segundos, y con `bge` unos 2 GB de RAM). Arreglo probable: si no hay candidatos, no llamar al
+  reranker (0 pasajes, `rerank_ms` vacío). Va con su test, como un ciclo más, antes del `simplify` del cierre.
