@@ -379,7 +379,8 @@ como instrucciones (el documento trampa de `pruebas/` intenta dar órdenes).
 | `lexical` y ninguna palabra coincide | 0 pasajes; `scores` vacío en las métricas | — |
 | `lexical` + reranker y ninguna coincide | 0 candidatos; se llama al reranker con la lista vacía (carga el modelo en vano) | Pendiente de revisar en el cierre |
 | `k` mayor que los fragmentos permitidos | Salen los que hay | — |
-| Pregunta vacía o solo espacios | Busca igual | AC-14: error sin buscar |
+| Pregunta vacía o solo espacios | No busca: `ComponentError` `empty_question` («La pregunta está vacía.»), como el agente | — |
+| Pregunta de más de 2000 caracteres (sin contar los espacios de alrededor) | No busca: `ComponentError` `question_too_long`; el mismo límite que los guardarraíles del agente | — |
 | No existe `rag/index/` | `search()` lanza `ComponentError` `index_missing` (pieza `rag`) con el mensaje «créalo con python -m rag.indexing»; el comando lo enseña como `[ERROR] index_missing: …` y sale con código 1 | — |
 | Al indexar, falta `chunks.jsonl` | Para antes de tocar nada: «Falta …/chunks.jsonl: ejecuta antes python -m rag.chunking»; el índice anterior no cambia | — |
 | La indexación falla a medias | Puede dejar el índice a medias | AC-15: el índice anterior sigue sirviendo |
@@ -597,9 +598,8 @@ search(question, reranker="bge")  # híbrida con bge
 
 ## 12. Lo que falta
 
-TRAVEL-019 está a medias (2026-12-05): hechos los criterios 1 a 13.
+TRAVEL-019 está a medias (2026-12-05): hechos los criterios 1 a 14.
 
-- **AC-14:** error con la pregunta vacía.
 - **AC-15:** escritura atómica del índice.
 - **Cierre:** crear el índice real, medir los tiempos con cada reranker y revisar una muestra de búsquedas.
 - **Después:** TRAVEL-020 mide Hit@k de cada combinación; TRAVEL-021 conecta `search()` al agente.

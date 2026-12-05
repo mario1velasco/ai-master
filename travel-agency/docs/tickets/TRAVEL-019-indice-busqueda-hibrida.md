@@ -102,6 +102,9 @@ Por qué el reranker por defecto no es el de `PROYECTO.md` y por qué no se inde
 - **Sin índice, `ComponentError("index_missing", "rag", …)`** en vez del `SystemExit` de `Buscador.__init__` (AC-12,
   acordado con Mario): el agente buscará dentro de un proceso que no debe cerrarse. El comando `python -m
   rag.retrieval` lo enseña como `python -m text2sql` («[ERROR] código: mensaje», sin traza) y sale con código 1.
+- **Pregunta vacía o larga, `ComponentError`** (AC-14, acordado con Mario) en vez del `ValueError` de umbra, y un
+  código por caso: `empty_question` (el mismo que el agente) y `question_too_long`. El límite, 2000 caracteres como
+  umbra y `MAX_INPUT_CHARS` del agente, en una constante propia de rag (rag no depende del agente).
 - **Escritura atómica del índice** (`.tmp` + `replace`, como `chunks.jsonl` en TRAVEL-017); en clase,
   `ruta.unlink()` y se escribe encima.
 
@@ -241,10 +244,11 @@ función se exporta desde `rag/__init__.py`, y el comando de prueba es `python -
   `11_indice.py`
 - **Y** el índice anterior no cambia
 
-**AC-14 — Una pregunta vacía da error sin buscar**
+**AC-14 — Una pregunta vacía o demasiado larga da error sin buscar**
 - **Dado** el índice creado
-- **Cuando** busco una pregunta vacía o solo de espacios
-- **Entonces** da un error que lo dice y no se busca nada, como `search` de `hybrid.py` (umbra)
+- **Cuando** busco una pregunta vacía, solo de espacios o de más de 2000 caracteres
+- **Entonces** da un error que lo dice y no se busca nada, como `search` de `hybrid.py` (umbra), con el mismo límite
+  de 2000 caracteres que los guardarraíles del agente (`MAX_INPUT_CHARS`)
 
 ### No funcionales
 

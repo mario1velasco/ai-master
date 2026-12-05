@@ -13,6 +13,7 @@ from pathlib import Path
 from time import perf_counter
 from typing import Any, Literal
 
+from contracts.errors import ComponentError
 from contracts.metrics import Component, RagMetrics, ScoreStats, Versions
 from contracts.rag import RagHit, RagResult
 from rag.retrieval.dense import dense_search
@@ -28,6 +29,9 @@ Reranker = Literal["minilm", "bge", "none"]
 INDEX_DIR = Path(__file__).resolve().parents[3] / "index"
 # Pasajes que se devuelven (`K` de clase).
 TOP_K = 5
+# La pregunta más larga que se busca: la de `search` de `hybrid.py` (umbra) y `MAX_INPUT_CHARS` de los guardarraíles
+# del agente. Constante propia porque rag no depende del agente (es al revés).
+MAX_QUESTION_CHARS = 2000
 # Candidatos de cada rama que entran en la fusión (`PROYECTO.md` §4; en clase, 20).
 CANDIDATES_PER_BRANCH = 50
 # Los campos de la ficha de `chunks.jsonl` que lleva cada pasaje: los de `RagHit` menos los que pone la búsqueda.
@@ -133,6 +137,17 @@ def search_metrics(hits: list[RagHit], candidate_count: int, search_ms: float, r
     }
 
 
+def validated_question(question: str) -> str:
+    """La pregunta sin espacios alrededor; vacía o de más de `MAX_QUESTION_CHARS`, error antes de buscar (como
+    `search` de `hybrid.py` de umbra, con el error del proyecto y un código por caso)."""
+    question = question.strip()
+    if not question:
+        raise ComponentError("empty_question", "rag", "La pregunta está vacía.")
+    if len(question) > MAX_QUESTION_CHARS:
+        raise ComponentError("question_too_long", "rag", f"La pregunta tiene más de {MAX_QUESTION_CHARS} caracteres.")
+    return question
+
+
 def search(
     question: str,
     *,
@@ -146,7 +161,7 @@ def search(
     """Los `k` pasajes más relevantes para la pregunta.
 
     Args:
-        question: la pregunta, tal cual.
+        question: la pregunta; se le quitan los espacios de alrededor (vacía o de más de 2000 caracteres, error).
         mode: `dense` (significado), `lexical` (palabras, BM25) o `hybrid` (las dos, con RRF).
         reranker: `minilm`, `bge` o `none`; si hay, reordena los 20 primeros del modo.
         k: cuántos pasajes devolver.
@@ -154,6 +169,7 @@ def search(
         audience: «cliente» para buscar solo entre lo que puede ver el cliente (prefiltro exacto); None, todo.
         index_dir: la carpeta del índice (la de `python -m rag.indexing`).
     """
+    question = validated_question(question)
     store = load_store(index_dir)
     allowed_positions = store.positions_for_audience(audience)
     versions = Versions(index_version=store.fingerprint)

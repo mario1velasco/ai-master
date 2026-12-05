@@ -254,3 +254,17 @@ def test_missing_index_says_how_to_build_it(tmp_path: Path, capsys: pytest.Captu
         main(["¿Qué compensación me corresponde?", "--index", str(empty_dir)])
     assert exit_info.value.code == 1
     assert capsys.readouterr().err.startswith("[ERROR] index_missing: ")
+
+
+@pytest.mark.parametrize(
+    ("question", "code"),
+    [("", "empty_question"), ("   \n ", "empty_question"), ("¿" + "a" * 2000 + "?", "question_too_long")],
+)
+def test_empty_or_too_long_question_fails_without_searching(index_dir: Path, question: str, code: str) -> None:
+    """AC-14: una pregunta vacía, solo de espacios o de más de 2000 caracteres da error y no se busca nada (no queda
+    span `rag.search`), como `search` de `hybrid.py` (umbra); el límite es el de los guardarraíles del agente."""
+    with pytest.raises(ComponentError) as error:
+        search(question, reranker="none", index_dir=index_dir)
+
+    assert (error.value.code, error.value.component) == (code, "rag")
+    assert rag_events() == []
