@@ -4,7 +4,6 @@ Copia de `construir()` y `main()` de `10_corpus.py` del tema 7 S2: la cita, la r
 posición y el texto indexado; un fragmento por línea del JSONL.
 """
 
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +11,7 @@ from typing import Any
 
 from rag.chunking.markdown import read_document, read_markdown
 from rag.chunking.tabiji import read_tabiji
-from rag.conversion.convert import write_markdown
+from rag.utils import write_chunks
 
 
 @dataclass(slots=True)
@@ -80,6 +79,5 @@ def chunk_corpus(markdown_dir: Path | None, chunks_file: Path, tabiji_dir: Path 
     """Trocea todo `markdown_dir` (y tabiji, si se le da su carpeta) y escribe un fragmento por línea en `chunks_file`
     (`main()` de 10_corpus.py)."""
     frags, summary = build(markdown_dir, tabiji_dir)
-    # Escritura atómica (`.tmp` y después `replace`), con la misma función que la conversión (TRAVEL-015).
-    write_markdown(chunks_file, "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in frags).encode("utf-8"))
+    write_chunks(chunks_file, frags)  # vía `.tmp`, como el Markdown de la conversión (TRAVEL-015)
     return summary

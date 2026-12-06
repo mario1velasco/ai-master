@@ -12,7 +12,7 @@ from typing import Any
 import yaml
 
 from rag.chunking.common import COMPANY_FIELDS, PUBLIC_AUDIENCE, split_long, word_count
-from rag.conversion.convert import COMPANY_FOLDER
+from rag.constants import COMPANY_FOLDER
 
 # La cabecera de un Markdown solo es fragmento si tiene contenido propio (en `empresa/`, más que sus líneas de ficha).
 MIN_HEADER_WORDS = 25

@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from rag.conversion.convert import front_matter, write_markdown
+from rag.conversion.convert import front_matter
+from rag.utils import write_via_temp_file
 
 LAW = "leyes/reglamento_prueba.md"
 # Una página de 400 palabras (40 líneas de 10): pasa de las 320 de clase y se parte por líneas en 32 + 8.
@@ -109,7 +110,7 @@ def read_chunks(path: Path) -> list[dict[str, Any]]:
 
 
 def write_document(markdown_dir: Path, relative: str, metadata: dict[str, Any], body: str) -> None:
-    write_markdown(markdown_dir / relative, front_matter(metadata) + body.encode("utf-8"))
+    write_via_temp_file(markdown_dir / relative, front_matter(metadata) + body.encode("utf-8"))
 
 
 # La versión anterior de la política, en `historico/` (el caso «versión derogada»). Solo la añaden los tests que la

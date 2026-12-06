@@ -7,10 +7,8 @@ como `python -m rag.chunking`.
 import argparse
 from pathlib import Path
 
-from rag.indexing.index import INDEX_DIR, build_index
-
-# Los fragmentos de `python -m rag.chunking` (su `--out` por defecto)
-CHUNKS_PATH = Path(__file__).resolve().parents[3] / "chunks" / "chunks.jsonl"
+from rag.constants import CHUNKS_PATH, INDEX_DIR
+from rag.indexing.index import build_index
 
 
 def main(argv: list[str] | None = None) -> None:

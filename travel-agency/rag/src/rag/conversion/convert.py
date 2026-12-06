@@ -21,15 +21,15 @@ from bs4 import BeautifulSoup
 from markitdown import MarkItDown, StreamInfo
 
 from contracts.metrics import Component, ConversionMethod, ConversionMetrics, Status
+from rag.constants import COMPANY_FOLDER, SOURCES_FILE
 from rag.conversion.reading import READER, check_with_text_layer, clean_markdown, load_reading, review_summary
 from rag.conversion.second_reader import compare_second, second_reader, second_reader_warnings
+from rag.utils import write_via_temp_file
 from telemetry import span
 
-SOURCES_FILE = "SOURCES.md"
 # Una fila de archivo empieza por «| » y una minúscula (la ruta), como el `grep '^| [a-z]'` de rag/AGENTS.md.
 SOURCE_ROW = re.compile(r"^\| [a-z]")
 MISSING = "—"
-COMPANY_FOLDER = "empresa"
 # tabiji (Parquet, registros y no documentos) tiene su propio lector en la fase 8: no pasa por la conversión.
 SKIPPED_FOLDERS = frozenset({"general"})
 # Motivos de fallo de un documento (en el resumen y en `error_type`).
@@ -210,15 +210,6 @@ def front_matter(metadata: dict[str, Any]) -> bytes:
     return b"---\n" + yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True).encode("utf-8") + b"---\n"
 
 
-def write_markdown(path: Path, content: bytes) -> None:
-    """Escritura atómica: primero un `.tmp` y después `replace`, así nunca queda un Markdown a medias con su nombre
-    (`_write_json` de `database/schema.py`, de `write_json` del tema 5)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_bytes(content)
-    temporary.replace(path)
-
-
 def corpus_files(corpus_dir: Path) -> list[Path]:
     """Los originales que se convierten: sin `SOURCES.md`, sin ocultos (`.gitkeep`, como inventory.py) ni tabiji."""
     files = []
@@ -341,7 +332,7 @@ def convert_corpus(
                     else:
                         words = compare_second(doc.body, second, list_numbers=method is ConversionMethod.text)
                         warnings += second_reader_warnings(words)
-                write_markdown(target, front_matter(metadata) + doc.body.encode("utf-8"))
+                write_via_temp_file(target, front_matter(metadata) + doc.body.encode("utf-8"))
                 s.output_text = doc.body
                 s.fields |= {
                     "pages": doc.pages,

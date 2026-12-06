@@ -12,8 +12,9 @@ from typing import Any
 import faiss
 
 from contracts.errors import ComponentError
-from rag.indexing.index import CHUNKS_FILE, INDEX_FILE, INFO_FILE, read_chunks
+from rag.constants import INDEX_CHUNKS_FILE, INDEX_INFO_FILE, INDEX_VECTORS_FILE
 from rag.retrieval.lexical import Bm25, build_bm25
+from rag.utils import read_chunks
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,9 +37,9 @@ class Store:
 @lru_cache(maxsize=4)
 def _read_store(index_dir: Path, info_modified_ns: int) -> Store:
     """Lee el índice de disco. `info_modified_ns` solo sirve de clave de la caché: si se recrea el índice, cambia."""
-    chunks = read_chunks(index_dir / CHUNKS_FILE)
-    faiss_index = faiss.read_index(str(index_dir / INDEX_FILE))
-    fingerprint = json.loads((index_dir / INFO_FILE).read_text(encoding="utf-8"))["fingerprint"]
+    chunks = read_chunks(index_dir / INDEX_CHUNKS_FILE)
+    faiss_index = faiss.read_index(str(index_dir / INDEX_VECTORS_FILE))
+    fingerprint = json.loads((index_dir / INDEX_INFO_FILE).read_text(encoding="utf-8"))["fingerprint"]
     return Store(faiss_index, chunks, build_bm25([chunk["indexed_text"] for chunk in chunks]), fingerprint)
 
 
@@ -46,7 +47,7 @@ def load_store(index_dir: Path) -> Store:
     """El índice de `index_dir`, leído una sola vez: se vuelve a leer solo si se recrea (cambia la fecha de
     `info.json`, que `build_index` escribe el último). Si no hay índice, para y dice cómo crearlo (como
     `Buscador.__init__` de `12_buscar.py`, pero con el error del proyecto: el agente no debe cerrarse por esto)."""
-    info_file = index_dir / INFO_FILE
+    info_file = index_dir / INDEX_INFO_FILE
     if not info_file.exists():
         raise ComponentError("index_missing", "rag", f"No hay índice en {index_dir}: créalo con python -m rag.indexing")
     info_modified_ns = info_file.stat().st_mtime_ns

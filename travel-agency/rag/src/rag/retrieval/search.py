@@ -16,7 +16,7 @@ from typing import Any
 from contracts.errors import ComponentError
 from contracts.metrics import Component, RagMetrics, ScoreStats, Versions
 from contracts.rag import Mode, RagHit, RagResult, Reranker
-from rag.indexing.index import INDEX_DIR
+from rag.constants import INDEX_DIR
 from rag.retrieval.dense import dense_search
 from rag.retrieval.fusion import reciprocal_rank_fusion
 from rag.retrieval.lexical import lexical_search

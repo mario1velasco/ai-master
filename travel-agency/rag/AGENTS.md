@@ -18,6 +18,14 @@ Depende de: `contracts`, `telemetry` (y `duckdb` para leer los Parquet de tabiji
 ## Archivos clave
 
 - `src/rag/__init__.py`: punto de entrada del paquete (`import rag`).
+- `src/rag/constants.py`: las rutas de cada paso (`CORPUS_DIR`, `READINGS_DIR`, `MARKDOWN_DIR`, `TABIJI_DIR`,
+  `CHUNKS_PATH`, `INDEX_DIR`) y los nombres de sus archivos (`SOURCES_FILE`, `COMPANY_FOLDER` y los tres del índice:
+  `INDEX_VECTORS_FILE`, `INDEX_CHUNKS_FILE`, `INDEX_INFO_FILE`). Cada paso lee lo que escribió el anterior: las rutas
+  van aquí y no en cada comando. `paddleocr_reading.py` repite las suyas porque corre con `.venv-ocr` y no importa
+  `rag`.
+- `src/rag/utils.py`: leer y escribir esos archivos (`write_via_temp_file`, vía `.tmp` para no dejar nada a medias;
+  `write_chunks` y `read_chunks`, un fragmento JSON por línea). Solo biblioteca estándar, para que la búsqueda no
+  cargue las librerías de la conversión; lo que no sea leer o escribir estos archivos no va aquí.
 - `src/rag/conversion/` (TRAVEL-015): `convert.py` (`convert_corpus()`, `ConversionSummary`, lectores de PDF y HTML,
   `SOURCES.md` y front matter), `reading.py` (lecturas guardadas de PaddleOCR-VL: copia de `lectura.py` del tema 7
   S3), `second_reader.py` (segundo lector: copia de `_md.py` y `convert_docs.py` de any-to-any), `__main__.py` (el
@@ -136,7 +144,7 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   `reviewed` y `empty_pages`. Cada página de un PDF empieza con `<!-- página N -->` (con la nota «sin revisar» si la
   leyó PaddleOCR-VL): la fase 8 la usa para citar. Código, versión y vigencia de `empresa/` se leen de su cabecera.
 - **Fallos sin parar el lote**, con su motivo en el resumen y en `error_type`: `not_in_sources` y `sha256_mismatch`
-  (el original no cuadra con `SOURCES.md`: vuelve a descargarlo o actualiza su fila), `unreadable`, `missing_reading`
+  (el original no cuadra con `SOURCES.md y sigo con la documentación del cierre`: vuelve a descargarlo o actualiza su fila), `unreadable`, `missing_reading`
   y `incomplete_reading` (a la lectura guardada le faltan páginas del PDF). Antes de convertir un documento se borra
   su `.md` anterior, así uno que ahora falla no deja el viejo; y cada `.md` se escribe en `.md.tmp` y se renombra, así
   nunca queda uno cortado (un `.md.tmp` suelto es de una escritura fallida: está en `.gitignore`). Si el segundo lector

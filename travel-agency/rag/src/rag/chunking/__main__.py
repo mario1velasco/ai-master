@@ -7,11 +7,7 @@ import argparse
 from pathlib import Path
 
 from rag.chunking.chunk import chunk_corpus
-
-RAG_DIR = Path(__file__).resolve().parents[3]
-MARKDOWN_DIR = RAG_DIR / "markdown"
-CHUNKS_FILE = RAG_DIR / "chunks" / "chunks.jsonl"
-TABIJI_DIR = RAG_DIR / "corpus" / "general" / "tabiji"
+from rag.constants import CHUNKS_PATH, MARKDOWN_DIR, TABIJI_DIR
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -20,7 +16,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--markdown", type=Path, default=MARKDOWN_DIR, help="Carpeta del Markdown de la fase 4.")
     parser.add_argument("--tabiji", type=Path, default=TABIJI_DIR, help="Carpeta de los Parquet de tabiji.")
-    parser.add_argument("--out", type=Path, default=CHUNKS_FILE, help="Archivo JSONL de los fragmentos.")
+    parser.add_argument("--out", type=Path, default=CHUNKS_PATH, help="Archivo JSONL de los fragmentos.")
     parser.add_argument(
         "--only", choices=["markdown", "tabiji"], help="Solo esa parte, con sus ids desde 0 (para revisarla)."
     )

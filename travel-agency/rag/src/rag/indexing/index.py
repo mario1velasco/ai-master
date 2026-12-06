@@ -11,25 +11,13 @@ import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import faiss
 
 from contracts.metrics import short_hash
+from rag.constants import INDEX_CHUNKS_FILE, INDEX_INFO_FILE, INDEX_VECTORS_FILE
 from rag.embeddings import MODEL, embed
-
-# La carpeta del índice por defecto (`rag/index/`, fuera de git): la escribe `python -m rag.indexing` y la lee
-# `rag.search()` (`ruta_indice` de clase, que también usan `crear` y `Buscador`).
-INDEX_DIR = Path(__file__).resolve().parents[3] / "index"
-INDEX_FILE = "index.faiss"
-CHUNKS_FILE = "chunks.jsonl"
-INFO_FILE = "info.json"
-
-
-def read_chunks(chunks_file: Path) -> list[dict[str, Any]]:
-    """Los fragmentos de un `chunks.jsonl`, uno por línea (la lectura de `cargar_corpus` de clase); la usan crear el
-    índice y cargarlo para buscar."""
-    return [json.loads(line) for line in chunks_file.read_text(encoding="utf-8").splitlines()]
+from rag.utils import read_chunks
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,11 +45,11 @@ def build_index(chunks_file: Path, index_dir: Path, progress: bool = False) -> I
     # Como `ruta.unlink()` de `crear` de clase: el índice viejo se borra ya calculados los vectores (si fallan, sigue
     # sirviendo) y `info.json` el primero; como se escribe el último, si algo falla al escribir no queda `info.json` y
     # la búsqueda dice que no hay índice, en vez de juntar vectores nuevos con fichas viejas.
-    for name in (INFO_FILE, INDEX_FILE, CHUNKS_FILE):
+    for name in (INDEX_INFO_FILE, INDEX_VECTORS_FILE, INDEX_CHUNKS_FILE):
         (index_dir / name).unlink(missing_ok=True)
     index_dir.mkdir(parents=True, exist_ok=True)
-    faiss.write_index(index, str(index_dir / INDEX_FILE))
-    shutil.copyfile(chunks_file, index_dir / CHUNKS_FILE)
+    faiss.write_index(index, str(index_dir / INDEX_VECTORS_FILE))
+    shutil.copyfile(chunks_file, index_dir / INDEX_CHUNKS_FILE)
     summary = IndexSummary(MODEL, vectors.shape[1], len(chunks), seconds, index_dir)
     # La huella del índice (TRAVEL-019, `versions.index_version` del span `rag.search`): cambia si cambian los
     # fragmentos o el modelo, así cada búsqueda queda ligada al índice con el que se hizo.
@@ -73,5 +61,5 @@ def build_index(chunks_file: Path, index_dir: Path, progress: bool = False) -> I
         "seconds": seconds,
         "fingerprint": fingerprint,
     }
-    (index_dir / INFO_FILE).write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (index_dir / INDEX_INFO_FILE).write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary

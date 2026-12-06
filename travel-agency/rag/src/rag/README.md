@@ -76,6 +76,8 @@ TRAVEL-021.
 
 | Archivo | Qué hace | Ticket |
 |---|---|---|
+| `constants.py` | Dónde guarda cada paso lo que produce (rutas) y cómo se llaman sus archivos, en un solo sitio | — |
+| `utils.py` | Leer y escribir esos archivos: `write_via_temp_file`, `write_chunks`, `read_chunks` (solo biblioteca estándar) | — |
 | `conversion/` | Original (PDF, HTML…) → Markdown con su ficha | TRAVEL-015, 016 |
 | `chunking/` | Markdown y tabiji → fragmentos con ficha (`chunks.jsonl`) | TRAVEL-017, 018 |
 | **`embeddings.py`** | Texto → vector (bge-m3). Lo usan indexar y buscar | TRAVEL-019 |

@@ -29,6 +29,8 @@ os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")  # no com
 os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")  # sin avisos internos de transformers
 os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 
+# Las mismas rutas que `rag/src/rag/constants.py`, repetidas a propósito: este archivo corre con `.venv-ocr` y no
+# puede importar `rag` (ver el docstring).
 RAG_DIR = Path(__file__).resolve().parents[3]
 CORPUS_DIR = RAG_DIR / "corpus"
 READINGS_DIR = RAG_DIR / "conversion" / "readings"

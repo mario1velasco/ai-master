@@ -18,7 +18,7 @@ from typing import get_args
 
 from contracts.errors import ComponentError
 from contracts.rag import Mode, RagHit, RagResult, Reranker
-from rag.indexing.index import INDEX_DIR
+from rag.constants import INDEX_DIR
 from rag.retrieval.lexical import tokenize
 from rag.retrieval.search import TOP_K, search
 

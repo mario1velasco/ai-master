@@ -7,12 +7,9 @@ que se leen con PaddleOCR-VL usan su lectura guardada (TRAVEL-016).
 import argparse
 from pathlib import Path
 
+from rag.constants import CORPUS_DIR, MARKDOWN_DIR, READINGS_DIR
 from rag.conversion.convert import convert_corpus
 
-RAG_DIR = Path(__file__).resolve().parents[3]
-CORPUS_DIR = RAG_DIR / "corpus"
-MARKDOWN_DIR = RAG_DIR / "markdown"
-READINGS_DIR = RAG_DIR / "conversion" / "readings"
 # PDF cuya capa de texto existe pero está rota (frases duplicadas, palabras partidas): se leen con PaddleOCR-VL.
 OCR_DOCUMENTS = frozenset({"salud/sanidad_la_salud_tambien_viaja_2025.pdf"})
 
