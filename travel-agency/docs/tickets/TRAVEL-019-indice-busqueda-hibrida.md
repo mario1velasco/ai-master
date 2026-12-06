@@ -105,8 +105,6 @@ Por qué el reranker por defecto no es el de `PROYECTO.md` y por qué no se inde
 - **Pregunta vacía o larga, `ComponentError`** (AC-14, acordado con Mario) en vez del `ValueError` de umbra, y un
   código por caso: `empty_question` (el mismo que el agente) y `question_too_long`. El límite, 2000 caracteres como
   umbra y `MAX_INPUT_CHARS` del agente, en una constante propia de rag (rag no depende del agente).
-- **Escritura atómica del índice** (`.tmp` + `replace`, como `chunks.jsonl` en TRAVEL-017); en clase,
-  `ruta.unlink()` y se escribe encima.
 
 ## Alcance
 
@@ -126,7 +124,7 @@ al acordar los seams:
 | Archivo | Qué lleva | De dónde sale en clase |
 |---|---|---|
 | `rag/src/rag/embeddings.py` | Cargar bge-m3 y pasar textos a vectores normalizados (lo comparten indexar y buscar) | `embeber` y `prefijos` de `11_indice.py`; `SentenceTransformer` del tema 5 |
-| `rag/src/rag/indexing/index.py` | Leer `chunks.jsonl`, crear el índice FAISS y guardarlo con la ficha (escritura atómica) | `cargar_corpus` y `crear` de `11_indice.py` |
+| `rag/src/rag/indexing/index.py` | Leer `chunks.jsonl`, crear el índice FAISS y guardarlo con la ficha (borrando el viejo tras calcular los vectores, como `crear`) | `cargar_corpus` y `crear` de `11_indice.py` |
 | `rag/src/rag/indexing/__main__.py` | El comando `python -m rag.indexing` y lo que enseña | `main` y `vista_indice` de `11_indice.py` |
 | `rag/src/rag/retrieval/store.py` | Cargar el índice y la ficha; parar si falta | `Buscador.__init__` de `12_buscar.py` |
 | `rag/src/rag/retrieval/dense.py` | La rama densa (FAISS, con el filtro de público) | `semantica` de `12_buscar.py` |
@@ -252,10 +250,15 @@ función se exporta desde `rag/__init__.py`, y el comando de prueba es `python -
 
 ### No funcionales
 
-**AC-15 — Si la indexación falla a medias, el índice anterior sigue sirviendo**
+**AC-15 — Si la indexación falla a medias, nunca queda un índice mezclado**
 - **Dado** un índice anterior
-- **Cuando** la indexación falla antes de terminar (p. ej. al pasar los fragmentos a vectores)
+- **Cuando** la indexación falla al pasar los fragmentos a vectores
 - **Entonces** el índice anterior sigue igual y la búsqueda lo usa
+- **Y cuando** falla al escribir el índice nuevo (después de borrar el anterior, como `crear` de `11_indice.py`)
+- **Entonces** la búsqueda dice que no hay índice y cómo crearlo (AC-12), nunca vectores nuevos con fichas viejas
+
+Acordado con Mario: es un proyecto personal y nadie busca mientras se indexa, así que basta con el orden de clase
+(calcular los vectores, borrar el índice viejo y escribir el nuevo, `info.json` el último); sin carpeta `.tmp`.
 
 ## Definición de hecho
 

@@ -383,7 +383,8 @@ como instrucciones (el documento trampa de `pruebas/` intenta dar órdenes).
 | Pregunta de más de 2000 caracteres (sin contar los espacios de alrededor) | No busca: `ComponentError` `question_too_long`; el mismo límite que los guardarraíles del agente | — |
 | No existe `rag/index/` | `search()` lanza `ComponentError` `index_missing` (pieza `rag`) con el mensaje «créalo con python -m rag.indexing»; el comando lo enseña como `[ERROR] index_missing: …` y sale con código 1 | — |
 | Al indexar, falta `chunks.jsonl` | Para antes de tocar nada: «Falta …/chunks.jsonl: ejecuta antes python -m rag.chunking»; el índice anterior no cambia | — |
-| La indexación falla a medias | Puede dejar el índice a medias | AC-15: el índice anterior sigue sirviendo |
+| La indexación falla al calcular los vectores | El índice anterior no se ha tocado y sigue sirviendo | — |
+| La indexación falla al escribir el índice nuevo | El viejo ya se borró (como `crear` de clase, después de calcular los vectores) y falta `info.json`, que va el último: la búsqueda da `index_missing`; nunca vectores nuevos con fichas viejas | — |
 | Se vuelve a trocear sin reindexar | Busca con las fichas del índice (coherentes con sus vectores); la huella no cambia | — |
 | Se recrea el índice con el proceso abierto | La siguiente búsqueda lo detecta (fecha de `info.json`) y lo vuelve a leer | — |
 
@@ -598,8 +599,7 @@ search(question, reranker="bge")  # híbrida con bge
 
 ## 12. Lo que falta
 
-TRAVEL-019 está a medias (2026-12-05): hechos los criterios 1 a 14.
+TRAVEL-019 está a medias (2026-12-05): hechos los 15 criterios; falta el cierre.
 
-- **AC-15:** escritura atómica del índice.
 - **Cierre:** crear el índice real, medir los tiempos con cada reranker y revisar una muestra de búsquedas.
 - **Después:** TRAVEL-020 mide Hit@k de cada combinación; TRAVEL-021 conecta `search()` al agente.

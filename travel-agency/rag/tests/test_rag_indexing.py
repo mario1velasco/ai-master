@@ -7,6 +7,9 @@ import faiss
 import pytest
 from retrieval_fixtures import CHUNKS, DIMENSIONS, FakeEncoder, write_chunks
 
+from contracts.errors import ComponentError
+from rag import search
+from rag.indexing import build_index
 from rag.indexing.__main__ import main
 
 
@@ -45,3 +48,45 @@ def test_missing_chunks_stops_without_touching_previous_index(tmp_path: Path, fa
     assert str(chunks_file) in message
     assert "python -m rag.chunking" in message
     assert {path.name: path.read_bytes() for path in index_dir.iterdir()} == previous_index
+
+
+def test_failure_while_embedding_keeps_previous_index(
+    tmp_path: Path, fake_encoder: FakeEncoder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC-15 (guarda): si la indexación falla al pasar los fragmentos a vectores, el índice anterior sigue igual y la
+    búsqueda lo usa (en `crear` de `11_indice.py` el viejo se borra después de calcular los vectores)."""
+    index_dir = tmp_path / "index"
+    build_index(write_chunks(tmp_path / "chunks.jsonl"), index_dir)
+    previous_index = {path.name: path.read_bytes() for path in index_dir.iterdir()}
+
+    def out_of_memory(*_: object, **__: object) -> None:
+        raise MemoryError("Sin memoria al calcular los vectores")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fake_encoder, "encode", out_of_memory)
+        with pytest.raises(MemoryError):
+            build_index(write_chunks(tmp_path / "new.jsonl", CHUNKS[:3]), index_dir)
+
+    assert {path.name: path.read_bytes() for path in index_dir.iterdir()} == previous_index
+    result = search("¿Qué vacunas necesito?", reranker="none", k=len(CHUNKS), index_dir=index_dir)
+    assert len(result.hits) == len(CHUNKS)
+
+
+def test_failure_while_writing_never_mixes_indexes(
+    tmp_path: Path, fake_encoder: FakeEncoder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC-15: si falla al escribir el índice nuevo (aquí, al copiar la ficha, después de `index.faiss`), nunca quedan
+    vectores nuevos con fichas viejas: la búsqueda dice que no hay índice y cómo crearlo."""
+    index_dir = tmp_path / "index"
+    build_index(write_chunks(tmp_path / "chunks.jsonl"), index_dir)
+
+    def full_disk(*_: object) -> None:
+        raise OSError("No queda espacio en el disco")
+
+    monkeypatch.setattr("rag.indexing.index.shutil.copyfile", full_disk)
+    with pytest.raises(OSError, match="espacio"):
+        build_index(write_chunks(tmp_path / "new.jsonl", CHUNKS[:3]), index_dir)
+
+    with pytest.raises(ComponentError) as error:
+        search("¿Qué vacunas necesito?", reranker="none", index_dir=index_dir)
+    assert error.value.code == "index_missing"

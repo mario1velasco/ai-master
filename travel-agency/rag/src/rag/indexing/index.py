@@ -44,6 +44,11 @@ def build_index(chunks_file: Path, index_dir: Path, progress: bool = False) -> I
     seconds = round(time.time() - started, 1)
     index = faiss.IndexFlatIP(vectors.shape[1])  # Flat no se entrena (guía §9.1)
     index.add(vectors)
+    # Como `ruta.unlink()` de `crear` de clase: el índice viejo se borra ya calculados los vectores (si fallan, sigue
+    # sirviendo) y `info.json` el primero; como se escribe el último, si algo falla al escribir no queda `info.json` y
+    # la búsqueda dice que no hay índice, en vez de juntar vectores nuevos con fichas viejas.
+    for name in (INFO_FILE, INDEX_FILE, CHUNKS_FILE):
+        (index_dir / name).unlink(missing_ok=True)
     index_dir.mkdir(parents=True, exist_ok=True)
     faiss.write_index(index, str(index_dir / INDEX_FILE))
     shutil.copyfile(chunks_file, index_dir / CHUNKS_FILE)
