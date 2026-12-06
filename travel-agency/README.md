@@ -18,7 +18,7 @@ sobre DuckDB) o la documentación (RAG con búsqueda híbrida), con modelos open
 | 5. Text-to-SQL | ✅ `text2sql.ask()`: pregunta → SQL con Qwen3-4B → validador → DuckDB, con bucle de corrección. Medida con el Qwen real: batería 81 %, examen final 67 % |
 | 6. Agente | ✅ LangGraph con la tool `query_db`, guardarraíles y su examen (`python -m agent.evaluation`): seguridad 100 %, examen final 67 %. Las citas y el verificador se aplazan a después de la fase 8 |
 | 7. API | ✅ `api/` (FastAPI) con `/health`, mensajes, `/trace` y `/alerts`; tutoriales en [`api/docs/`](api/docs/) |
-| 8. RAG | 🚧 Troceo hecho ([TRAVEL-017](docs/tickets/TRAVEL-017-trocear-markdown.md)): `python -m rag.chunking` deja 754 fragmentos con su ficha y su cita, y tabiji ([TRAVEL-018](docs/tickets/TRAVEL-018-fragmentos-tabiji.md)) añade 214; faltan el índice y la búsqueda |
+| 8. RAG | 🚧 Troceo hecho ([TRAVEL-017](docs/tickets/TRAVEL-017-trocear-markdown.md)): `python -m rag.chunking` deja 754 fragmentos con su ficha y su cita, y tabiji ([TRAVEL-018](docs/tickets/TRAVEL-018-fragmentos-tabiji.md)) añade 214; índice y búsqueda hechos ([TRAVEL-019](docs/tickets/TRAVEL-019-indice-busqueda-hibrida.md)): `python -m rag.indexing` y `rag.search()` (BM25 + FAISS + RRF + reranker); faltan medir el Hit@k y conectarlo al agente |
 | 7b y 10–15 | Pendientes: hoja de ruta en [`PROYECTO.md`](PROYECTO.md) §10. La 9 (fine-tuning) es opcional, para el futuro |
 
 ## Paquetes
@@ -150,4 +150,16 @@ fiables. Formato de cada fragmento, en [`rag/README.md`](rag/README.md).
 uv run python -m rag.chunking                       # markdown/ y tabiji → chunks/chunks.jsonl
 uv run python -m rag.chunking --out /tmp/c.jsonl    # a otro archivo (--markdown, --tabiji, --out)
 uv run python -m rag.chunking --only tabiji         # solo una parte (markdown o tabiji), para revisarla
+```
+
+**Índice y búsqueda** (`rag/indexing/`, `rag/retrieval/`): cada fragmento pasa a vector con bge-m3 (en CPU) y se
+guarda en FAISS, con su ficha al lado, en `rag/index/` (fuera de git), como `11_indice.py` del tema 7.
+`rag.search(pregunta)` busca por significado (FAISS) y por palabras (BM25), junta las dos listas con RRF y reordena
+los 20 primeros con un reranker (mMiniLM por defecto, bge o ninguno), como `12_buscar.py`. Explicado paso a paso en
+[`rag/src/rag/README.md`](rag/src/rag/README.md).
+
+```bash
+uv run python -m rag.indexing                       # chunks/chunks.jsonl → index/ (13 min en CPU)
+uv run python -m rag.retrieval "¿Qué compensación tengo si el vuelo llega 4 horas tarde?"   # probar una búsqueda
+uv run python -m rag.retrieval "…" --mode lexical --reranker none --audience cliente       # otras combinaciones
 ```

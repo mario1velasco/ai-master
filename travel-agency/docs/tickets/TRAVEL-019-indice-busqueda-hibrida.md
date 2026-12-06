@@ -10,7 +10,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`, `contracts/`) |
-| Estado | Borrador, pendiente de revisión |
+| Estado | Hecho (2026-12-06): los 15 criterios, el índice real y la muestra revisada con Mario |
 | Creado | 2026-12-04 |
 | Etiquetas | rag, fase-8, búsqueda, faiss, bm25, reranker, contratos |
 
@@ -35,29 +35,29 @@ Los fragmentos no guardan hoy el público de los documentos de `empresa/`: 24 di
 `search_documents` busque solo en lo de cliente; se decide filtrar aquí, antes de buscar (opción A, decidido con
 Mario el 2026-12-04).
 
-### Tiempos medidos y estimados (2026-12-04, i7-9750H en CPU)
+### Tiempos (i7-9750H en CPU; medidos con el índice real el 2026-12-05, salvo lo que dice «estimado»)
 
 Por qué el reranker por defecto no es el de `PROYECTO.md` y por qué no se indexa tabiji entero:
 
 | Paso | Hoy (968 fragmentos) | Con tabiji entero (~27.000) | Cómo se sabe |
 |---|---|---|---|
-| Crear el índice: bge-m3 en CPU, una vez por corpus | **~20 min** | **~9 h** | Estimado |
-| Al arrancar: cargar modelos y estadísticas del BM25 | Unos segundos | +1 s | BM25 medido |
-| Pregunta → vector (bge-m3, CPU) | ~0,15 s | ~0,15 s | Estimado |
-| Rama densa (FAISS, top-50) | ~0,4 ms | ~8 ms | Medido con un producto escalar exacto (numpy), la misma cuenta que `IndexFlatIP` |
-| Rama léxica (BM25 de `12_buscar.py`, top-50) | 2 ms | 79 ms | Medido con los fragmentos reales |
-| RRF + regla «sustituye a» | ~0 | ~0 | |
-| Reranker mMiniLM (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`), 20 candidatos | 1,8 s | 1,8 s | Medido con 20 fragmentos reales (media de 344 tokens por par) |
-| Reranker bge-reranker-v2-m3, 20 candidatos | ~20–30 s | ~20–30 s | Estimado: el modelo es unas 14 veces más grande (24 capas de 1.024 frente a 12 de 384) |
-| **Total sin reranker / mMiniLM / bge** | **~0,2 s / ~2 s / ~20–30 s** | **~0,3 s / ~2,1 s / ~20–30 s** | |
+| Crear el índice: bge-m3 en CPU, una vez por corpus | **13 min** | **~6 h** | Medido con `python -m rag.indexing`: 793 s pasando los fragmentos a vectores (0,8 s cada uno); la primera vez, más la descarga de bge-m3. Con 27.000, a ese ritmo. Se había estimado ~20 min y ~9 h |
+| Primera búsqueda de cada proceso: cargar bge-m3, el reranker y el índice con su BM25 | ~12 s | ~13 s | Medido (~8 s bge-m3 y ~4 s mMiniLM); el BM25 de 27.000, +1 s medido |
+| Pregunta → vector, FAISS, BM25, RRF y regla «sustituye a» | **~0,09 s** | ~0,2 s | Medido con `rag.search()` y los modelos ya cargados (83–101 ms); con 27.000, lo que añaden las dos ramas (filas siguientes) |
+| · de ello, rama densa (FAISS, top-50) | ~0,4 ms | ~8 ms | Medido con un producto escalar exacto (numpy), la misma cuenta que `IndexFlatIP` |
+| · de ello, rama léxica (BM25 de `12_buscar.py`, top-50) | 2 ms | 79 ms | Medido con los fragmentos reales |
+| Reranker mMiniLM (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`), 20 candidatos | **1,6 s** | 1,6 s | Medido con `rag.search()` (1,8 s el 2026-12-04, con 20 fragmentos sueltos) |
+| Reranker bge-reranker-v2-m3, 20 candidatos | **15,7 s** | 15,7 s | Medido con `rag.search()`, 3 búsquedas en el mismo proceso (15,6 y 15,8 s; se habían estimado ~20–30 s). La primera vez, además, descarga ~2,2 GB y lo carga |
+| **Total por pregunta sin reranker / mMiniLM / bge** (modelos cargados) | **~0,1 s / ~1,7 s / ~15,8 s** | **~0,2 s / ~1,8 s / ~15,9 s** | |
 
 - **DuckDB frente a FAISS** (también medido): con DuckDB (`list_cosine_similarity`, tema 7) la rama densa tarda 5 ms
   hoy y 69 ms con 27.000. Las dos sirven; se elige FAISS, como `PROYECTO.md` §4.
 - **tabiji no se indexa entero.** Las 5 tablas de todo el mundo (6.498 filas de `destinations`, 1.962 estafas, 250
   países, 208 alertas, 55 fichas de seguridad) darían unos 27.000 fragmentos: era la estimación de la guía de
-  índices (11.000–27.000). Crear su índice con bge-m3 en CPU llevaría unas 9 horas, frente a ~20 minutos hoy. Solo
+  índices (11.000–27.000). Crear su índice con bge-m3 en CPU llevaría unas 6 horas (se estimaron 9), frente a 13
+  minutos hoy. Solo
   entran las estafas de nuestras 19 ciudades y las secciones útiles de `safety` de nuestros 8 países (TRAVEL-018). La
-  búsqueda en sí apenas cambiaría (unos 0,15 s más).
+  búsqueda en sí apenas cambiaría (unos 0,1 s más).
 - **El reranker es lo que decide el tiempo**, no el índice: siempre reordena 20 candidatos, sea cual sea el corpus. El
   «1–3 s» de `PROYECTO.md` §5 para bge-reranker-v2-m3 no se cumple con nuestros pasajes (~350 tokens) en CPU.
 
@@ -262,21 +262,35 @@ Acordado con Mario: es un proyecto personal y nadie busca mientras se indexa, as
 
 ## Definición de hecho
 
-- [ ] Cada criterio cubierto por un test automático que pasa
-- [ ] La suite entera del proyecto en verde (`uv run pytest`)
-- [ ] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
-- [ ] Índice real creado y una muestra de búsquedas revisada con Mario (leyes, Sanidad, `empresa/`, tabiji), con el
-      tiempo medido con cada reranker
-- [ ] Tabla de tiempos y nota de tabiji en `PROYECTO.md` §4 y §5 y en `docs/guia-indices-vectoriales.md` §10
-- [ ] `rag/AGENTS.md`, `rag/README.md` (comandos y campo `audience`), `contracts/AGENTS.md` (`RagHit` / `RagResult`
+- [x] Cada criterio cubierto por un test automático que pasa (16 tests, 20 casos; AC-15 con su guarda)
+- [x] La suite entera del proyecto en verde (`uv run pytest`: 569)
+- [x] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
+- [x] Índice real creado y una muestra de búsquedas revisada con Mario (leyes, Sanidad, `empresa/`, tabiji), con el
+      tiempo medido con cada reranker: ver «Muestra revisada» más abajo
+- [x] Tabla de tiempos y nota de tabiji en `PROYECTO.md` §4 y §5 y en `docs/guia-indices-vectoriales.md` §10, con lo
+      medido el 2026-12-05 y 06
+- [x] `rag/AGENTS.md`, `rag/README.md` (comandos y campo `audience`), `contracts/AGENTS.md` (`RagHit` / `RagResult`
       tachados), fila 8 y línea de estado de `AGENTS.md` y fila de `docs/AGENTS.md` actualizados
-- [ ] Commits sin atribución a la IA
+- [x] Commits sin atribución a la IA
+
+## Muestra revisada (2026-12-05 y 06, con Mario, índice real)
+
+| Pregunta | Qué tenía que salir | Resultado |
+|---|---|---|
+| «¿Qué compensación me corresponde si mi vuelo llega con 4 horas de retraso?» | Reglamento 261/2004, artículo 7 | ✅ con mMiniLM y con bge: `reglamento_ce_261_2004.pdf · pág. 5` 1º, la guía de retrasos y la FAQ |
+| «¿Qué vacunas necesito antes de viajar al extranjero?» | Guía de Sanidad | ✅ págs. 12, 8, 5 y 16, y `salud_seguridad_destino.md · Vacunas` |
+| «¿Cuánto me devuelven si cancelo el viaje 20 días antes de salir?» | La tabla de `cancelacion_reembolsos.md` (vigente) y su FAQ | ❌ La híbrida los tenía en su top-20 (FAQ 1ª, tabla 9ª), pero mMiniLM los saca del top-5 (sube «Cambio de fecha» y «¿Puedo pagar a plazos?»); bge, algo mejor, tampoco trae la tabla ni la FAQ. Sale la v1 sustituida, con su aviso, y el vigente añadido es su «Cabecera» |
+| «¿Qué excepciones comerciales puede hacer un agente?» | `manual_agente.md` (interno) | ✅ 1º sin filtro; con `--audience cliente` desaparece |
+| «¿Qué estafas hay con los taxis en Roma?» | Estafas de Roma de tabiji, no fiables | ✅ tres de Roma (la 1ª, el taxi falso de Fiumicino), todas «no fiable» |
+
+El caso de la cancelación pasa a TRAVEL-020 (caso conocido del examen): es lo que tiene que medir el Hit@k por
+etapa, si el reranker ayuda o estorba. No se arregla aquí.
 
 ## Supuestos y preguntas abiertas
 
 **Supuestos**
-- Todo corre en CPU, también al buscar, para no quitarle VRAM al Qwen (`PROYECTO.md` §5). Crear el índice tarda ~20
-  minutos; si molesta, se verá usar la GPU sin el Qwen cargado.
+- Todo corre en CPU, también al buscar, para no quitarle VRAM al Qwen (`PROYECTO.md` §5). Crear el índice tarda 13
+  minutos (medido); si molesta, se verá usar la GPU sin el Qwen cargado.
 - El índice va a `rag/index/`, que ya está en `.gitignore`: lleva el texto de AESA y Exteriores.
 - La ficha se guarda con el índice: si se vuelve a trocear sin reindexar, la búsqueda sigue con los fragmentos que
   se indexaron.
@@ -302,8 +316,9 @@ Acordado con Mario: es un proyecto personal y nadie busca mientras se indexa, as
   **Por qué CPU:** la GTX 1650 tiene ~2,4 GB libres y el Qwen ocupa ~2,5 GB (`PROYECTO.md` §5). Si bge-m3 o el
   reranker usaran la GPU al buscar, Ollama tendría que sacar al Qwen y volver a cargarlo (varios segundos por
   pregunta), y con el `torch` normal sentence-transformers coge la GPU por defecto sin avisar. En CPU, pasar la
-  pregunta a vector tarda ~0,15 s y el reranker mMiniLM 1,8 s: no compensa. Lo que se pierde es crear el índice en la
-  GPU (~20 minutos en CPU con los 968 fragmentos, una vez por corpus); si un día molesta, se cambia la versión de
+  pregunta a vector y buscar tarda ~0,09 s y el reranker mMiniLM 1,6 s (medido): no compensa. Lo que se pierde es
+  crear el índice en la GPU (13 minutos en CPU con los 968 fragmentos, una vez por corpus); si un día molesta, se
+  cambia la versión de
   `torch` sin tocar el código.
 
 **Para revisar en el cierre** (apuntado durante el desarrollo)

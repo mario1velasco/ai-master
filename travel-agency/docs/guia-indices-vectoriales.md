@@ -620,10 +620,10 @@ gratis) y BAAI IndustryCorpus; con menos chunks, `IndexFlatIP` encaja todavía m
 | Documentos de Viajes Nimbo | ~50 | 178 | Un fragmento por sección (`##`), no por documento |
 
 **Por qué no se indexa tabiji entero:** con sus ~27.000 fragmentos, crear el índice con bge-m3 en CPU llevaría unas
-**9 horas** (frente a ~20 minutos con los 968 de hoy). La búsqueda apenas cambiaría: medido en el portátil, la rama
-densa exacta pasa de ~0,4 ms a ~8 ms y el BM25 de 2 ms a 79 ms; lo que manda es el reranker (1,8 s con mMiniLM,
-~20–30 s estimados con bge-reranker-v2-m3, por 20 candidatos), que no depende del tamaño del corpus. Tabla completa de
-tiempos en `PROYECTO.md` §4.
+**6 horas** (se estimaron 9; con los 968 de hoy tarda 13 minutos, medido el 2026-12-05). La búsqueda apenas cambiaría:
+medido en el portátil, la rama densa exacta pasa de ~0,4 ms a ~8 ms y el BM25 de 2 ms a 79 ms; lo que manda es el
+reranker (por 20 candidatos, medidos: 1,6 s con mMiniLM y 15,7 s con bge-reranker-v2-m3), que no depende del
+tamaño del corpus. Tabla completa de tiempos en `PROYECTO.md` §4.
 
 ### Decisión propuesta
 

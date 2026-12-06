@@ -17,15 +17,19 @@ markdown/            43 documentos en Markdown con su ficha (front matter)
    ▼
 chunks/chunks.jsonl  fragmentos con su ficha y su cita   ◄── tabiji entra aquí (TRAVEL-018),
    │                                                          leído directamente de corpus/general/tabiji/
-   │  crear el índice                   (TRAVEL-019)
+   │  python -m rag.indexing            (fase 8, TRAVEL-019)
    ▼
-índice (vectores bge-m3 + BM25)  ──►  rag.search(pregunta)  ──►  tool search_documents del agente (TRAVEL-021)
+index/               vectores bge-m3 (FAISS) + copia de la ficha + info.json
+   │  rag.search(pregunta)              (TRAVEL-019; el BM25 se calcula al cargar el índice)
+   ▼
+pasajes con su cita  ──►  tool search_documents del agente (TRAVEL-021)
 ```
 
 - `markdown/` solo lo lee el troceo.
 - `chunks/chunks.jsonl` es la entrada del índice, como `rag/corpus.jsonl` de clase (tema 7 S2), que es lo que lee
   `11_indice.py`. Va fuera de git: incluye AESA y Exteriores, de uso privado.
-- Dónde se guarda el índice, y si va a git, se decide en TRAVEL-019.
+- El índice va a `index/`, también fuera de git por lo mismo. Cómo funciona la búsqueda, paso a paso y con todas las
+  combinaciones (modos, rerankers, público), en [`src/rag/README.md`](src/rag/README.md).
 
 ## Cómo ejecutarlo
 
@@ -37,12 +41,14 @@ uv sync                             # la primera vez: instala el workspace
 uv run python -m rag.conversion     # corpus/ → markdown/ (unos 6 s)
 uv run python -m rag.chunking       # markdown/ y tabiji → chunks/chunks.jsonl (menos de 1 s)
 uv run python -m rag.chunking --only tabiji --out /tmp/tabiji.jsonl   # solo una parte, para revisarla
-uv run pytest rag/tests             # tests de la conversión y del troceo
+uv run python -m rag.indexing       # chunks/chunks.jsonl → index/ (13 min en CPU; la 1.ª vez baja bge-m3, ~2,2 GB)
+uv run python -m rag.retrieval "¿Qué compensación tengo si el vuelo llega 4 horas tarde?"   # probar una búsqueda
+uv run pytest rag/tests             # tests de la conversión, el troceo, el índice y la búsqueda (con modelos falsos)
 ```
 
 En una máquina nueva faltan los archivos que no están en git: AESA y Exteriores (uso privado) y el PDF de Sanidad
 (más de 10 MB). Se descargan desde la URL de su fila en `corpus/SOURCES.md`, se comprueban las huellas (comandos en
-[`AGENTS.md`](AGENTS.md), «Comprobar el corpus») y después se lanzan la conversión y el troceo.
+[`AGENTS.md`](AGENTS.md), «Comprobar el corpus») y después se lanzan la conversión, el troceo y el índice.
 
 ## Formato de `chunks/chunks.jsonl`
 
@@ -59,6 +65,7 @@ Un fragmento por línea, en JSON (aquí, con sangría y el texto recortado para 
   "official": true,
   "reviewed": true,
   "trusted": true,
+  "audience": "cliente",
   "code": null, "version": null, "valid_from": null, "owner": null, "key": null, "status": null,
   "section": "",
   "page": 5,
@@ -81,6 +88,7 @@ Un documento de `empresa/`, por secciones, con su versión y, si otro lo sustitu
   "official": false,
   "reviewed": true,
   "trusted": true,
+  "audience": "cliente",
   "code": "POL-CAN-2023-01",
   "version": "1",
   "valid_from": "01/09/2023",
@@ -113,6 +121,7 @@ la seguridad de un país), con la cabecera en español y el cuerpo en inglés, s
   "official": false,
   "reviewed": true,
   "trusted": false,
+  "audience": "cliente",
   "country": "Francia",
   "city": "París",
   "code": null, "version": null, "valid_from": null, "owner": null, "key": null, "status": null,
@@ -130,6 +139,7 @@ la seguridad de un país), con la cabecera en español y el cuerpo en inglés, s
 | `source`, `folder`, `title`, `url`, `license`, `official` | La ficha del documento, de su front matter (de `corpus/SOURCES.md`) |
 | `reviewed` | `false` si el texto viene de PaddleOCR y nadie lo ha revisado (la guía de Sanidad) |
 | `trusted` | `false` si la fuente no es fiable (`PROYECTO.md` §9): tabiji y `empresa/pruebas/`. La guarda de resultados (TRAVEL-021) lo trata como datos, no como instrucciones |
+| `audience` | Quién puede verlo (TRAVEL-019): en `empresa/`, lo que dice «Público:» de su cabecera (`cliente` o `interno`; `null` si no lo dice); fuera de `empresa/`, `cliente`. `rag.search(…, audience="cliente")` busca solo en esos |
 | `country`, `city` | Solo en tabiji: el país y la ciudad en español («Francia», «París»; `city` en `null` en las secciones de seguridad por país) |
 | `page` | La página del PDF; `null` en HTML y `empresa/` |
 | `section` | La ruta de títulos («Francia › Seguridad»), «Cabecera» si va antes del primer título, o vacía en un PDF; «(2)», «(3)»… si la página o sección pasaba de 320 palabras y se partió |

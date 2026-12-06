@@ -1,9 +1,11 @@
 # AGENTS.md — `contracts/`
 
-> Estado: **fase 1c + `SqlResult` (fase 5) + `AgentAnswer` y `ComponentError` (fase 6) + `ConversionMetrics` (fase 4)**.
+> Estado: **fase 1c + `SqlResult` (fase 5) + `AgentAnswer` y `ComponentError` (fase 6) + `ConversionMetrics` (fase 4)
+> + `RagHit` y `RagResult` (fase 8)**.
 > Hechas las métricas `BaseMetrics`, `LlmCallMetrics`, `SqlMetrics`, `RagMetrics`, `AgentMetrics`, `ApiMetrics` y
 > `ConversionMetrics`, el resultado de text2sql
-> `SqlResult`, el del agente `AgentAnswer` y el error con código `ComponentError`. Lo que falta se crea en la fase de
+> `SqlResult`, el del agente `AgentAnswer`, el de la búsqueda `RagResult` y el error con código `ComponentError`. Lo
+> que falta se crea en la fase de
 > su paquete: ver **Pendiente** al final.
 
 ## Propósito
@@ -17,7 +19,8 @@ Esquemas Pydantic compartidos por todos los paquetes. Cada resultado de cada paq
 src/contracts/sql.py    # SqlResult, SqlQuery, SqlStatus: lo que devuelve text2sql.ask() (TRAVEL-005)
 src/contracts/agent.py  # AgentAnswer, Source, AgentStatus, SourceType: lo que devuelve agent.respond() (TRAVEL-006);
                         # Session, Block, BlockType: la sesión y los bloqueos de los guardarraíles (TRAVEL-011)
-src/contracts/errors.py # ComponentError: el error con código que lanzan text2sql y el agente (TRAVEL-006)
+src/contracts/rag.py    # RagResult, RagHit, Mode, Reranker: lo que devuelve rag.search() (TRAVEL-019)
+src/contracts/errors.py # ComponentError: el error con código que lanzan text2sql, el agente y rag (TRAVEL-006)
 src/contracts/metrics/
 ├── __init__.py      # reexporta todo lo público
 ├── enums.py         # Status, Component, EscalationReason (safety / step_limit, TRAVEL-014)
@@ -147,4 +150,4 @@ del `AGENTS.md` raíz).
 | ~~`SqlResult`~~ hecho en TRAVEL-005 (`contracts/sql.py`; `metrics` en cada `SqlQuery`) | 5 | — |
 | ~~`AgentAnswer`~~ hecho en TRAVEL-006 (`contracts/agent.py`; `metrics: AgentMetrics`) | 6 | — |
 | `SystemMetrics` (CPU, RAM, VRAM, GPU, modelos cargados), opcional | 7 | Si compensa medirlo por petición |
-| `RagHit` / `RagResult` (pasaje, documento, página, score + `metrics: RagMetrics`) | 8 | Chunking (decisión pendiente 1) |
+| ~~`RagHit` / `RagResult`~~ hecho en TRAVEL-019 (`contracts/rag.py`: el pasaje con su ficha, sus puestos, `trusted` y `audience`; `metrics: RagMetrics` y `trace_id` en `RagResult`) | 8 | — |

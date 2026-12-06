@@ -4,16 +4,22 @@
 > documentos del corpus a `markdown/` con metadata; la guía de Sanidad, desde su lectura guardada de PaddleOCR-VL
 > (con errores de letras corregidos en TRAVEL-016, cada página «sin revisar»). Muestra revisada con Mario el
 > 2026-12-04. **Fase 8 en curso**: TRAVEL-017 y TRAVEL-018 hechos (2026-12-04), `python -m rag.chunking` trocea
-> `markdown/` y tabiji en `chunks/chunks.jsonl` (754 + 214 fragmentos). Siguiente: TRAVEL-019 (índice y
-> `rag.search()`).
+> `markdown/` y tabiji en `chunks/chunks.jsonl` (754 + 214 fragmentos). TRAVEL-019 hecho (2026-12-06):
+> `python -m rag.indexing` crea el índice en `index/` (bge-m3 en CPU + FAISS, 13 min) y `rag.search()` busca con BM25,
+> FAISS, RRF y reranker (mMiniLM, bge o ninguno), con filtro de público. Siguientes: TRAVEL-020 (Hit@k) y TRAVEL-021
+> (la tool `search_documents`).
 
 ## Propósito
 
 Corpus documental (`corpus/`), conversión a Markdown con metadata (`corpus/` → `markdown/`, código en
 `src/rag/conversion/`), troceo en fragmentos con su ficha (`markdown/` → `chunks/chunks.jsonl`, código en
-`src/rag/chunking/`) y búsqueda híbrida BM25 + FAISS + RRF + reranker (sección 4, fase 8).
+`src/rag/chunking/`), índice (`chunks/chunks.jsonl` → `index/`, código en `src/rag/indexing/`) y búsqueda híbrida
+BM25 + FAISS + RRF + reranker (`rag.search()`, código en `src/rag/retrieval/`).
 
-Depende de: `contracts`, `telemetry` (y `duckdb` para leer los Parquet de tabiji). Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md).
+Depende de: `contracts`, `telemetry`, `duckdb` (los Parquet de tabiji), `faiss-cpu`, `sentence-transformers` y `torch`
+**solo CPU** (el índice `pytorch-cpu` del `pyproject.toml` raíz: el RAG no usa la GPU, que es del Qwen; `PROYECTO.md`
+§5). Detalle de diseño en [`../PROYECTO.md`](../PROYECTO.md); el flujo entero, en
+[`src/rag/README.md`](src/rag/README.md).
 
 ## Archivos clave
 
@@ -37,13 +43,25 @@ Depende de: `contracts`, `telemetry` (y `duckdb` para leer los Parquet de tabiji
   `unir_lineas`, `ruido_pdf` y los restos de los HTML), `tabiji.py` (el lector de los Parquet de tabiji, como
   `leer_llamada`), `common.py` (lo que usan los dos: `split_long`, que es `partir`, y los campos de `empresa/`) y
   `__main__.py` (el comando). `markdown.py` y `tabiji.py` no se importan entre sí: solo de `common.py`.
+- `src/rag/embeddings.py` (TRAVEL-019): bge-m3 con sentence-transformers en CPU (`load_model`, `embed`, vectores
+  normalizados). Lo usan la indexación y la búsqueda.
+- `src/rag/indexing/` (TRAVEL-019), como `11_indice.py`: `index.py` (`build_index()`: los vectores a FAISS
+  `IndexFlatIP`, la copia de la ficha y `info.json` con la huella) y `__main__.py` (el comando).
+- `src/rag/retrieval/` (TRAVEL-019), como `12_buscar.py`, un archivo por pieza: `store.py` (el índice en memoria, una
+  vez por proceso, y `index_missing` si falta), `dense.py` (FAISS con el filtro de público), `lexical.py` (BM25 con
+  «261/2004» como una palabra), `fusion.py` (RRF, k = 60), `rerank.py` (los cross-encoders), `search.py` (`search()`,
+  las reglas, el span y las métricas) y `__main__.py` (el comando de prueba). Explicado paso a paso, con todas las
+  combinaciones, en [`src/rag/README.md`](src/rag/README.md).
 - `tests/`: tests con pytest. `test_rag_conversion.py` monta un corpus pequeño en `tmp_path` (`conversion_corpus.py`:
   PDF creados con PyMuPDF, HTML y `SOURCES.md` con sus huellas, y una lectura guardada).
   `test_rag_paddleocr_reading.py` prueba el script con un PaddleOCR falso. `test_rag_chunking.py` monta un
   `markdown/` pequeño en `tmp_path` (`chunking_markdown.py`: textos inventados con la forma del real, porque AESA y
   Exteriores no están en git). `test_rag_chunking_tabiji.py` lee los Parquet reales de tabiji (en git) y, para los
-  casos raros, Parquet pequeños creados en el test con DuckDB. Los fixtures `markdown` y `chunks_file`, en
-  `conftest.py`; `read_chunks`, en `chunking_markdown.py`.
+  casos raros, Parquet pequeños creados en el test con DuckDB. `test_rag_indexing.py` y `test_rag_retrieval.py`
+  crean un índice de 9 fragmentos (`retrieval_fixtures.py`) con **modelos falsos**: `fake_encoder` (un vector por
+  palabras) y `fake_reranker` (cuenta palabras en común); ningún test carga bge-m3 ni un reranker de verdad. Los
+  fixtures `markdown`, `chunks_file`, `fake_encoder` y `fake_reranker`, en `conftest.py`; `read_chunks`, en
+  `chunking_markdown.py`.
 - `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF, en la misma ruta que el PDF en
   `corpus/` con `.json` (`salud/<nombre>.json`; formato de `08_leer_documentos.py --guardar`). Van a git: son caras
   de repetir. `conversion/requirements_ocr.txt`: el entorno aparte de PaddleOCR (sección «Leer con PaddleOCR-VL»).
@@ -55,10 +73,20 @@ Depende de: `contracts`, `telemetry` (y `duckdb` para leer los Parquet de tabiji
 - `conversion/`
 - `markdown/`
 - `chunks/chunks.jsonl`: los fragmentos (fuera de git: llevan AESA y Exteriores). Se regenera con el comando.
+- `index/`: el índice (`index.faiss`, `chunks.jsonl` e `info.json`; fuera de git por lo mismo). Se regenera con
+  `python -m rag.indexing`.
 
 ## Función pública
 
-La búsqueda (`rag.search()`) llega con TRAVEL-019. La conversión es un proceso por lotes, como `database.seed`:
+La búsqueda (TRAVEL-019): `rag.search(question, *, mode="hybrid", reranker="minilm", k=5, add_current=True,
+audience=None, index_dir=INDEX_DIR) -> RagResult` (en `contracts/rag.py`: los pasajes `RagHit` con su ficha, sus
+puestos y `trusted`, los avisos, las métricas `RagMetrics` y el `trace_id` del span `rag.search`). `mode`: `dense`,
+`lexical` o `hybrid`; `reranker`: `minilm`, `bge` o `none`; `audience="cliente"` busca solo en lo que puede ver el
+cliente. Errores (`ComponentError` de `contracts`, pieza `rag`): `index_missing`, `empty_question` y
+`question_too_long` (más de 2000 caracteres, como los guardarraíles del agente). El índice se crea con
+`rag.indexing.build_index(chunks_file, index_dir)` y el comando `python -m rag.indexing` (`--chunks`, `--out`).
+
+La conversión es un proceso por lotes, como `database.seed`:
 `rag.conversion.convert_corpus(corpus_dir, output_dir, *, readings_dir, ocr_documents) -> ConversionSummary` y el
 comando `python -m rag.conversion` (opciones `--corpus`, `--out`, `--readings`; por defecto, las carpetas de `rag/`).
 El troceo, igual: `rag.chunking.chunk_corpus(markdown_dir, chunks_file, tabiji_dir=None) -> ChunkingSummary` y el
@@ -75,9 +103,14 @@ uv run pytest rag/tests
 uv run python -m rag.conversion        # corpus/ → markdown/ (unos 6 s, sin PaddleOCR ni red); eventos en logs/conversion/
 uv run python -m rag.chunking          # markdown/ y tabiji → chunks/chunks.jsonl (menos de 1 s)
 uv run python -m rag.chunking --only tabiji --out /tmp/tabiji.jsonl   # solo tabiji, para revisarlo
+uv run python -m rag.indexing          # chunks/chunks.jsonl → index/ (13 min en CPU; la 1.ª vez baja bge-m3, ~2,2 GB)
+uv run python -m rag.retrieval "¿Qué compensación tengo si el vuelo llega 4 horas tarde?"   # probar una búsqueda
+uv run python -m rag.retrieval "artículo 7 del 261/2004" --mode lexical --reranker none     # sin cargar modelos
 ```
 
-Variables en `.env` (copiar de `.env.example`): `RAG_EMBEDDING_MODEL`, `RAG_RERANKER_MODEL`.
+Más comandos de prueba y cómo leer su salida, en [`src/rag/README.md`](src/rag/README.md) §11. Sin variables de
+entorno: los modelos son constantes (`MODEL` en `embeddings.py`, `MODELS` en `retrieval/rerank.py`) y el reranker se
+elige en cada búsqueda. `rag/.env.example` (de la fase 0) no lo lee ningún código.
 
 ## Corpus y licencias
 
@@ -144,7 +177,7 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   `reviewed` y `empty_pages`. Cada página de un PDF empieza con `<!-- página N -->` (con la nota «sin revisar» si la
   leyó PaddleOCR-VL): la fase 8 la usa para citar. Código, versión y vigencia de `empresa/` se leen de su cabecera.
 - **Fallos sin parar el lote**, con su motivo en el resumen y en `error_type`: `not_in_sources` y `sha256_mismatch`
-  (el original no cuadra con `SOURCES.md y sigo con la documentación del cierre`: vuelve a descargarlo o actualiza su fila), `unreadable`, `missing_reading`
+  (el original no cuadra con `SOURCES.md`: vuelve a descargarlo o actualiza su fila), `unreadable`, `missing_reading`
   y `incomplete_reading` (a la lectura guardada le faltan páginas del PDF). Antes de convertir un documento se borra
   su `.md` anterior, así uno que ahora falla no deja el viejo; y cada `.md` se escribe en `.md.tmp` y se renombra, así
   nunca queda uno cortado (un `.md.tmp` suelto es de una escritura fallida: está en `.gitignore`). Si el segundo lector
@@ -208,6 +241,30 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   dos (el comando sin `--only`).
 - **Errores**: si falta `tabiji_scams.parquet` o `tabiji_safety.parquet`, para nombrándolo y el `chunks.jsonl`
   anterior no cambia.
+
+## Índice y búsqueda (TRAVEL-019)
+
+- **Como `11_indice.py` y `12_buscar.py`**, con los presupuestos de `PROYECTO.md` §4: top-50 por rama → RRF (k = 60)
+  → top-20 al reranker → 5 pasajes. Desvíos (en el ticket): bge-m3 con sentence-transformers en CPU (no Ollama),
+  FAISS `IndexFlatIP` (no DuckDB), «/» en el tokenizador del BM25, el reranker configurable, el filtro de público,
+  `RagHit` / `RagResult` y los `ComponentError`.
+- **Posiciones**: la posición i de FAISS, de la ficha y del BM25 es el mismo fragmento. Por eso la ficha se guarda
+  **con** el índice (`index/chunks.jsonl`): si se vuelve a trocear sin reindexar, la búsqueda sigue con los
+  fragmentos que se indexaron. Para que entren los nuevos, `python -m rag.indexing`.
+- **Público**: el campo `audience` sale de «Público:» de la cabecera de `empresa/` (sin él, `null`: no lo ve el
+  cliente); el resto es `cliente`. Con `audience`, las dos ramas buscan solo en esos fragmentos (`IDSelectorBatch` en
+  FAISS, la misma lista en BM25), y el vigente que se añade también sale de ellos.
+- **Documento sustituido** (regla de `12_buscar.py`): si sale uno, siempre hay aviso en `warnings` y, con
+  `add_current`, se añade al final el primer fragmento del vigente (`added: true`, sin score). Las métricas cuentan
+  solo los pasajes encontrados; el añadido entra en el contexto.
+- **Índice a medias**: la indexación borra el índice viejo después de calcular los vectores, como `crear` de clase, e
+  `info.json` va el último. Si falla calculando, el viejo sigue; si falla escribiendo, la búsqueda da `index_missing`.
+  Nunca quedan vectores nuevos con fichas viejas. No se reindexa con búsquedas en marcha (proyecto personal).
+- **Tiempos** (medidos el 2026-12-05): índice 13 min; primera búsqueda de cada proceso ~12 s (cargar los modelos);
+  después ~1,7 s por pregunta, 1,6 s de ellos el reranker mMiniLM (sin reranker, ~0,1 s). Tabla en `PROYECTO.md` §4.
+  tabiji entero no se indexa: ~27.000 fragmentos, ~6 h de índice.
+- **Reranker sin candidatos** (solo con `--mode lexical` y ninguna palabra en común): carga el modelo para nada; no se
+  arregla porque al agente, que busca en `hybrid`, no le pasa (FAISS siempre da candidatos).
 
 ## Leer con PaddleOCR-VL (TRAVEL-016)
 
