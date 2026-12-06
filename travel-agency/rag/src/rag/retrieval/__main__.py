@@ -14,11 +14,13 @@ Ejemplos:
 import argparse
 import sys
 from pathlib import Path
+from typing import get_args
 
 from contracts.errors import ComponentError
-from contracts.rag import RagHit, RagResult
+from contracts.rag import Mode, RagHit, RagResult, Reranker
+from rag.indexing.index import INDEX_DIR
 from rag.retrieval.lexical import tokenize
-from rag.retrieval.search import INDEX_DIR, TOP_K, search
+from rag.retrieval.search import TOP_K, search
 
 
 def rank_cell(rank: int | None, missing: str) -> str:
@@ -28,7 +30,7 @@ def rank_cell(rank: int | None, missing: str) -> str:
 
 def hit_row(position: int, hit: RagHit) -> str:
     """Una fila del ranking: puesto, puntuación, fiable, puesto en cada rama, puesto antes del reranker y cita."""
-    score = "+ añadido" if hit.added or hit.score is None else f"{hit.score:.4f}"
+    score = "+ añadido" if hit.score is None else f"{hit.score:.4f}"
     trusted = "sí" if hit.trusted else "no fiable"
     return (
         f"{position:>2}  {score:>10}  {trusted:<9}  {rank_cell(hit.dense_rank, '—'):>11}  "
@@ -57,8 +59,8 @@ def print_result(result: RagResult, audience: str | None) -> None:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Prueba una búsqueda en el índice del RAG (TRAVEL-019).")
     parser.add_argument("question", help="La pregunta, entre comillas.")
-    parser.add_argument("--mode", choices=["dense", "lexical", "hybrid"], default="hybrid")
-    parser.add_argument("--reranker", choices=["minilm", "bge", "none"], default="minilm")
+    parser.add_argument("--mode", choices=get_args(Mode), default="hybrid")
+    parser.add_argument("--reranker", choices=get_args(Reranker), default="minilm")
     parser.add_argument("-k", type=int, default=TOP_K, help="Cuántos pasajes enseñar.")
     parser.add_argument("--audience", choices=["cliente", "interno"], help="Buscar solo en ese público.")
     parser.add_argument(

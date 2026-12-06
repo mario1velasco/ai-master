@@ -131,15 +131,19 @@ def normalized_status(text: str) -> str:
 
 
 def company_header(body: str) -> dict[str, Any]:
-    """Código, versión, vigencia y responsable de la cabecera de un documento de `empresa/` (`leer_md()` de clase):
-    las líneas 2 a 4, unidas con « · ». La versión entra en la clave, como «LOG-2026-06 v1.1» de `lectura.py`."""
+    """Público, código, versión, vigencia y responsable de la cabecera de un documento de `empresa/` (`leer_md()` de
+    clase): las líneas 2 a 4, unidas con « · ». La versión entra en la clave, como «LOG-2026-06 v1.1» de `lectura.py`.
+    El público («Ámbito: interno · Público: interno», TRAVEL-019) con una regex como la de «Responsable»; sin
+    «Público:», null: no es de cliente, así que el filtro de la búsqueda no lo deja pasar."""
     header = " · ".join(line for line in body.splitlines()[1:4] if line and not line.startswith("#"))
     code = (re.search(r"Documento ([A-Z0-9-]+)", header) or [None, ""])[1]
     version = (re.search(r"Versión (\d+)", header) or [None, ""])[1]
     valid_from = (re.findall(r"\d{2}/\d{2}/\d{4}", header) or [""])[0]
     owner_match = re.search(r"Responsable: ([^·.]+)", header)  # `(… or [None, ""])[1].strip()` en clase (ty)
     owner = owner_match[1].strip() if owner_match else ""
+    audience_match = re.search(r"Público: (\w+)", header)
     return {
+        "audience": audience_match[1] if audience_match else None,
         "code": code,
         "version": version,
         "valid_from": valid_from,
@@ -147,15 +151,6 @@ def company_header(body: str) -> dict[str, Any]:
         "key": (f"{code} v{version}" if version else code) or None,  # sin «Documento …», sin clave
         "status": normalized_status(header),
     }
-
-
-def company_audience(body: str) -> str | None:
-    """El público de un documento de `empresa/` («Ámbito: interno · Público: interno»), de las mismas líneas de
-    cabecera que `company_header` y con una regex como la de «Responsable» (TRAVEL-019). Sin «Público:», null: no es
-    de cliente, así que el filtro de la búsqueda no lo deja pasar."""
-    header = " · ".join(line for line in body.splitlines()[1:4] if line and not line.startswith("#"))
-    match = re.search(r"Público: (\w+)", header)
-    return match[1] if match else None
 
 
 def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
@@ -172,7 +167,7 @@ def document_card(metadata: dict[str, Any], body: str) -> dict[str, Any]:
         "trusted": not metadata["source"].startswith(UNTRUSTED_PREFIX),
     }
     if metadata["folder"] == COMPANY_FOLDER:
-        return card | {"audience": company_audience(body)} | company_header(body)
+        return card | company_header(body)
     return card | {"audience": PUBLIC_AUDIENCE} | dict.fromkeys(COMPANY_FIELDS)
 
 

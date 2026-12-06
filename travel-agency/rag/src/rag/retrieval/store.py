@@ -12,7 +12,7 @@ from typing import Any
 import faiss
 
 from contracts.errors import ComponentError
-from rag.indexing.index import CHUNKS_FILE, INDEX_FILE, INFO_FILE
+from rag.indexing.index import CHUNKS_FILE, INDEX_FILE, INFO_FILE, read_chunks
 from rag.retrieval.lexical import Bm25, build_bm25
 
 
@@ -36,8 +36,7 @@ class Store:
 @lru_cache(maxsize=4)
 def _read_store(index_dir: Path, info_modified_ns: int) -> Store:
     """Lee el índice de disco. `info_modified_ns` solo sirve de clave de la caché: si se recrea el índice, cambia."""
-    lines = (index_dir / CHUNKS_FILE).read_text(encoding="utf-8").splitlines()
-    chunks = [json.loads(line) for line in lines]
+    chunks = read_chunks(index_dir / CHUNKS_FILE)
     faiss_index = faiss.read_index(str(index_dir / INDEX_FILE))
     fingerprint = json.loads((index_dir / INFO_FILE).read_text(encoding="utf-8"))["fingerprint"]
     return Store(faiss_index, chunks, build_bm25([chunk["indexed_text"] for chunk in chunks]), fingerprint)

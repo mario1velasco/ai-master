@@ -7,16 +7,15 @@ como `python -m rag.chunking`.
 import argparse
 from pathlib import Path
 
-from rag.indexing.index import build_index
+from rag.indexing.index import INDEX_DIR, build_index
 
-RAG_DIR = Path(__file__).resolve().parents[3]
-CHUNKS_FILE = RAG_DIR / "chunks" / "chunks.jsonl"
-INDEX_DIR = RAG_DIR / "index"
+# Los fragmentos de `python -m rag.chunking` (su `--out` por defecto)
+CHUNKS_PATH = Path(__file__).resolve().parents[3] / "chunks" / "chunks.jsonl"
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Crea el índice del RAG: un vector por fragmento (TRAVEL-019).")
-    parser.add_argument("--chunks", type=Path, default=CHUNKS_FILE, help="Fragmentos de python -m rag.chunking.")
+    parser.add_argument("--chunks", type=Path, default=CHUNKS_PATH, help="Fragmentos de python -m rag.chunking.")
     parser.add_argument("--out", type=Path, default=INDEX_DIR, help="Carpeta del índice.")
     args = parser.parse_args(argv)
     summary = build_index(args.chunks, args.out, progress=True)

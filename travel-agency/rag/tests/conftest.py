@@ -51,7 +51,7 @@ def fake_reranker(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     def load(name: str) -> FakeCrossEncoder:
         loaded.append(name)
-        return FakeCrossEncoder(name)
+        return FakeCrossEncoder()
 
     monkeypatch.setattr("rag.retrieval.rerank.load_model", load)
     return loaded

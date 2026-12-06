@@ -11,11 +11,12 @@ BM25 van en el mismo orden). Solo al final se convierten en pasajes (`RagHit`).
 from dataclasses import dataclass, field
 from pathlib import Path
 from time import perf_counter
-from typing import Any, Literal
+from typing import Any
 
 from contracts.errors import ComponentError
 from contracts.metrics import Component, RagMetrics, ScoreStats, Versions
-from contracts.rag import RagHit, RagResult
+from contracts.rag import Mode, RagHit, RagResult, Reranker
+from rag.indexing.index import INDEX_DIR
 from rag.retrieval.dense import dense_search
 from rag.retrieval.fusion import reciprocal_rank_fusion
 from rag.retrieval.lexical import lexical_search
@@ -23,10 +24,6 @@ from rag.retrieval.rerank import CANDIDATES, rerank
 from rag.retrieval.store import Store, load_store
 from telemetry import span
 
-Mode = Literal["dense", "lexical", "hybrid"]
-Reranker = Literal["minilm", "bge", "none"]
-
-INDEX_DIR = Path(__file__).resolve().parents[3] / "index"
 # Pasajes que se devuelven (`K` de clase).
 TOP_K = 5
 # La pregunta más larga que se busca: la de `search` de `hybrid.py` (umbra) y `MAX_INPUT_CHARS` de los guardarraíles
@@ -34,9 +31,6 @@ TOP_K = 5
 MAX_QUESTION_CHARS = 2000
 # Candidatos de cada rama que entran en la fusión (`PROYECTO.md` §4; en clase, 20).
 CANDIDATES_PER_BRANCH = 50
-# Los campos de la ficha de `chunks.jsonl` que lleva cada pasaje: los de `RagHit` menos los que pone la búsqueda.
-SEARCH_FIELDS = ("score", "initial_rank", "dense_rank", "lexical_rank", "added")
-CARD_FIELDS = tuple(name for name in RagHit.model_fields if name not in SEARCH_FIELDS)
 
 
 @dataclass(slots=True)
@@ -71,16 +65,19 @@ def rank_chunks(store: Store, question: str, mode: Mode, k: int, allowed_positio
 
 
 def to_hit(chunk: dict[str, Any], **found: Any) -> RagHit:
-    """El pasaje de un fragmento: su ficha más lo que pone la búsqueda (`found`: score, puestos, added); pydantic
-    valida la ficha al leerla."""
-    card = {name: chunk.get(name) for name in CARD_FIELDS}
+    """El pasaje de un fragmento: de su ficha, los campos que tiene `RagHit`, más lo que pone la búsqueda (`found`:
+    score, puestos, added); pydantic valida la ficha al leerla."""
+    card = {name: chunk[name] for name in RagHit.model_fields if name in chunk}
     return RagHit.model_validate(card | found)
 
 
-def add_current_documents(store: Store, hits: list[RagHit], audience: str | None) -> list[RagHit]:
+def add_current_documents(store: Store, hits: list[RagHit], allowed_positions: list[int] | None) -> list[RagHit]:
     """La regla de `buscar(…, vigentes=True)` de `12_buscar.py`: por cada pasaje de un documento sustituido, se añade
-    al final el primer fragmento del documento que lo sustituye, si no está ya entre los pasajes (y, con `audience`,
-    solo si es de ese público: el filtro vale también para lo que se añade)."""
+    al final el primer fragmento del documento que lo sustituye, si no está ya entre los pasajes (y, con el filtro de
+    público, solo entre `allowed_positions`, las mismas de la búsqueda: el filtro vale también para lo que se añade)."""
+    searchable_chunks = (
+        store.chunks if allowed_positions is None else [store.chunks[position] for position in allowed_positions]
+    )
     present_ids = {hit.id for hit in hits}
     added_hits = []
     for hit in hits:
@@ -88,10 +85,8 @@ def add_current_documents(store: Store, hits: list[RagHit], audience: str | None
             continue
         current_chunks = [
             chunk
-            for chunk in store.chunks
-            if chunk.get("code") == hit.superseded_by
-            and chunk["id"] not in present_ids
-            and (audience is None or chunk.get("audience") == audience)
+            for chunk in searchable_chunks
+            if chunk.get("code") == hit.superseded_by and chunk["id"] not in present_ids
         ]
         for chunk in current_chunks[:1]:
             added_hits.append(to_hit(chunk, score=None, initial_rank=None, added=True))
@@ -122,18 +117,20 @@ def build_context(hits: list[RagHit]) -> str:
     return "\n\n".join(f"[{hit.citation}] (fragmento {hit.id})\n{hit.text}" for hit in hits)
 
 
-def search_metrics(hits: list[RagHit], candidate_count: int, search_ms: float, rerank_ms: float | None) -> dict:
-    """Los campos de `RagMetrics` de una búsqueda. Cuentan los pasajes que salieron de la búsqueda; los vigentes que
-    añade la regla del documento sustituido no (no son candidatos ni tienen score), pero sí entran en el contexto."""
-    found = [hit for hit in hits if not hit.added]
+def search_metrics(
+    found_hits: list[RagHit], context: str, candidate_count: int, search_ms: float, rerank_ms: float | None
+) -> dict:
+    """Los campos de `RagMetrics` de una búsqueda. Cuentan los pasajes que salieron de la búsqueda (`found_hits`); los
+    vigentes que añade la regla del documento sustituido no (no son candidatos ni tienen score), pero sí entran en el
+    contexto."""
     return {
         "search_ms": search_ms,
         "rerank_ms": rerank_ms,
         "candidate_count": candidate_count,
-        "passages_returned": len(found),
-        "scores": ScoreStats.from_scores([hit.score for hit in found if hit.score is not None]),
-        "distinct_docs": len({hit.source for hit in found}),
-        "context_chars": len(build_context(hits)),
+        "passages_returned": len(found_hits),
+        "scores": ScoreStats.from_scores([hit.score for hit in found_hits if hit.score is not None]),
+        "distinct_docs": len({hit.source for hit in found_hits}),
+        "context_chars": len(context),
     }
 
 
@@ -206,14 +203,16 @@ def search(
         ]
 
         # 3. La regla del documento sustituido: avisar y, con `add_current`, añadir el vigente.
-        warnings = superseded_warnings(hits, add_current)
+        found_hits = hits
+        warnings = superseded_warnings(found_hits, add_current)
         if add_current:
-            hits = add_current_documents(store, hits, audience)
+            hits = add_current_documents(store, found_hits, allowed_positions)
 
         # 4. Las métricas del span (`PROYECTO.md` §8): se escriben al cerrarlo.
-        search_span.fields.update(search_metrics(hits, candidate_count, search_ms, rerank_ms))
-        search_span.attributes["added_current"] = sum(hit.added for hit in hits)
-        search_span.output_text = build_context(hits)
+        context = build_context(hits)
+        search_span.fields.update(search_metrics(found_hits, context, candidate_count, search_ms, rerank_ms))
+        search_span.attributes["added_current"] = len(hits) - len(found_hits)
+        search_span.output_text = context
     metrics = search_span.metrics if isinstance(search_span.metrics, RagMetrics) else None
     return RagResult(
         question=question,

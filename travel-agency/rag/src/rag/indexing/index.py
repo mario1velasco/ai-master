@@ -11,15 +11,25 @@ import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import faiss
 
 from contracts.metrics import short_hash
 from rag.embeddings import MODEL, embed
 
+# La carpeta del índice por defecto (`rag/index/`, fuera de git): la escribe `python -m rag.indexing` y la lee
+# `rag.search()` (`ruta_indice` de clase, que también usan `crear` y `Buscador`).
+INDEX_DIR = Path(__file__).resolve().parents[3] / "index"
 INDEX_FILE = "index.faiss"
 CHUNKS_FILE = "chunks.jsonl"
 INFO_FILE = "info.json"
+
+
+def read_chunks(chunks_file: Path) -> list[dict[str, Any]]:
+    """Los fragmentos de un `chunks.jsonl`, uno por línea (la lectura de `cargar_corpus` de clase); la usan crear el
+    índice y cargarlo para buscar."""
+    return [json.loads(line) for line in chunks_file.read_text(encoding="utf-8").splitlines()]
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,7 +48,7 @@ def build_index(chunks_file: Path, index_dir: Path, progress: bool = False) -> I
     Sin `chunks_file`, para antes de tocar nada (como `cargar_corpus` de clase)."""
     if not chunks_file.exists():
         raise SystemExit(f"Falta {chunks_file}: ejecuta antes python -m rag.chunking")
-    chunks = [json.loads(line) for line in chunks_file.read_text(encoding="utf-8").splitlines()]
+    chunks = read_chunks(chunks_file)
     started = time.time()
     vectors = embed([c["indexed_text"] for c in chunks], progress=progress)
     seconds = round(time.time() - started, 1)

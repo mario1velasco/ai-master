@@ -313,3 +313,7 @@ Acordado con Mario: es un proyecto personal y nadie busca mientras se indexa, as
   sentence-transformers, `CrossEncoder.predict([])` parece devolver un array vacío, así que no rompería, pero **carga
   el modelo en vano** (segundos, y con `bge` unos 2 GB de RAM). Arreglo probable: si no hay candidatos, no llamar al
   reranker (0 pasajes, `rerank_ms` vacío). Va con su test, como un ciclo más, antes del `simplify` del cierre.
+  **Revisado en el cierre (2026-12-06), no se arregla** (acordado con Mario): no le pasa al agente, que busca en
+  `hybrid`, donde FAISS siempre da candidatos (y el público «cliente» tiene 956 fragmentos); solo con `--mode
+  lexical`, en el comando de prueba (unos segundos de más) o en la evaluación de TRAVEL-020, donde el reranker ya
+  estará cargado por las otras preguntas.

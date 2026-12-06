@@ -11,6 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from contracts.metrics import RagMetrics
 
+# Las opciones de la búsqueda, en un solo sitio: las usan `RagResult`, `rag.search()` y su comando.
+Mode = Literal["dense", "lexical", "hybrid"]
+Reranker = Literal["minilm", "bge", "none"]
+
 
 class RagHit(BaseModel):
     """Un pasaje devuelto por la búsqueda, con su ficha."""
@@ -69,8 +73,8 @@ class RagResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, description="La pregunta buscada.")
-    mode: Literal["dense", "lexical", "hybrid"] = Field(description="Cómo se buscó: significado, palabras o las dos.")
-    reranker: Literal["minilm", "bge", "none"] = Field(description="Reranker con el que se reordenó, o none.")
+    mode: Mode = Field(description="Cómo se buscó: significado, palabras o las dos.")
+    reranker: Reranker = Field(description="Reranker con el que se reordenó, o none.")
     hits: list[RagHit] = Field(
         default_factory=list, description="Pasajes, de más a menos relevante; al final, los vigentes añadidos."
     )

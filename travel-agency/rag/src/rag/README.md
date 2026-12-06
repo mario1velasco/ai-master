@@ -377,7 +377,7 @@ como instrucciones (el documento trampa de `pruebas/` intenta dar órdenes).
 | Caso | Qué pasa hoy | Qué pasará |
 |---|---|---|
 | `lexical` y ninguna palabra coincide | 0 pasajes; `scores` vacío en las métricas | — |
-| `lexical` + reranker y ninguna coincide | 0 candidatos; se llama al reranker con la lista vacía (carga el modelo en vano) | Pendiente de revisar en el cierre |
+| `lexical` + reranker y ninguna coincide | 0 candidatos; se llama al reranker con la lista vacía (carga el modelo en vano) | Revisado, no se arregla: en `hybrid` (el del agente) FAISS siempre da candidatos |
 | `k` mayor que los fragmentos permitidos | Salen los que hay | — |
 | Pregunta vacía o solo espacios | No busca: `ComponentError` `empty_question` («La pregunta está vacía.»), como el agente | — |
 | Pregunta de más de 2000 caracteres (sin contar los espacios de alrededor) | No busca: `ComponentError` `question_too_long`; el mismo límite que los guardarraíles del agente | — |

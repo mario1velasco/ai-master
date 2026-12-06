@@ -18,9 +18,9 @@ from telemetry import events_path, read_events
 
 
 @pytest.fixture
-def index_dir(tmp_path: Path, fake_encoder: FakeEncoder) -> Path:
+def index_dir(tmp_path: Path, chunks_file: Path, fake_encoder: FakeEncoder) -> Path:
     """El índice de los fragmentos de prueba, creado con `build_index` (AC-1)."""
-    build_index(write_chunks(tmp_path / "chunks" / "chunks.jsonl"), tmp_path / "index")
+    build_index(write_chunks(chunks_file), tmp_path / "index")
     return tmp_path / "index"
 
 

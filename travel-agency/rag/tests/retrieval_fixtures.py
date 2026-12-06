@@ -39,9 +39,6 @@ class FakeEncoder:
 class FakeCrossEncoder:
     """Hace de `CrossEncoder`: la puntuación de cada par es cuántas palabras comparten la pregunta y el pasaje."""
 
-    def __init__(self, name: str) -> None:
-        self.name = name
-
     def predict(self, pairs: list[tuple[str, str]], **_: Any) -> np.ndarray:
         return np.array([len(set(words(q)) & set(words(t))) for q, t in pairs], dtype=np.float32)
 
