@@ -1,0 +1,16 @@
+[
+  {"id": "F01", "category": "empresa", "question": "Soy cliente oro y quiero cancelar mi viaje, que sale pasado mañana, ¿me cobráis algo?", "sources": ["cancelacion_reembolsos.md#pueden cancelar sin ninguna penalización hasta 24 horas", "fidelizacion.md#Cancelación sin penalización hasta 24 h", "preguntas_frecuentes.md#Soy cliente oro, ¿cancelar me cuesta algo?"]},
+  {"id": "F02", "category": "empresa", "question": "¿En qué idiomas me podéis atender?", "sources": ["atencion_cliente.md#Atendemos en español, inglés, francés y alemán por todos los canales", "quienes_somos.md#Atendemos en español, inglés, francés y alemán", "preguntas_frecuentes.md#¿En qué idiomas atendéis?"]},
+  {"id": "F03", "category": "empresa", "question": "Si Viajes Nimbo quiebra y solo había comprado un vuelo, ¿me cubre la garantía?", "sources": ["garantia_insolvencia.md#no están cubiertas por esta garantía"]},
+  {"id": "F04", "category": "versiones", "question": "En noviembre de 2024 cancelé un paquete 10 días antes de salir, ¿cuánto perdí?", "sources": ["cancelacion_reembolsos_v1.md#De 14 a 3 días | 60 % del precio"]},
+  {"id": "F05", "category": "codigos", "question": "Según POL-CAM-01, ¿puedo cambiar el nombre del viajero en un paquete?", "sources": ["cambios_reserva.md#avisando con al menos 7 días de antelación"]},
+  {"id": "F06", "category": "leyes", "question": "Me han dejado en tierra por overbooking, ¿qué dice la ley?", "sources": ["reglamento_ce_261_2004.pdf#Denegación de embarque 1. Cuando un transportista aéreo"]},
+  {"id": "F07", "category": "leyes", "question": "¿Cuánto tiempo tengo para reclamar por un viaje combinado que salió mal?", "sources": ["rdl_1_2007_consolidado.pdf#El plazo de prescripción para presentar reclamaciones", "reclamaciones.md#prescribe a los dos años"]},
+  {"id": "F08", "category": "leyes", "question": "¿Qué anticipo da la aerolínea a la familia si un pasajero muere en un accidente?", "sources": ["reglamento_ce_2027_97_consolidado.pdf#16 000 DEG"]},
+  {"id": "F09", "category": "sanidad", "question": "¿Qué tengo que llevar en el botiquín de viaje?", "sources": ["sanidad_la_salud_tambien_viaja_2025.pdf#pequeño botiquín que contenga material de cura"]},
+  {"id": "F10", "category": "sanidad", "question": "Si ya tengo la tarjeta sanitaria europea, ¿estoy obligado a tener seguro de viaje?", "sources": ["tueuropa_cobertura_medica_estancias_temporales_faq.html#No tienes obligación de tener un seguro de viaje"]},
+  {"id": "F11", "category": "seguridad", "question": "¿Puedo usar la silla de coche del bebé dentro del avión?", "sources": ["easa_travelling_with_children.html#approved child seats on board"]},
+  {"id": "F12", "category": "seguridad", "question": "En Italia, ¿hay que validar el billete del autobús?", "sources": ["exteriores_italia.html#deben validarse"]},
+  {"id": "F13", "category": "tabiji", "question": "¿Cuánto cuesta de verdad la entrada a la librería Lello de Oporto?", "sources": ["tabiji_scams.parquet#The genuine ticket is €8 per person"]},
+  {"id": "F14", "category": "tabiji", "question": "En Battery Park me quieren vender entradas para la Estatua de la Libertad, ¿me fío?", "sources": ["tabiji_scams.parquet#Fake Statue of Liberty Tickets"]}
+]
