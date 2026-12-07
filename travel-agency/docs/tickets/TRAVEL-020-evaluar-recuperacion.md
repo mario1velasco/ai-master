@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`) |
-| Estado | Borrador, pendiente de revisión |
+| Estado | En desarrollo (tdd) |
 | Creado | 2026-12-06 |
 | Etiquetas | rag, fase-8, evaluación, hit@k, reranker |
 
@@ -65,8 +65,16 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
   cancelación).
 - **Batería + examen final reservado**, como text2sql y el agente, en vez de un solo examen.
 - **Busca como el agente**: `audience="cliente"` (clase no tiene filtro de público). Sin añadir vigentes, como clase.
+- **`--stages`** (decidido con Mario el 2026-12-07): clase mide siempre todos los modelos y modos; aquí, con el
+  reranker ya elegido, se puede medir solo su etapa al mejorar el troceo o el examen. No se repite ninguna búsqueda: la
+  búsqueda es determinista (AC-12), así que no hay `--repetitions` como en text2sql.
 - **Sin preguntas «imposibles»**: la abstención se mide con el LLM en TRAVEL-021.
 - **Desglose por categoría** (`print_breakdown` del paquete `evaluation/`), como text2sql y el agente.
+- **Los fallos con lo que salió en su lugar**: en clase, `fallos` es una lista de ids; aquí cada fallo de una etapa
+  es `{id, found}`, con las citas de los 5 pasajes que salieron, para ver por qué falla sin repetir la búsqueda
+  (decidido con Mario el 2026-12-07). En la tabla de pantalla siguen saliendo solo los ids.
+- **«Fallan en varias etapas» con su nota** (decidido con Mario el 2026-12-07): clase no lo tiene. Sale de los
+  mismos puestos (sin buscar más) y separa los fallos de la búsqueda de los del reranker, para decidir el reranker.
 - **Organización del proyecto**: `python -m rag.evaluation` con `--exam`, `--view` y `--questions`, y los resultados en
   `rag/src/rag/evaluation/exams/results/` (como el agente, decidido con Mario el 2026-12-06). `PROYECTO.md` §9 dice
   `rag/eval/`: se corrige.
@@ -99,6 +107,13 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 - **Entonces** sale una tabla con una fila por etapa (BM25, denso, híbrido, híbrido + mMiniLM, híbrido + bge), como la
   de `14_evaluar_rag.py`, con sus aciertos en los 5 primeros (n/total), MRR, Hit@20, ms por pregunta y los ids que
   fallan
+- **Y** debajo, «Fallan en varias etapas»: cada pregunta que falla en más de una etapa, con esas etapas («en las 5» si
+  son todas) y una nota según sus puestos:
+  - no está entre los 20 del híbrido → «ni la búsqueda la encuentra: revisar el examen, el troceo o el índice»;
+  - el híbrido la pone entre los 5 y los dos rerankers la sacan → «la búsqueda la encuentra; los rerankers la bajan»;
+  - el híbrido la pone del 6.º al 20.º y ningún reranker la sube → «está en los 20 del híbrido; ningún reranker la
+    sube»;
+  - cualquier otro caso, sin nota
 
 **AC-2 — Acierto por archivo o por página, como en clase**
 - **Dado** una pregunta con la fuente esperada `cancelacion_reembolsos.md` y otra con
@@ -124,6 +139,7 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 - **Cuando** se guarda
 - **Entonces** queda un JSON nuevo en `rag/src/rag/evaluation/exams/results/` con la fecha, el examen, la huella del
   índice, las métricas de cada etapa y el puesto de cada pregunta en cada etapa
+- **Y** en cada etapa, cada pregunta que falla lleva las citas de los 5 pasajes que salieron en su lugar
 - **Y** ningún JSON anterior cambia
 
 ### Casos límite
@@ -149,6 +165,14 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 - **Dado** la batería
 - **Cuando** ejecuto `python -m rag.evaluation --questions R03 R07`
 - **Entonces** se miden solo esas dos preguntas, en las 5 etapas
+
+**AC-13 — `--stages` mide solo algunas etapas**
+- **Dado** la batería y un reranker ya elegido
+- **Cuando** ejecuto `python -m rag.evaluation --stages hybrid_bge` (se puede juntar con `--questions` y `--exam`)
+- **Entonces** solo se busca con esa etapa, y solo ella sale en la tabla y en el JSON
+- **Y** si no se mide `hybrid`, el Hit@20 de una etapa con reranker sale «—» (en el JSON, null): sale de los 20 del
+  híbrido, que no se han buscado
+- **Y** sin `--stages` se miden las 5
 
 ### Errores
 

@@ -1,0 +1,263 @@
+# Evaluación de la búsqueda del RAG
+
+Sirve para saber **si la búsqueda encuentra el documento que responde la pregunta** y en qué puesto lo pone. Se le
+hace un examen: una lista de preguntas de cliente, cada una con el documento (o la página) donde está la respuesta.
+
+No hay LLM ni juez: no se mira si la respuesta es buena, solo si la búsqueda trae el pasaje correcto. Por eso es
+rápida y sale siempre igual (TRAVEL-020, como la parte de recuperación de `14_evaluar_rag.py` del tema 7).
+
+## El recorrido de una medida
+
+```
+examen (JSON)
+   │  load_exam: ¿está bien escrito?  (ids únicos, fuentes que existen en el índice)
+   ▼
+para cada pregunta, las 5 etapas
+   │  rag.search(): como la hará el agente (solo lo que puede ver el cliente, sin añadir vigentes)
+   │  rank_of: ¿en qué puesto sale la fuente esperada?
+   ▼
+informe en pantalla  +  archivo en exams/results/
+```
+
+## 1. El examen
+
+Cada pregunta lleva su id, su categoría, la pregunta y **dónde está la respuesta** (`sources`):
+
+```json
+{"id": "R03", "category": "leyes",
+ "question": "¿Qué compensación tengo si el vuelo llega 4 horas tarde?",
+ "sources": ["reglamento_ce_261_2004.pdf#5"]}
+```
+
+Una fuente se escribe como en clase:
+
+- **«archivo»** (`cancelacion_reembolsos.md`): vale cualquier parte del archivo;
+- **«archivo#página»** (`reglamento_ce_261_2004.pdf#5`): solo esa página.
+
+Si hay varias fuentes, basta con que salga una.
+
+Las categorías son los tipos de documento: leyes, Sanidad, seguridad, `empresa/`, tabiji, códigos legales y
+versiones.
+
+Hay dos exámenes:
+
+- la **batería** (`battery`), para ajustar la búsqueda;
+- el **final** (`final_test`), que se guarda y solo se pasa al final, para medir sin trampa.
+
+## 2. Las 5 etapas
+
+La misma pregunta se busca de 5 maneras, de la más sencilla a la más completa:
+
+| Etapa | Qué hace |
+|---|---|
+| **BM25** | busca por palabras |
+| **denso** | busca por significado (bge-m3) |
+| **híbrido** | junta las dos listas (RRF) |
+| **híbrido + mMiniLM** | el híbrido, y un reranker pequeño reordena sus 20 primeros |
+| **híbrido + bge** | el híbrido, y un reranker grande reordena sus 20 primeros |
+
+Así se ve en qué etapa se pierde una respuesta y se decide qué reranker queda por defecto.
+
+## 3. Cómo se sabe si acierta
+
+La búsqueda devuelve los pasajes ordenados del mejor al peor. Se mira **en qué puesto sale el primero que es de la
+fuente esperada**:
+
+```
+1º  directiva_ue_2015_2302.pdf · pág. 9
+2º  reglamento_ce_261_2004.pdf · pág. 4
+3º  reglamento_ce_261_2004.pdf · pág. 5   ← la fuente esperada: puesto 3
+```
+
+- **Acierta** si sale entre los **5 primeros**, que son los que leerá el LLM.
+- **Falla** si no sale entre los 5.
+
+## 4. Las métricas
+
+### Aciertos (Hit@5)
+
+Cuántas preguntas tienen la fuente esperada entre los 5 primeros. Por ejemplo, 17/24.
+
+### MRR
+
+Son las iniciales de *Mean Reciprocal Rank*, «media del inverso del puesto». Así se llama en clase
+(`EXPLICACION_tema_2.md` §11.4 del tema 7). Mide **lo arriba** que sale la fuente esperada, no solo si sale.
+
+Cada pregunta puntúa 1 / su puesto, o 0 si no sale entre los 5:
+
+| Puesto | 1º | 2º | 3º | 4º | 5º | no sale |
+|---|---|---|---|---|---|---|
+| Puntos | 1 | 0,5 | 0,33 | 0,25 | 0,2 | 0 |
+
+El MRR es la media de esos puntos. Por ejemplo, con tres preguntas que salen 1.ª, 3.ª y fuera de los 5:
+
+```
+MRR = (1 + 1/3 + 0) / 3 = 0,444
+```
+
+- **MRR = 1:** siempre sale la primera.
+- **MRR = 0,5:** de media, sale hacia el 2º puesto.
+
+Sirve para comparar dos etapas que aciertan las mismas preguntas: es mejor la que pone la fuente más arriba.
+
+### Hit@20
+
+Cuántas preguntas tienen la fuente esperada entre los **20 primeros**. El reranker solo reordena esos 20, así que
+ayuda a ver dónde está el problema:
+
+- **está en los 20 pero no en los 5:** la búsqueda la encontró y el reranker no la subió;
+- **ni siquiera está en los 20:** el problema es de la búsqueda.
+
+Las dos etapas con reranker tienen el mismo Hit@20 que el híbrido, porque reordenan sus mismos 20 candidatos.
+
+### ms por pregunta
+
+Lo que tarda cada búsqueda, de media. Los modelos se cargan antes de empezar a contar.
+
+## 5. El informe en pantalla
+
+Las cifras de este ejemplo son inventadas:
+
+```
+$ uv run python -m rag.evaluation
+🧪 Examen «battery»: 24 preguntas × 5 etapas · índice 3f9a1c2e (968 fragmentos) · público cliente, sin añadir vigentes
+   Cargando modelos (bge-m3, mMiniLM, bge-reranker-v2-m3)…
+
+  R01  BM25 1º · denso 2º · híbrido 1º · +mMiniLM 1º · +bge 1º
+  R02  BM25 —  · denso 4º · híbrido 3º · +mMiniLM 2º · +bge 1º
+  R03  BM25 7º · denso 1º · híbrido 2º · +mMiniLM —  · +bge 3º
+  …
+
+¿Está la fuente esperada entre los 5 primeros? (24 preguntas)
+
+etapa                aciertos    MRR  Hit@20      ms  fallos
+BM25                   17/24   0.611   21/24      12  R02 R04 R09 R13 R18 R21 R23
+denso                  19/24   0.674   23/24      95  R04 R13 R18 R21 R23
+híbrido                21/24   0.722   23/24     101  R04 R18 R23
+híbrido + mMiniLM      19/24   0.701   23/24    1650  R03 R04 R11 R18 R23
+híbrido + bge          22/24   0.806   23/24   15700  R04 R18
+
+Fallan en varias etapas:
+  R04  en las 5                         → ni la búsqueda la encuentra: revisar el examen, el troceo o el índice
+  R05  híbrido + mMiniLM, híbrido + bge → la búsqueda la encuentra; los rerankers la bajan
+  R11  BM25, denso
+
+   Por categoría · BM25:
+   · leyes       3/4 aciertos
+   · sanidad     2/3 aciertos
+   …
+```
+
+- **Una línea por pregunta**, mientras mide: el puesto de la fuente esperada en cada etapa («—», no salió). Con bge
+  la batería tarda unos 8 minutos, y así se ve que avanza.
+- **La tabla**: una fila por etapa, con los aciertos, el MRR, el Hit@20, los ms y los ids que fallan.
+- **Fallan en varias etapas**: las preguntas que fallan en más de una etapa, con una nota que sale de sus puestos:
+
+  | Nota | Cuándo sale |
+  |---|---|
+  | ni la búsqueda la encuentra | no está entre los 20 del híbrido: el problema está antes del reranker |
+  | la búsqueda la encuentra; los rerankers la bajan | el híbrido la pone entre los 5 y los dos rerankers la sacan |
+  | está en los 20 del híbrido; ningún reranker la sube | el híbrido la tiene del 6.º al 20.º y ningún reranker la mete en los 5 |
+
+  En cualquier otro caso sale sin nota.
+- **Por categoría**: los aciertos de cada tipo de documento, en cada etapa.
+
+## 6. El archivo de resultados
+
+Cada medida se guarda en un JSON nuevo en `exams/results/`, con el examen y la fecha en el nombre
+(`battery_2026-12-07_103512.json`). Nunca pisa uno anterior.
+
+```json
+{
+ "date": "07/12/2026 10:35",
+ "exam": "battery",
+ "index_fingerprint": "3f9a1c2e…",
+ "audience": "cliente",
+ "k": 5,
+ "stages": [
+  {"stage": "bm25", "label": "BM25", "hits_at_5": 17, "total": 24, "mrr": 0.611, "hits_at_20": 21,
+   "ms_per_question": 12,
+   "failures": [
+     {"id": "R02", "found": ["…", "…", "…", "…", "…"]},
+     …
+   ]},
+  …
+  {"stage": "hybrid_minilm", "label": "híbrido + mMiniLM", "hits_at_5": 19, "total": 24, "mrr": 0.701,
+   "hits_at_20": 23, "ms_per_question": 1650,
+   "failures": [
+     {"id": "R05", "found": ["condiciones_generales.md · Cambio de fecha",
+                             "preguntas_frecuentes.md · ¿Puedo pagar a plazos?", "…", "…", "…"]},
+     …
+   ]},
+  …
+ ],
+ "questions": [
+  {"id": "R03", "category": "leyes", "question": "¿Qué compensación tengo si el vuelo llega 4 horas tarde?",
+   "sources": ["reglamento_ce_261_2004.pdf#5"],
+   "ranks": {"bm25": 7, "dense": 1, "hybrid": 2, "hybrid_minilm": null, "hybrid_bge": 3}}
+ ]
+}
+```
+
+**Lo general de la medida**
+
+| Propiedad | Qué es |
+|---|---|
+| `date` | cuándo se midió |
+| `exam` | `battery` o `final_test` |
+| `index_fingerprint` | la huella del índice: si cambia, las medidas no son comparables |
+| `audience` | se busca solo entre lo que puede ver el cliente |
+| `k` | cuántos pasajes cuentan para acertar (5) |
+
+**Cada etapa (`stages`)**
+
+| Propiedad | Qué es |
+|---|---|
+| `stage` | la etapa, como la llama el código (`bm25`, `dense`, `hybrid`, `hybrid_minilm`, `hybrid_bge`) |
+| `label` | su nombre en la tabla de pantalla |
+| `hits_at_5` | preguntas con la fuente esperada entre los 5 primeros |
+| `total` | preguntas del examen |
+| `mrr` | lo arriba que sale, de 0 a 1 |
+| `hits_at_20` | preguntas con la fuente esperada entre los 20 primeros |
+| `ms_per_question` | lo que tarda cada búsqueda, de media |
+| `failures` | las preguntas que fallan en esta etapa: su `id` y, en `found`, las citas de los 5 pasajes que salieron en su lugar |
+
+**Cada pregunta (`questions`)**
+
+| Propiedad | Qué es |
+|---|---|
+| `id`, `category`, `question`, `sources` | lo que dice el examen |
+| `ranks` | el puesto de la fuente esperada en cada etapa. Sin reranker se mira hasta el 20; con reranker solo salen 5. `null`: no salió |
+
+**Para entender un fallo:** en `stages`, `failures` dice qué preguntas fallan en cada etapa y qué salió en su lugar
+(`found`), sin tener que repetir la búsqueda; en `questions`, `ranks` dice dónde salió cada una en todas las etapas.
+
+## Cómo se usa
+
+Desde `travel-agency/`, con el índice ya creado (`python -m rag.indexing`):
+
+```bash
+uv run python -m rag.evaluation                          # la batería, las 5 etapas
+uv run python -m rag.evaluation --exam final_test        # el examen final
+uv run python -m rag.evaluation --view                   # ver el examen, sin buscar ni cargar modelos
+uv run python -m rag.evaluation --questions R03 R07      # solo esas preguntas
+uv run python -m rag.evaluation --stages hybrid_bge      # solo esa etapa (bm25, dense, hybrid, hybrid_minilm, hybrid_bge)
+uv run python -m rag.evaluation --stages hybrid_bge --questions R05 R11   # se pueden juntar
+```
+
+Con `--stages`, si no se mide `hybrid`, el Hit@20 de las etapas con reranker sale «—»: sale de los 20 del híbrido.
+
+**No se repite ninguna pregunta.** En text2sql y en el agente cada pregunta se hace 3 veces porque el LLM puede
+contestar distinto cada vez. La búsqueda no tiene LLM: con el mismo índice y la misma pregunta da siempre los mismos
+pasajes en el mismo orden (solo cambian los ms). Las repeticiones vuelven en TRAVEL-021, cuando el agente redacte con
+lo que encuentra el RAG.
+
+## Qué hay en cada archivo
+
+| Archivo | Qué hace |
+|---|---|
+| `__main__.py` | el comando: lee las opciones, mide, enseña el informe y guarda el JSON |
+| `exam.py` | carga el examen, comprueba que está bien escrito y lo enseña (`--view`) |
+| `evaluate.py` | dice en qué puesto sale la fuente esperada (`coincide` y `posicion` de clase) |
+| `measure.py` | busca en las 5 etapas y calcula las métricas (`evaluar_recuperacion` de clase) |
+| `exams/` | la batería, el examen final y, en `results/`, las medidas guardadas |
