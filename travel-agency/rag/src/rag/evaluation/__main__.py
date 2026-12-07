@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from rag.constants import INDEX_DIR
-from rag.evaluation.exam import load_exam
+from rag.evaluation.exam import load_exam, view
 from rag.evaluation.measure import (
     AUDIENCE,
     STAGES,
@@ -45,12 +45,16 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Examen de la búsqueda del RAG: Hit@5, MRR y Hit@20 por etapa.")
     parser.add_argument("--exam", choices=EXAMS, default="battery")
     parser.add_argument("--questions", nargs="*", help="Solo estas preguntas (ids).")
+    parser.add_argument("--view", action="store_true", help="Enseñar el examen, sin buscar ni cargar modelos.")
     args = parser.parse_args(argv)
 
     exam = args.exam
     questions = load_exam(EXAMS_DIR / f"{exam}.json")
     if args.questions:
         questions = [question for question in questions if question["id"] in args.questions]
+    if args.view:
+        view(questions, exam)
+        return
     print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(STAGES)} etapas")
     runs = run_stages(questions, INDEX_DIR)
     rows = stage_rows(runs)

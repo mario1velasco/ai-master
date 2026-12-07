@@ -25,7 +25,7 @@ def as_hit(chunk: dict[str, Any]) -> RagHit:
 # Un examen pequeño sobre el índice falso (`retrieval_fixtures.CHUNKS`), buscando solo lo del cliente. Puestos de su
 # fuente esperada en cada etapa (BM25, denso, híbrido, + mMiniLM, + bge):
 # R01 1, 1, 1, 1, 1; R02 1, 4, 1, 1, 1; R03 —, 6, 6, —, —.
-EXAM = [
+EXAM: list[dict[str, Any]] = [
     {
         "id": "R01",
         "category": "sanidad",
@@ -293,3 +293,26 @@ def test_questions_option_measures_only_those(evaluation_dir: Path, capsys: pyte
         ("hybrid_minilm", 2),
         ("hybrid_bge", 2),
     ]
+
+
+def test_view_loads_no_model(
+    evaluation_dir: Path,
+    fake_reranker: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-8: `--view` enseña cada pregunta con su id, su categoría y sus fuentes esperadas, sin cargar ningún modelo
+    ni guardar resultados (`view()` de text2sql y `--ver` de `04_examen.py`)."""
+    embedding_loads: list[str] = []
+    monkeypatch.setattr("rag.embeddings.load_model", lambda: embedding_loads.append("bge-m3"))
+
+    main(["--view"])
+
+    out = capsys.readouterr().out
+    assert "Examen «battery»: 3 preguntas" in out
+    for question in EXAM:
+        assert f"[{question['id']}] {question['category']} · fuentes {', '.join(question['sources'])}" in out
+        assert question["question"] in out
+    assert embedding_loads == []
+    assert fake_reranker == []
+    assert not (evaluation_dir / "results").exists()

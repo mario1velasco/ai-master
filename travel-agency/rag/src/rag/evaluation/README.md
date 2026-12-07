@@ -220,7 +220,7 @@ Cada medida se guarda en un JSON nuevo en `exams/results/`, con el examen y la f
 | `mrr` | lo arriba que sale, de 0 a 1 |
 | `hits_at_20` | preguntas con la fuente esperada entre los 20 primeros |
 | `ms_per_question` | lo que tarda cada búsqueda, de media |
-| `failures` | las preguntas que fallan en esta etapa: su `id` y, en `found`, las citas de los 5 pasajes que salieron en su lugar |
+| `failures` | las preguntas que fallan en esta etapa: su `id` y, en `found`, las citas de los 5 primeros pasajes que salieron en su lugar (menos si salieron menos: BM25 solo trae los que comparten alguna palabra con la pregunta) |
 
 **Cada pregunta (`questions`)**
 
@@ -234,15 +234,113 @@ Cada medida se guarda en un JSON nuevo en `exams/results/`, con el examen y la f
 
 ## Cómo se usa
 
-Desde `travel-agency/`, con el índice ya creado (`python -m rag.indexing`):
+Todos los comandos se lanzan desde `travel-agency/`, con el índice ya creado. Si no lo está:
 
 ```bash
-uv run python -m rag.evaluation                          # la batería, las 5 etapas
-uv run python -m rag.evaluation --exam final_test        # el examen final
-uv run python -m rag.evaluation --view                   # ver el examen, sin buscar ni cargar modelos
-uv run python -m rag.evaluation --questions R03 R07      # solo esas preguntas
-uv run python -m rag.evaluation --stages hybrid_bge      # solo esa etapa (bm25, dense, hybrid, hybrid_minilm, hybrid_bge)
-uv run python -m rag.evaluation --stages hybrid_bge --questions R05 R11   # se pueden juntar
+cd /home/mario/ebis/travel-agency
+uv run python -m rag.indexing                 # crea el índice (~13 min); necesita rag/chunks/chunks.jsonl
+```
+
+### Opciones
+
+| Opción | Qué hace | Por defecto |
+|---|---|---|
+| `--exam battery` / `--exam final_test` | qué examen se mide | `battery` |
+| `--questions R03 R07 …` | solo esas preguntas (sus ids) | todas |
+| `--stages bm25 dense hybrid hybrid_minilm hybrid_bge` | solo esas etapas (una o varias) | las 5 |
+| `--view` | enseña el examen y para: no busca, no carga modelos, no guarda nada | — |
+
+Todas se pueden juntar entre sí.
+
+### Medir
+
+```bash
+cd /home/mario/ebis/travel-agency
+
+# La batería entera, las 5 etapas (~8 min con bge)
+uv run python -m rag.evaluation
+
+# El examen final reservado, las 5 etapas (solo al final, para medir sin trampa)
+uv run python -m rag.evaluation --exam final_test
+
+# Solo algunas preguntas de la batería, las 5 etapas (revisar un caso sin esperar)
+uv run python -m rag.evaluation --questions R03 R07
+
+# Solo algunas preguntas del examen final
+uv run python -m rag.evaluation --exam final_test --questions F01 F02
+```
+
+### Medir solo algunas etapas
+
+```bash
+cd /home/mario/ebis/travel-agency
+
+# Solo la etapa elegida (con el reranker ya decidido), toda la batería
+uv run python -m rag.evaluation --stages hybrid_bge
+
+# La etapa elegida más el híbrido, para tener también su Hit@20 y las notas de «Fallan en varias etapas»
+uv run python -m rag.evaluation --stages hybrid hybrid_bge
+
+# Solo las etapas sin reranker (rápido: unos segundos toda la batería)
+uv run python -m rag.evaluation --stages bm25 dense hybrid
+
+# Comparar los dos rerankers con su híbrido
+uv run python -m rag.evaluation --stages hybrid hybrid_minilm hybrid_bge
+
+# La etapa elegida y solo las preguntas que estás arreglando
+uv run python -m rag.evaluation --stages hybrid_bge --questions R05 R11
+
+# La etapa elegida en el examen final
+uv run python -m rag.evaluation --exam final_test --stages hybrid_bge
+
+# Todo junto: examen final, una etapa y dos preguntas
+uv run python -m rag.evaluation --exam final_test --stages hybrid hybrid_bge --questions F01 F02
+```
+
+### Ver el examen sin medir
+
+```bash
+cd /home/mario/ebis/travel-agency
+
+# La batería: cada pregunta con su id, su categoría y sus fuentes esperadas
+uv run python -m rag.evaluation --view
+
+# El examen final
+uv run python -m rag.evaluation --exam final_test --view
+
+# Solo algunas preguntas
+uv run python -m rag.evaluation --view --questions R03 R07
+uv run python -m rag.evaluation --exam final_test --view --questions F01
+```
+
+Con `--view`, `--stages` no cambia nada: no se busca en ninguna etapa.
+
+### Ver los resultados guardados
+
+```bash
+cd /home/mario/ebis/travel-agency
+
+# Las medidas guardadas, la última al final
+ls -tr rag/src/rag/evaluation/exams/results/
+
+# Las preguntas que fallan en cada etapa, con lo que salió en su lugar (la última medida)
+jq '.stages[] | {stage, failures}' "$(ls -t rag/src/rag/evaluation/exams/results/*.json | head -1)"
+
+# El puesto de una pregunta en cada etapa
+jq '.questions[] | select(.id == "R05") | .ranks' "$(ls -t rag/src/rag/evaluation/exams/results/*.json | head -1)"
+```
+
+### Si algo falla
+
+```bash
+cd /home/mario/ebis/travel-agency
+
+# «[ERROR] index_missing»: no hay índice; créalo
+uv run python -m rag.indexing
+
+# Ver un caso a mano: el ranking de una pregunta, con el puesto en cada rama (TRAVEL-019)
+uv run python -m rag.retrieval "¿Cuánto me devuelven si cancelo el viaje 20 días antes?" --audience cliente
+uv run python -m rag.retrieval "¿Cuánto me devuelven si cancelo el viaje 20 días antes?" --audience cliente --reranker bge
 ```
 
 Con `--stages`, si no se mide `hybrid`, el Hit@20 de las etapas con reranker sale «—»: sale de los 20 del híbrido.
