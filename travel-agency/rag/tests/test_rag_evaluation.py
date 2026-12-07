@@ -401,3 +401,27 @@ def test_stages_option_measures_only_those(
     assert [stage["stage"] for stage in saved["stages"]] == stages
     assert saved["stages"][-1]["hits_at_20"] == hits_at_20
     assert list(saved["questions"][0]["ranks"]) == stages
+
+
+def test_measure_is_deterministic_and_uses_no_llm(evaluation_dir: Path, log_dir: Path) -> None:
+    """AC-12 (guarda): con el mismo índice y el mismo examen, dos medidas dan los mismos puestos y las mismas métricas
+    (solo cambian los ms y la fecha). No hay LLM: los únicos eventos son las búsquedas `rag.search`, una por pregunta
+    y etapa, sin repetir ninguna."""
+    main([])
+    main([])
+
+    first, second = (
+        json.loads(path.read_text(encoding="utf-8")) for path in sorted((evaluation_dir / "results").iterdir())
+    )
+    assert first["questions"] == second["questions"]
+    for saved in (first, second):
+        for stage in saved["stages"]:
+            stage.pop("ms_per_question")
+    assert first["stages"] == second["stages"]
+    assert [folder.name for folder in log_dir.iterdir()] == ["rag"]
+    event_names = [
+        json.loads(line)["metrics"]["name"]
+        for events_file in (log_dir / "rag").iterdir()
+        for line in events_file.read_text(encoding="utf-8").splitlines()
+    ]
+    assert event_names == ["rag.search"] * (2 * len(EXAM) * 5)
