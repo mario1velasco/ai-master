@@ -7,6 +7,7 @@ from retrieval_fixtures import CHUNKS_BY_ID, fragment
 
 from contracts.rag import RagHit
 from rag.evaluation.evaluate import rank_of
+from rag.evaluation.measure import compute_metrics
 
 
 def as_hit(chunk: dict[str, Any]) -> RagHit:
@@ -41,3 +42,31 @@ def test_hit_by_file_or_by_page() -> None:
     assert rank_of(hits[:3], ["reglamento_ce_261_2004.pdf#5"]) is None
     # Con varias fuentes, basta una: el puesto de la primera que sale
     assert rank_of(hits, ["reglamento_ce_261_2004.pdf#5", "cancelacion_reembolsos.md"]) == 3
+
+
+def test_metrics_follow_class_formulas() -> None:
+    """AC-3: con la fuente esperada 1.ª, 3.ª y 12.ª, Hit@5 = 2/3, MRR = (1 + 1/3 + 0) / 3 = 0,444 (`aciertos` y `mrr`
+    de `evaluar_recuperacion`) y Hit@20 = 3/3. Una etapa con reranker reordena los 20 candidatos del híbrido: su
+    Hit@20 es el del híbrido, aunque ella solo devuelva 5."""
+    hybrid_ranks = {"R01": 1, "R02": 3, "R03": 12}
+    reranked_ranks = {"R01": 1, "R02": None, "R03": None}
+
+    metrics_by_stage = {
+        stage_metrics["stage"]: stage_metrics
+        for stage_metrics in compute_metrics({"hybrid": hybrid_ranks, "hybrid_bge": reranked_ranks})
+    }
+
+    assert metrics_by_stage["hybrid"] == {
+        "stage": "hybrid",
+        "hits_at_5": 2,
+        "total": 3,
+        "mrr": 0.444,
+        "hits_at_20": 3,
+    }
+    assert metrics_by_stage["hybrid_bge"] == {
+        "stage": "hybrid_bge",
+        "hits_at_5": 1,
+        "total": 3,
+        "mrr": 0.333,
+        "hits_at_20": 3,
+    }
