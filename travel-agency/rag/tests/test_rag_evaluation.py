@@ -12,7 +12,7 @@ from retrieval_fixtures import CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
 from contracts.rag import RagHit
 from rag.evaluation.__main__ import main
 from rag.evaluation.evaluate import rank_of
-from rag.evaluation.measure import StageRun, compute_metrics, print_repeated_failures
+from rag.evaluation.measure import STAGES, StageRun, compute_metrics, print_repeated_failures, search_stage
 from rag.indexing import build_index
 
 
@@ -22,8 +22,9 @@ def as_hit(chunk: dict[str, Any]) -> RagHit:
     return RagHit.model_validate(card | {"score": 1.0, "initial_rank": 1})
 
 
-# Un examen pequeño sobre el índice falso (`retrieval_fixtures.CHUNKS`). Puestos de su fuente esperada en cada etapa
-# (BM25, denso, híbrido, + mMiniLM, + bge): R01 1, 1, 1, 1, 1; R02 1, 5, 1, 1, 1; R03 —, 6, 6, —, —.
+# Un examen pequeño sobre el índice falso (`retrieval_fixtures.CHUNKS`), buscando solo lo del cliente. Puestos de su
+# fuente esperada en cada etapa (BM25, denso, híbrido, + mMiniLM, + bge):
+# R01 1, 1, 1, 1, 1; R02 1, 4, 1, 1, 1; R03 —, 6, 6, —, —.
 EXAM = [
     {
         "id": "R01",
@@ -128,7 +129,7 @@ def test_battery_prints_one_row_per_stage(evaluation_dir: Path, capsys: pytest.C
     assert "R03  BM25 — · denso 6º · híbrido 6º · híbrido + mMiniLM — · híbrido + bge —" in out
     expected_rows = [
         ("BM25", "2/3", "0.667", "2/3"),
-        ("denso", "2/3", "0.400", "3/3"),
+        ("denso", "2/3", "0.417", "3/3"),
         ("híbrido", "2/3", "0.667", "3/3"),
         ("híbrido + mMiniLM", "2/3", "0.667", "3/3"),
         ("híbrido + bge", "2/3", "0.667", "3/3"),
@@ -173,3 +174,20 @@ def test_repeated_failures_with_their_note(capsys: pytest.CaptureFixture[str]) -
         lines[3],
     )
     assert re.search(r"R07\s+BM25, denso$", lines[4])
+
+
+def test_searches_like_the_agent(evaluation_dir: Path) -> None:
+    """AC-6: se busca como lo hará el agente, solo entre lo que puede ver el cliente (nada de `empresa/interno/`) y sin
+    añadir el vigente de un documento sustituido (`vigentes=False` de clase). La v1 sustituida no cuenta como acierto:
+    el puesto es el de la política vigente."""
+    question = "¿Cuánto me devuelven si cancelo con más de 30 días?"
+    current_policy = ["cancelacion_reembolsos.md"]
+
+    for stage in STAGES:
+        hits = search_stage(question, stage, evaluation_dir / "index")
+
+        sources = [hit.source for hit in hits]
+        assert not [source for source in sources if source.startswith("empresa/interno/")], stage.name
+        assert not [hit for hit in hits if hit.added], stage.name
+        assert "empresa/politicas/cancelacion_reembolsos_2023.md" in sources, stage.name
+        assert rank_of(hits, current_policy) == sources.index("empresa/politicas/cancelacion_reembolsos.md") + 1

@@ -39,6 +39,8 @@ STAGES = (
     Stage("hybrid_bge", "híbrido + bge", "hybrid", "bge"),
 )
 STAGES_BY_NAME = {stage.name: stage for stage in STAGES}
+# Se busca solo entre lo que puede ver el cliente, como buscará el agente (desvío del ticket: clase no tiene público).
+AUDIENCE = "cliente"
 # La etapa de la que salen los candidatos de los rerankers, y las etapas que los reordenan: su Hit@20 es el de ella.
 CANDIDATES_STAGE = "hybrid"
 RERANKED_STAGES = tuple(stage.name for stage in STAGES if stage.reranker != "none")
@@ -104,10 +106,18 @@ def load_models(stages: Iterable[Stage]) -> None:
 
 
 def search_stage(question: str, stage: Stage, index_dir: Path) -> list[RagHit]:
-    """Los pasajes de la etapa, sin añadir vigentes (`vigentes=False` de clase). Sin reranker, los 20 primeros (de ahí
-    sale Hit@20); con reranker, los 5 que devuelve."""
+    """Los pasajes de la etapa, solo de `AUDIENCE` y sin añadir vigentes (`vigentes=False` de clase). Sin reranker, los
+    20 primeros (de ahí sale Hit@20); con reranker, los 5 que devuelve."""
     top = CANDIDATES if stage.reranker == "none" else TOP_K
-    result = search(question, mode=stage.mode, reranker=stage.reranker, k=top, add_current=False, index_dir=index_dir)
+    result = search(
+        question,
+        mode=stage.mode,
+        reranker=stage.reranker,
+        k=top,
+        add_current=False,
+        audience=AUDIENCE,
+        index_dir=index_dir,
+    )
     return result.hits
 
 
