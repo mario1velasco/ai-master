@@ -52,7 +52,7 @@ EXAM = [
 def evaluation_dir(
     tmp_path: Path, fake_encoder: FakeEncoder, fake_reranker: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> Path:
-    """El índice falso y la batería `EXAM`, en carpetas temporales que usa `python -m rag.evaluation`."""
+    """El índice falso, la batería `EXAM` y la carpeta de resultados, temporales, para `python -m rag.evaluation`."""
     index_dir = tmp_path / "index"
     build_index(write_chunks(tmp_path / "chunks.jsonl"), index_dir)
     exams_dir = tmp_path / "exams"
@@ -60,6 +60,7 @@ def evaluation_dir(
     (exams_dir / "battery.json").write_text(json.dumps(EXAM, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr("rag.evaluation.__main__.EXAMS_DIR", exams_dir)
     monkeypatch.setattr("rag.evaluation.__main__.INDEX_DIR", index_dir)
+    monkeypatch.setattr("rag.evaluation.__main__.RESULTS_DIR", tmp_path / "results")
     return tmp_path
 
 
@@ -206,3 +207,47 @@ def test_breakdown_by_category(evaluation_dir: Path, capsys: pytest.CaptureFixtu
             "   · leyes       1/1 aciertos\n"
             "   · empresa     0/1 aciertos\n"
         ) in out, f"falta el desglose de {label}"
+
+
+def test_results_saved_without_overwriting(evaluation_dir: Path) -> None:
+    """AC-5: cada medida deja un JSON nuevo en la carpeta de resultados (el `--guardar` de clase, con la fecha en el
+    nombre como text2sql y el agente) y ninguno anterior cambia. Lleva el examen, la huella del índice, las métricas de
+    cada etapa con lo que salió en lugar de la fuente esperada en cada fallo, y el puesto de cada pregunta."""
+    results_dir = evaluation_dir / "results"
+    main([])
+    [first_file] = list(results_dir.iterdir())
+    first_content = first_file.read_bytes()
+
+    main([])
+
+    assert len(list(results_dir.iterdir())) == 2
+    assert first_file.read_bytes() == first_content
+    saved = json.loads(first_content)
+    fingerprint = json.loads((evaluation_dir / "index" / "info.json").read_text(encoding="utf-8"))["fingerprint"]
+    assert (saved["exam"], saved["index_fingerprint"], saved["audience"], saved["k"]) == (
+        "battery",
+        fingerprint,
+        "cliente",
+        5,
+    )
+    assert re.fullmatch(r"\d{2}/\d{2}/\d{4} \d{2}:\d{2}", saved["date"])
+    stages = {stage["stage"]: stage for stage in saved["stages"]}
+    assert list(stages) == ["bm25", "dense", "hybrid", "hybrid_minilm", "hybrid_bge"]
+    dense = stages["dense"]
+    assert (dense["label"], dense["hits_at_5"], dense["total"], dense["mrr"], dense["hits_at_20"]) == (
+        "denso",
+        2,
+        3,
+        0.417,
+        3,
+    )
+    assert isinstance(dense["ms_per_question"], int)
+    [failure] = dense["failures"]
+    assert failure["id"] == "R03"
+    assert len(failure["found"]) == 5
+    assert failure["found"][0] == "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 12"
+    assert not [citation for citation in failure["found"] if citation.startswith("documento_trampa.md")]
+    questions = {question["id"]: question for question in saved["questions"]}
+    assert questions["R03"] == EXAM[2] | {
+        "ranks": {"bm25": None, "dense": 6, "hybrid": 6, "hybrid_minilm": None, "hybrid_bge": None}
+    }

@@ -53,6 +53,8 @@ class StageRun:
 
     ranks: dict[str, int | None] = field(default_factory=dict)  # id de la pregunta → puesto (None: no salió)
     search_ms: float = 0.0  # la suma de lo que tardan sus búsquedas
+    # id de una pregunta que falla → las citas de los 5 pasajes que salieron en lugar de su fuente esperada
+    found: dict[str, list[str]] = field(default_factory=dict)
 
 
 def ranks_within(ranks: Iterable[int | None], top: int) -> list[int]:
@@ -141,7 +143,10 @@ def run_stages(
             started = perf_counter()
             hits = search_stage(question["question"], stage, index_dir)
             runs[stage.name].search_ms += (perf_counter() - started) * 1000
-            runs[stage.name].ranks[question["id"]] = rank_of(hits, question["sources"])
+            rank = rank_of(hits, question["sources"])
+            runs[stage.name].ranks[question["id"]] = rank
+            if not is_hit(rank):
+                runs[stage.name].found[question["id"]] = [hit.citation for hit in hits[:TOP_K]]
         ranks_text = " · ".join(
             f"{stage.label} {rank_text(runs[stage.name].ranks[question['id']])}" for stage in stages
         )
@@ -150,8 +155,9 @@ def run_stages(
 
 
 def stage_rows(runs: dict[str, StageRun]) -> list[dict[str, Any]]:
-    """Una fila por etapa, como las `filas` de clase: su nombre, sus métricas, los ms por pregunta y los ids que
-    fallan (la fuente esperada no sale entre los 5 primeros)."""
+    """Una fila por etapa, como las `filas` de clase: su nombre, sus métricas, los ms por pregunta y las preguntas que
+    fallan (la fuente esperada no sale entre los 5 primeros), cada una con lo que salió en su lugar (desvío: en clase,
+    `fallos` es solo la lista de ids)."""
     rows = []
     for metrics in compute_metrics({name: run.ranks for name, run in runs.items()}):
         run = runs[metrics["stage"]]
@@ -160,7 +166,7 @@ def stage_rows(runs: dict[str, StageRun]) -> list[dict[str, Any]]:
             | metrics
             | {
                 "ms_per_question": round(run.search_ms / len(run.ranks)),
-                "failures": [question_id for question_id, rank in run.ranks.items() if not is_hit(rank)],
+                "failures": [{"id": question_id, "found": found} for question_id, found in run.found.items()],
             }
         )
     return rows
@@ -175,7 +181,7 @@ def print_table(rows: list[dict[str, Any]], question_count: int) -> None:
         hits_at_20 = "—" if row["hits_at_20"] is None else f"{row['hits_at_20']}/{row['total']}"
         print(
             f"{row['label']:20}{hits_at_5:>10}{row['mrr']:>8.3f}{hits_at_20:>8}{row['ms_per_question']:>8}  "
-            + " ".join(row["failures"])
+            + " ".join(failure["id"] for failure in row["failures"])
         )
 
 
@@ -223,3 +229,11 @@ def print_category_breakdown(runs: dict[str, StageRun], questions: list[dict[str
             {"category": question["category"], "success": is_hit(run.ranks[question["id"]])} for question in questions
         ]
         print_breakdown(rows, "category", f"Por categoría · {STAGES_BY_NAME[stage_name].label}")
+
+
+def question_rows(questions: list[dict[str, Any]], runs: dict[str, StageRun]) -> list[dict[str, Any]]:
+    """Cada pregunta del examen con el puesto de su fuente esperada en cada etapa (las `posiciones` de clase)."""
+    return [
+        question | {"ranks": {stage_name: run.ranks[question["id"]] for stage_name, run in runs.items()}}
+        for question in questions
+    ]
