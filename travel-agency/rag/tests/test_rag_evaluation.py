@@ -14,12 +14,12 @@ from rag.evaluation.__main__ import main
 from rag.evaluation.evaluate import rank_of
 from rag.evaluation.measure import STAGES, StageRun, compute_metrics, print_repeated_failures, search_stage
 from rag.indexing import build_index
+from rag.retrieval.search import to_hit
 
 
 def as_hit(chunk: dict[str, Any]) -> RagHit:
-    """El pasaje que devolvería la búsqueda para un fragmento de la ficha."""
-    card = {name: chunk[name] for name in RagHit.model_fields if name in chunk}
-    return RagHit.model_validate(card | {"score": 1.0, "initial_rank": 1})
+    """El pasaje que devolvería la búsqueda para un fragmento de la ficha (con `to_hit`, como la búsqueda)."""
+    return to_hit(chunk, score=1.0, initial_rank=1)
 
 
 # Un examen pequeño sobre el índice falso (`retrieval_fixtures.CHUNKS`), buscando solo lo del cliente. Puestos de su
@@ -62,6 +62,20 @@ def evaluation_dir(
     monkeypatch.setattr("rag.evaluation.__main__.INDEX_DIR", index_dir)
     monkeypatch.setattr("rag.evaluation.__main__.RESULTS_DIR", tmp_path / "results")
     return tmp_path
+
+
+@pytest.fixture
+def embedding_loads(evaluation_dir: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Apunta cada carga de bge-m3 después de crear el índice falso, para ver que un comando no carga el modelo."""
+    loads: list[str] = []
+    monkeypatch.setattr("rag.embeddings.load_model", lambda: loads.append("bge-m3"))
+    return loads
+
+
+def read_only_result(evaluation_dir: Path) -> tuple[Path, dict[str, Any]]:
+    """El único JSON de resultados de la carpeta temporal: su ruta y su contenido."""
+    [results_file] = list((evaluation_dir / "results").iterdir())
+    return results_file, json.loads(results_file.read_text(encoding="utf-8"))
 
 
 REGULATION_PAGE_5 = fragment(
@@ -269,9 +283,8 @@ def test_final_test_is_measured_apart(evaluation_dir: Path, capsys: pytest.Captu
     main(["--exam", "final_test"])
 
     assert "🧪 Examen «final_test»: 1 preguntas × 5 etapas" in capsys.readouterr().out
-    [results_file] = list((evaluation_dir / "results").iterdir())
+    results_file, saved = read_only_result(evaluation_dir)
     assert results_file.name.startswith("final_test_")
-    saved = json.loads(results_file.read_text(encoding="utf-8"))
     assert saved["exam"] == "final_test"
     assert [question["id"] for question in saved["questions"]] == ["F01"]
 
@@ -283,8 +296,7 @@ def test_questions_option_measures_only_those(evaluation_dir: Path, capsys: pyte
     out = capsys.readouterr().out
     assert "🧪 Examen «battery»: 2 preguntas × 5 etapas" in out
     assert "  R02  " not in out
-    [results_file] = list((evaluation_dir / "results").iterdir())
-    saved = json.loads(results_file.read_text(encoding="utf-8"))
+    _, saved = read_only_result(evaluation_dir)
     assert [question["id"] for question in saved["questions"]] == ["R01", "R03"]
     assert [(stage["stage"], stage["total"]) for stage in saved["stages"]] == [
         ("bm25", 2),
@@ -298,14 +310,11 @@ def test_questions_option_measures_only_those(evaluation_dir: Path, capsys: pyte
 def test_view_loads_no_model(
     evaluation_dir: Path,
     fake_reranker: list[str],
-    monkeypatch: pytest.MonkeyPatch,
+    embedding_loads: list[str],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """AC-8: `--view` enseña cada pregunta con su id, su categoría y sus fuentes esperadas, sin cargar ningún modelo
     ni guardar resultados (`view()` de text2sql y `--ver` de `04_examen.py`)."""
-    embedding_loads: list[str] = []
-    monkeypatch.setattr("rag.embeddings.load_model", lambda: embedding_loads.append("bge-m3"))
-
     main(["--view"])
 
     out = capsys.readouterr().out
@@ -347,7 +356,7 @@ def test_missing_index_exits_with_error(
 )
 def test_bad_exam_stops_before_searching(
     evaluation_dir: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    embedding_loads: list[str],
     capsys: pytest.CaptureFixture[str],
     question_index: int,
     change: dict[str, Any],
@@ -359,9 +368,6 @@ def test_bad_exam_stops_before_searching(
     bad_exam = [dict(question) for question in EXAM]
     bad_exam[question_index] |= change
     (evaluation_dir / "exams" / "battery.json").write_text(json.dumps(bad_exam, ensure_ascii=False), "utf-8")
-    embedding_loads: list[str] = []
-    monkeypatch.setattr("rag.embeddings.load_model", lambda: embedding_loads.append("bge-m3"))
-
     with pytest.raises(SystemExit) as exit_info:
         main([])
 
@@ -396,8 +402,7 @@ def test_stages_option_measures_only_those(
     assert set(fake_reranker) == {"bge"}  # solo el reranker de la etapa pedida, nunca mMiniLM
     assert re.search(rf"^híbrido \+ bge\s+2/3\s+0\.667\s+{hits_at_20_text}\s+\d+\s+R03$", out, re.MULTILINE)
     assert not re.search(r"^(BM25|denso|híbrido \+ mMiniLM)\s", out, re.MULTILINE)
-    [results_file] = list((evaluation_dir / "results").iterdir())
-    saved = json.loads(results_file.read_text(encoding="utf-8"))
+    _, saved = read_only_result(evaluation_dir)
     assert [stage["stage"] for stage in saved["stages"]] == stages
     assert saved["stages"][-1]["hits_at_20"] == hits_at_20
     assert list(saved["questions"][0]["ranks"]) == stages

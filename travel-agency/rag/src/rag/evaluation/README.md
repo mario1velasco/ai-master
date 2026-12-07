@@ -248,7 +248,7 @@ uv run python -m rag.indexing                 # crea el índice (~13 min); neces
 | `--exam battery` / `--exam final_test` | qué examen se mide | `battery` |
 | `--questions R03 R07 …` | solo esas preguntas (sus ids) | todas |
 | `--stages bm25 dense hybrid hybrid_minilm hybrid_bge` | solo esas etapas (una o varias) | las 5 |
-| `--view` | enseña el examen y para: no busca, no carga modelos, no guarda nada | — |
+| `--view` | enseña el examen y para: no busca, no carga modelos, no guarda nada (necesita el índice: con sus fichas comprueba las fuentes del examen) | — |
 
 Todas se pueden juntar entre sí.
 
@@ -337,6 +337,10 @@ cd /home/mario/ebis/travel-agency
 
 # «[ERROR] index_missing»: no hay índice; créalo
 uv run python -m rag.indexing
+
+# «[ERROR] examen battery: R05: la fuente … no está en el índice» o «R05: id repetido»: corrige el examen
+# (exams/battery.json o exams/final_test.json) y míralo antes de medir
+uv run python -m rag.evaluation --view
 
 # Ver un caso a mano: el ranking de una pregunta, con el puesto en cada rama (TRAVEL-019)
 uv run python -m rag.retrieval "¿Cuánto me devuelven si cancelo el viaje 20 días antes?" --audience cliente

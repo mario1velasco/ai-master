@@ -90,6 +90,7 @@ TRAVEL-021.
 | **`retrieval/rerank.py`** | Reordena los 20 mejores con un cross-encoder | TRAVEL-019 |
 | **`retrieval/search.py`** | `search()`: junta todo, aplica las reglas y mide | TRAVEL-019 |
 | `../../../contracts/src/contracts/rag.py` | `RagHit` y `RagResult`, lo que devuelve la búsqueda | TRAVEL-019 |
+| **`evaluation/`** | `python -m rag.evaluation`: el examen de la búsqueda, Hit@5, MRR y Hit@20 por etapa ([su README](evaluation/README.md)) | TRAVEL-020 |
 
 Todas las piezas vienen de clase: `11_indice.py` y `12_buscar.py` del tema 7 S2, la solución del tema 5 (sesión 3) y
 `Ejercicios/rag-tenerife/`. Cada archivo dice en su cabecera de qué función de clase sale y en qué se desvía.
@@ -346,7 +347,8 @@ Lo que cambia con el reranker en cada pasaje:
 | `None` (por defecto) | Los 968 fragmentos | Nada: pueden salir los 2 documentos internos (`manual_agente`, `relacion_proveedores`) |
 | `"cliente"` | Los 956 de público «cliente» | Ningún pasaje interno, **ni siquiera** el vigente que añade la regla. Y siguen saliendo k: el filtro va **antes** de buscar (prefiltro), no después |
 
-El chat (TRAVEL-021) usará siempre `audience="cliente"`. `None` es para pruebas y para TRAVEL-020.
+El chat (TRAVEL-021) usará siempre `audience="cliente"`, y la evaluación de TRAVEL-020 también busca así. `None` es
+para pruebas.
 
 Por qué antes y no después: si se buscara en todo y luego se quitaran los internos, una pregunta sobre proveedores
 podría devolver 5 pasajes internos → 0 tras quitarlos. Con el prefiltro, los internos ni compiten.
@@ -612,11 +614,12 @@ for hit in result.hits:
     print(hit.citation, hit.score, "(no fiable)" if not hit.trusted else "")
 print(result.warnings, result.metrics.latency_ms if result.metrics else None)
 
-# Para comparar etapas (TRAVEL-020):
-search(question, mode="lexical", reranker="none")  # solo BM25
-search(question, mode="dense", reranker="none")  # solo significado
-search(question, reranker="none")  # híbrida sin reranker
-search(question, reranker="bge")  # híbrida con bge
+# Cada etapa de la evaluación (TRAVEL-020) es una de estas llamadas; para medirlas todas con el examen:
+# uv run python -m rag.evaluation  (ver evaluation/README.md)
+search(question, mode="lexical", reranker="none", k=20, add_current=False, audience="cliente")  # BM25
+search(question, mode="dense", reranker="none", k=20, add_current=False, audience="cliente")  # denso
+search(question, reranker="none", k=20, add_current=False, audience="cliente")  # híbrido
+search(question, reranker="bge", add_current=False, audience="cliente")  # híbrido + bge
 ```
 
 ---
@@ -627,4 +630,6 @@ TRAVEL-019 está hecho (2026-12-06): los 15 criterios, el índice real (13 min),
 muestra revisada (en el ticket). La muestra encontró un caso que falla: «¿Cuánto me devuelven si cancelo el viaje 20
 días antes?» tiene la respuesta en los 20 candidatos, pero los dos rerankers la sacan del top-5. Va al examen de
 TRAVEL-020.
-- **Después:** TRAVEL-020 mide Hit@k de cada combinación; TRAVEL-021 conecta `search()` al agente.
+- **TRAVEL-020** (código hecho, 2026-12-07): `python -m rag.evaluation` mide Hit@5, MRR y Hit@20 de las 5 etapas
+  ([`evaluation/README.md`](evaluation/README.md)). Faltan la batería, la medida real y elegir el reranker.
+- **Después:** TRAVEL-021 conecta `search()` al agente.

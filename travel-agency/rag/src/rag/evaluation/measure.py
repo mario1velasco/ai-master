@@ -140,13 +140,14 @@ def run_stages(
     runs = {stage.name: StageRun() for stage in stages}
     for question in questions:
         for stage in stages:
+            stage_run = runs[stage.name]
             started = perf_counter()
             hits = search_stage(question["question"], stage, index_dir)
-            runs[stage.name].search_ms += (perf_counter() - started) * 1000
+            stage_run.search_ms += (perf_counter() - started) * 1000
             rank = rank_of(hits, question["sources"])
-            runs[stage.name].ranks[question["id"]] = rank
+            stage_run.ranks[question["id"]] = rank
             if not is_hit(rank):
-                runs[stage.name].found[question["id"]] = [hit.citation for hit in hits[:TOP_K]]
+                stage_run.found[question["id"]] = [hit.citation for hit in hits[:TOP_K]]
         ranks_text = " · ".join(
             f"{stage.label} {rank_text(runs[stage.name].ranks[question['id']])}" for stage in stages
         )

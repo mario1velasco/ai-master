@@ -1012,7 +1012,7 @@ dice dónde. Todas las evaluaciones escriben un informe CSV/JSON y sus eventos (
 |---|---|---|
 | Conversión | `rag/conversion/` | Muestra revisada a mano: tablas y títulos bien convertidos, páginas vacías, texto perdido |
 | Text-to-SQL | `text2sql/src/text2sql/evaluation/` | Execution accuracy, SQL válido, cumple reglas, por trampa (sección 6) |
-| RAG | `rag/eval/` (cuando exista) | Hit@k por documento y página, abstención cuando no hay respuesta (tema 5) |
+| RAG | `rag/src/rag/evaluation/` (TRAVEL-020, `python -m rag.evaluation`) | Hit@5, MRR y Hit@20 por documento y página en cada etapa (BM25, denso, híbrido, + mMiniLM, + bge), sin LLM; la abstención cuando no hay respuesta, con el agente (TRAVEL-021) |
 | Agente | `agent/src/agent/evaluation/` (TRAVEL-012) | Herramienta elegida correcta, nº de pasos, respuesta correcta, ningún dato de otro cliente, juez con la evidencia; citas válidas en la fase 8 |
 | Extremo a extremo | `api/eval/` | Casos dorados multi-turno contra la API, en modo mock y en modo real. Conversaciones simuladas como la evaluación de Ondo (tema 10, `10_agentes_conversacionales/ondo-agente/evaluacion/`): un modelo hace de cliente con un escenario, el código comprueba con datos lo que pasó y un juez puntúa con una rúbrica (cumple / no cumple / no aplica) |
 

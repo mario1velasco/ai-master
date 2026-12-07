@@ -6,8 +6,9 @@
 > 2026-12-04. **Fase 8 en curso**: TRAVEL-017 y TRAVEL-018 hechos (2026-12-04), `python -m rag.chunking` trocea
 > `markdown/` y tabiji en `chunks/chunks.jsonl` (754 + 214 fragmentos). TRAVEL-019 hecho (2026-12-06):
 > `python -m rag.indexing` crea el índice en `index/` (bge-m3 en CPU + FAISS, 13 min) y `rag.search()` busca con BM25,
-> FAISS, RRF y reranker (mMiniLM, bge o ninguno), con filtro de público. Siguientes: TRAVEL-020 (Hit@k) y TRAVEL-021
-> (la tool `search_documents`).
+> FAISS, RRF y reranker (mMiniLM, bge o ninguno), con filtro de público. TRAVEL-020, código hecho (2026-12-07):
+> `python -m rag.evaluation` mide Hit@5, MRR y Hit@20 por etapa; faltan la batería y el examen final, la medida real y
+> elegir el reranker. Después, TRAVEL-021 (la tool `search_documents`).
 
 ## Propósito
 
@@ -52,6 +53,12 @@ Depende de: `contracts`, `telemetry`, `duckdb` (los Parquet de tabiji), `faiss-c
   «261/2004» como una palabra), `fusion.py` (RRF, k = 60), `rerank.py` (los cross-encoders), `search.py` (`search()`,
   las reglas, el span y las métricas) y `__main__.py` (el comando de prueba). Explicado paso a paso, con todas las
   combinaciones, en [`src/rag/README.md`](src/rag/README.md).
+- `src/rag/evaluation/` (TRAVEL-020), como la parte de recuperación de `14_evaluar_rag.py`: `evaluate.py` (`matches`
+  y `rank_of`: en qué puesto sale la fuente esperada, como `coincide` y `posicion`), `measure.py` (las 5 etapas,
+  `run_stages`, las métricas, la tabla, «Fallan en varias etapas» y el desglose por categoría), `exam.py`
+  (`load_exam`, que comprueba ids y fuentes contra el índice, y `view`), `__main__.py` (el comando y el JSON) y
+  `exams/` (la batería, el examen final y `results/`). Qué significa cada cifra y todos los comandos, en
+  [`src/rag/evaluation/README.md`](src/rag/evaluation/README.md).
 - `tests/`: tests con pytest. `test_rag_conversion.py` monta un corpus pequeño en `tmp_path` (`conversion_corpus.py`:
   PDF creados con PyMuPDF, HTML y `SOURCES.md` con sus huellas, y una lectura guardada).
   `test_rag_paddleocr_reading.py` prueba el script con un PaddleOCR falso. `test_rag_chunking.py` monta un
@@ -59,7 +66,8 @@ Depende de: `contracts`, `telemetry`, `duckdb` (los Parquet de tabiji), `faiss-c
   Exteriores no están en git). `test_rag_chunking_tabiji.py` lee los Parquet reales de tabiji (en git) y, para los
   casos raros, Parquet pequeños creados en el test con DuckDB. `test_rag_indexing.py` y `test_rag_retrieval.py`
   crean un índice de 9 fragmentos (`retrieval_fixtures.py`) con **modelos falsos**: `fake_encoder` (un vector por
-  palabras) y `fake_reranker` (cuenta palabras en común); ningún test carga bge-m3 ni un reranker de verdad. Los
+  palabras) y `fake_reranker` (cuenta palabras en común); ningún test carga bge-m3 ni un reranker de verdad.
+  `test_rag_evaluation.py` mide un examen de 3 preguntas sobre ese índice, con los resultados en `tmp_path`. Los
   fixtures `markdown`, `chunks_file`, `fake_encoder` y `fake_reranker`, en `conftest.py`; `read_chunks`, en
   `chunking_markdown.py`.
 - `conversion/readings/`: lecturas guardadas de PaddleOCR-VL, una por PDF, en la misma ruta que el PDF en
@@ -106,6 +114,9 @@ uv run python -m rag.chunking --only tabiji --out /tmp/tabiji.jsonl   # solo tab
 uv run python -m rag.indexing          # chunks/chunks.jsonl → index/ (13 min en CPU; la 1.ª vez baja bge-m3, ~2,2 GB)
 uv run python -m rag.retrieval "¿Qué compensación tengo si el vuelo llega 4 horas tarde?"   # probar una búsqueda
 uv run python -m rag.retrieval "artículo 7 del 261/2004" --mode lexical --reranker none     # sin cargar modelos
+uv run python -m rag.evaluation --view                     # ver el examen (necesita el índice; no carga modelos)
+uv run python -m rag.evaluation                            # medir la batería en las 5 etapas (~8 min con bge)
+uv run python -m rag.evaluation --stages hybrid hybrid_bge --questions R05   # solo esas etapas y preguntas
 ```
 
 Más comandos de prueba y cómo leer su salida, en [`src/rag/README.md`](src/rag/README.md) §11. Sin variables de
@@ -265,6 +276,28 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   tabiji entero no se indexa: ~27.000 fragmentos, ~6 h de índice.
 - **Reranker sin candidatos** (solo con `--mode lexical` y ninguna palabra en común): carga el modelo para nada; no se
   arregla porque al agente, que busca en `hybrid`, no le pasa (FAISS siempre da candidatos).
+
+## Evaluación de la búsqueda (TRAVEL-020)
+
+- **Como `evaluar_recuperacion` de `14_evaluar_rag.py`**: cada pregunta lleva su fuente esperada («archivo» o
+  «archivo#página»), se mira en qué puesto sale y se cuentan aciertos en los 5 primeros y MRR (1/puesto, 0 si no
+  sale). Sin LLM: la búsqueda da siempre lo mismo, así que no se repite ninguna pregunta (no hay pass^k).
+- **Las 5 etapas** (`STAGES` de `measure.py`): BM25, denso, híbrido, híbrido + mMiniLM e híbrido + bge. Las tres sin
+  reranker piden 20 pasajes (de ahí Hit@20); las de reranker, 5, y su Hit@20 es el del híbrido (reordenan sus mismos
+  20 candidatos). Con `--stages` solo se miden algunas; sin el híbrido, ese Hit@20 queda en «—».
+- **Se busca como el agente**: `audience="cliente"` y sin añadir vigentes (`vigentes=False` de clase). La v1
+  sustituida no cuenta como acierto de la vigente: son archivos distintos.
+- **La fuente se compara por el nombre del archivo** (`Path(source).name`): en clase la ficha solo guardaba el nombre.
+  En el índice no hay dos documentos con el mismo nombre; si llegara a haberlos, habría que comparar la ruta.
+- **Desvíos** (en el ticket): Hit@20, `failures` con lo que salió en su lugar (`found`), «Fallan en varias etapas»
+  con su nota, desglose por categoría (`print_breakdown` del paquete `evaluation/`, por eso `rag` depende de
+  `travel-evaluation`), una línea por pregunta mientras mide (pregunta a pregunta, no etapa a etapa) y los modelos
+  cargados antes de cronometrar.
+- **El examen se comprueba antes de buscar**: un id repetido o una fuente que no está en el índice paran con
+  `[ERROR] examen …`. Por eso `--view` también necesita el índice (lee sus fichas, no carga modelos).
+- **Pendiente**: `--questions` con ids que no existen deja 0 preguntas y la medida divide entre cero (text2sql tiene
+  el mismo hueco). Guardar el JSON con fecha (`results_path`) está igual que en el agente: si se repite una tercera
+  vez, al paquete común `evaluation/`.
 
 ## Leer con PaddleOCR-VL (TRAVEL-016)
 

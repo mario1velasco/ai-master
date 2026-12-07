@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`) |
-| Estado | En desarrollo (tdd) |
+| Estado | Código hecho; faltan el examen, la medida real y el reranker |
 | Creado | 2026-12-06 |
 | Etiquetas | rag, fase-8, evaluación, hit@k, reranker |
 
@@ -200,9 +200,9 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 
 ## Definición de hecho
 
-- [ ] Cada criterio cubierto por un test automático que pasa (con modelos falsos, como TRAVEL-019)
-- [ ] La suite entera del proyecto en verde (`uv run pytest`)
-- [ ] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
+- [x] Cada criterio cubierto por un test automático que pasa (con modelos falsos, como TRAVEL-019)
+- [x] La suite entera del proyecto en verde (`uv run pytest`)
+- [x] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
 - [ ] Batería (~24) y examen final (~10) redactados y **revisados por Mario**: cada pregunta con su categoría y su
       fuente esperada, todas las categorías con al menos 2 preguntas en la batería, y el caso de la cancelación dentro
 - [ ] Medida real de la batería y del examen final con las 5 etapas (la lanza Mario), guardada en
@@ -211,7 +211,13 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
       búsqueda y en la documentación
 - [ ] `rag/AGENTS.md`, `rag/src/rag/README.md`, `PROYECTO.md` §4 (la tabla de Hit@k y la decisión) y §9 (`rag/eval/`
       → `rag/src/rag/evaluation/`), fila 8 y línea de estado de `AGENTS.md` y fila de `docs/AGENTS.md` actualizados
-- [ ] Commits sin atribución a la IA
+      *(2026-12-07: todo hecho menos la tabla de Hit@k y la decisión de `PROYECTO.md` §4, que esperan a la medida real)*
+
+**Estado del cierre (2026-12-07):** el código está hecho: 13 criterios con 17 tests (`rag/tests/test_rag_evaluation.py`),
+la suite entera en verde (586) y `simplify` aplicado (sin cambiar la salida). Faltan, con Mario: la batería y el examen
+final, la medida real y el reranker por defecto. Apuntado para después: `--questions` con ids que no existen deja 0
+preguntas y divide entre cero; `results_path` está igual que en el agente (al paquete común si se repite otra vez).
+- [x] Commits sin atribución a la IA
 
 ## Supuestos y preguntas abiertas
 
