@@ -12,7 +12,7 @@ from retrieval_fixtures import CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
 from contracts.rag import RagHit
 from rag.evaluation.__main__ import main
 from rag.evaluation.evaluate import rank_of
-from rag.evaluation.measure import compute_metrics
+from rag.evaluation.measure import StageRun, compute_metrics, print_repeated_failures
 from rag.indexing import build_index
 
 
@@ -136,3 +136,40 @@ def test_battery_prints_one_row_per_stage(evaluation_dir: Path, capsys: pytest.C
     for label, hits_at_5, mrr, hits_at_20 in expected_rows:
         row = rf"^{re.escape(label)}\s+{hits_at_5}\s+{mrr}\s+{hits_at_20}\s+\d+\s+R03$"
         assert re.search(row, out, re.MULTILINE), f"falta la fila de {label}"
+
+
+def test_repeated_failures_with_their_note(capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-1: debajo de la tabla, «Fallan en varias etapas»: cada pregunta que falla en más de una, con esas etapas («en
+    las 5» si son todas) y una nota que sale de sus puestos en el híbrido (sus 20 candidatos) y en los rerankers."""
+    ranks_by_question: dict[str, tuple[int | None, ...]] = {
+        # (BM25, denso, híbrido, + mMiniLM, + bge)
+        "R01": (1, 1, 1, 1, 1),  # acierta en todas: no sale
+        "R04": (None, None, None, None, None),
+        "R05": (1, 2, 3, None, None),
+        "R06": (2, 8, 12, None, None),
+        "R07": (None, None, 2, 1, 1),
+        "R08": (None, 1, 1, 1, 1),  # falla en una sola: no sale
+    }
+    stage_names = ["bm25", "dense", "hybrid", "hybrid_minilm", "hybrid_bge"]
+    runs = {
+        stage_name: StageRun(ranks={question_id: ranks[i] for question_id, ranks in ranks_by_question.items()})
+        for i, stage_name in enumerate(stage_names)
+    }
+
+    print_repeated_failures(runs)
+
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert lines[0] == "Fallan en varias etapas:"
+    assert [line.split()[0] for line in lines[1:]] == ["R04", "R05", "R06", "R07"]
+    assert re.search(
+        r"R04\s+en las 5\s+→ ni la búsqueda la encuentra: revisar el examen, el troceo o el índice$", lines[1]
+    )
+    assert re.search(
+        r"R05\s+híbrido \+ mMiniLM, híbrido \+ bge\s+→ la búsqueda la encuentra; los rerankers la bajan$", lines[2]
+    )
+    assert re.search(
+        r"R06\s+denso, híbrido, híbrido \+ mMiniLM, híbrido \+ bge\s+→ está en los 20 del híbrido; ningún reranker la"
+        r" sube$",
+        lines[3],
+    )
+    assert re.search(r"R07\s+BM25, denso$", lines[4])

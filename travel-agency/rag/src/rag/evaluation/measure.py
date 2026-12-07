@@ -57,6 +57,11 @@ def ranks_within(ranks: Iterable[int | None], top: int) -> list[int]:
     return [rank for rank in ranks if rank is not None and rank <= top]
 
 
+def is_hit(rank: int | None) -> bool:
+    """¿La fuente esperada sale entre los 5 primeros? (`rank` None: no salió)."""
+    return rank is not None and rank <= TOP_K
+
+
 def stage_metrics(
     stage: str, ranks: Mapping[str, int | None], candidate_ranks: Mapping[str, int | None] | None
 ) -> dict[str, Any]:
@@ -93,7 +98,7 @@ def load_models(stages: Iterable[Stage]) -> None:
     la primera búsqueda, y la primera etapa llevaría ~12 s de más."""
     print("   Cargando modelos…")
     embeddings.load_model()
-    for stage in stages:empieza con AC-2
+    for stage in stages:
         if stage.reranker != "none":
             rerank.load_model(stage.reranker)
 
@@ -144,7 +149,7 @@ def stage_rows(runs: dict[str, StageRun]) -> list[dict[str, Any]]:
             | metrics
             | {
                 "ms_per_question": round(run.search_ms / len(run.ranks)),
-                "failures": [question_id for question_id, rank in run.ranks.items() if not ranks_within([rank], TOP_K)],
+                "failures": [question_id for question_id, rank in run.ranks.items() if not is_hit(rank)],
             }
         )
     return rows
@@ -161,3 +166,39 @@ def print_table(rows: list[dict[str, Any]], question_count: int) -> None:
             f"{row['label']:20}{hits_at_5:>10}{row['mrr']:>8.3f}{hits_at_20:>8}{row['ms_per_question']:>8}  "
             + " ".join(row["failures"])
         )
+
+
+def failure_note(ranks: Mapping[str, int | None]) -> str:
+    """Por qué falla una pregunta, según sus puestos (`ranks`: etapa → puesto). Sale del híbrido, que busca los 20
+    candidatos de los rerankers; si no se midió el híbrido, no hay nota."""
+    if CANDIDATES_STAGE not in ranks:
+        return ""
+    hybrid_rank = ranks[CANDIDATES_STAGE]
+    if hybrid_rank is None:
+        return "ni la búsqueda la encuentra: revisar el examen, el troceo o el índice"
+    reranked_ranks = [ranks[name] for name in RERANKED_STAGES if name in ranks]
+    if not reranked_ranks or any(is_hit(rank) for rank in reranked_ranks):
+        return ""
+    if is_hit(hybrid_rank):
+        return "la búsqueda la encuentra; los rerankers la bajan"
+    return "está en los 20 del híbrido; ningún reranker la sube"
+
+
+def print_repeated_failures(runs: dict[str, StageRun]) -> None:
+    """Las preguntas que fallan en más de una etapa, con esas etapas y la nota de `failure_note` (desvío del ticket:
+    separa los fallos de la búsqueda de los del reranker). Si no hay ninguna, no imprime nada."""
+    question_ids = next(iter(runs.values())).ranks
+    repeated_failures = []
+    for question_id in question_ids:
+        ranks = {stage_name: run.ranks[question_id] for stage_name, run in runs.items()}
+        failed_labels = [STAGES_BY_NAME[stage_name].label for stage_name, rank in ranks.items() if not is_hit(rank)]
+        if len(failed_labels) < 2:
+            continue
+        where = "en las 5" if len(failed_labels) == len(STAGES) else ", ".join(failed_labels)
+        repeated_failures.append((question_id, where, failure_note(ranks)))
+    if not repeated_failures:
+        return
+    where_width = max(len(where) for _, where, _ in repeated_failures)
+    print("\nFallan en varias etapas:")
+    for question_id, where, note in repeated_failures:
+        print(f"  {question_id}  {where:<{where_width}}" + (f" → {note}" if note else ""))
