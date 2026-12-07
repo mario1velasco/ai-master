@@ -10,7 +10,14 @@ from pathlib import Path
 
 from rag.constants import INDEX_DIR
 from rag.evaluation.exam import load_exam
-from rag.evaluation.measure import STAGES, print_repeated_failures, print_table, run_stages, stage_rows
+from rag.evaluation.measure import (
+    STAGES,
+    print_category_breakdown,
+    print_repeated_failures,
+    print_table,
+    run_stages,
+    stage_rows,
+)
 
 EXAMS_DIR = Path(__file__).with_name("exams")
 
@@ -25,6 +32,7 @@ def main(argv: list[str] | None = None) -> None:
     runs = run_stages(questions, INDEX_DIR)
     print_table(stage_rows(runs), len(questions))
     print_repeated_failures(runs)
+    print_category_breakdown(runs, questions)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from time import perf_counter
 from typing import Any
 
 from contracts.rag import Mode, RagHit, Reranker
+from evaluation import print_breakdown
 from rag import embeddings
 from rag.evaluation.evaluate import rank_of
 from rag.retrieval import rerank
@@ -212,3 +213,13 @@ def print_repeated_failures(runs: dict[str, StageRun]) -> None:
     print("\nFallan en varias etapas:")
     for question_id, where, note in repeated_failures:
         print(f"  {question_id}  {where:<{where_width}}" + (f" → {note}" if note else ""))
+
+
+def print_category_breakdown(runs: dict[str, StageRun], questions: list[dict[str, Any]]) -> None:
+    """Para cada etapa, los aciertos de cada categoría: `print_breakdown` del paquete `evaluation/` (`por_categoria()`
+    de `medir.py` del tema 9), con una fila por pregunta: su categoría y si acierta."""
+    for stage_name, run in runs.items():
+        rows = [
+            {"category": question["category"], "success": is_hit(run.ranks[question["id"]])} for question in questions
+        ]
+        print_breakdown(rows, "category", f"Por categoría · {STAGES_BY_NAME[stage_name].label}")

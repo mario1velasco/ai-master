@@ -191,3 +191,18 @@ def test_searches_like_the_agent(evaluation_dir: Path) -> None:
         assert not [hit for hit in hits if hit.added], stage.name
         assert "empresa/politicas/cancelacion_reembolsos_2023.md" in sources, stage.name
         assert rank_of(hits, current_policy) == sources.index("empresa/politicas/cancelacion_reembolsos.md") + 1
+
+
+def test_breakdown_by_category(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-4: para cada etapa, cuántas preguntas de cada categoría tienen la fuente esperada entre los 5 primeros
+    (`print_breakdown` del paquete `evaluation/`, como text2sql y el agente)."""
+    main([])
+
+    out = capsys.readouterr().out
+    for label in ["BM25", "denso", "híbrido", "híbrido + mMiniLM", "híbrido + bge"]:
+        assert (
+            f"   Por categoría · {label}:\n"
+            "   · sanidad     1/1 aciertos\n"
+            "   · leyes       1/1 aciertos\n"
+            "   · empresa     0/1 aciertos\n"
+        ) in out, f"falta el desglose de {label}"
