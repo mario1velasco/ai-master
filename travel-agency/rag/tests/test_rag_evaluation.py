@@ -106,6 +106,40 @@ def test_hit_by_file_or_by_page() -> None:
     assert rank_of(hits, ["reglamento_ce_261_2004.pdf#5", "cancelacion_reembolsos.md"]) == 3
 
 
+# Dos secciones de la misma política: la tabla responde a «¿cuánto cuesta cancelar 20 días antes?»; la otra, no.
+REFUND_TERM = fragment(
+    10,
+    "empresa/politicas/cancelacion_reembolsos.md",
+    "Plazo y forma del reembolso",
+    "Devolvemos el dinero en un máximo de 7 días naturales desde que se acepta la cancelación.",
+)
+PENALTY_TABLE = fragment(
+    11,
+    "empresa/politicas/cancelacion_reembolsos.md",
+    "Cancelación de un paquete",
+    "| Antelación | Penalización |\n|---|---|\n| Más de 30 días | 0 % |\n| De 30 a 15\ndías | 25 % del precio |",
+)
+
+
+def test_hit_by_text_in_passage() -> None:
+    """AC-2: «archivo#texto» solo acierta con un pasaje de ese archivo cuya cita o cuyo texto contiene la frase, sin
+    distinguir tildes, mayúsculas ni saltos de línea. Sirve en los documentos sin páginas, donde «archivo» acepta
+    cualquier sección, y no depende del troceo."""
+    hits = [
+        as_hit(REFUND_TERM),  # 1.º misma política, otra sección
+        as_hit(CHUNKS_BY_ID[3]),  # 2.º tabiji · París › Taxi scam
+        as_hit(PENALTY_TABLE),  # 3.º la tabla («De 30 a 15» y «días» en dos líneas)
+    ]
+
+    assert rank_of(hits, ["cancelacion_reembolsos.md#De 30 a 15 días"]) == 3
+    assert rank_of(hits, ["cancelacion_reembolsos.md#DE 30 A 15 DIAS"]) == 3
+    assert rank_of(hits[:2], ["cancelacion_reembolsos.md#De 30 a 15 días"]) is None
+    assert rank_of(hits, ["preguntas_frecuentes.md#De 30 a 15 días"]) is None  # la frase, pero en otro archivo
+    # En la cita: la ciudad de tabiji está en la sección («París › …»), no en el texto
+    assert rank_of(hits, ["tabiji_scams.parquet#París ›"]) == 2
+    assert rank_of(hits, ["tabiji_scams.parquet#Lisboa ›"]) is None
+
+
 def test_metrics_follow_class_formulas() -> None:
     """AC-3: con la fuente esperada 1.ª, 3.ª y 12.ª, Hit@5 = 2/3, MRR = (1 + 1/3 + 0) / 3 = 0,444 (`aciertos` y `mrr`
     de `evaluar_recuperacion`) y Hit@20 = 3/3. Una etapa con reranker reordena los 20 candidatos del híbrido: su

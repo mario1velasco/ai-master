@@ -16,8 +16,8 @@
 ## Historia de usuario
 
 **Como** responsable del RAG de Viajes Nimbo, **quiero** medir con un examen si `rag.search()` encuentra el documento
-correcto en cada etapa (BM25, denso, híbrido y los dos rerankers), **para** saber qué etapa falla, decidir con cifras
-qué reranker queda por defecto y darle al agente (TRAVEL-021) una búsqueda medida.
+correcto en cada etapa (BM25, denso, híbrido y los dos rerankers), **para** saber qué etapa falla y tener una línea base
+con la que decidir, en TRAVEL-022, el troceo y el reranker antes de darle la búsqueda al agente (TRAVEL-021).
 
 ## Contexto
 
@@ -68,6 +68,12 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 - **`--stages`** (decidido con Mario el 2026-12-07): clase mide siempre todos los modelos y modos; aquí, con el
   reranker ya elegido, se puede medir solo su etapa al mejorar el troceo o el examen. No se repite ninguna búsqueda: la
   búsqueda es determinista (AC-12), así que no hay `--repetitions` como en text2sql.
+- **«archivo#texto»** (decidido con Mario el 2026-12-07): clase solo tiene «archivo» y «archivo#página». En los
+  documentos sin páginas, «archivo» es demasiado grueso: `cancelacion_reembolsos.md` tiene 7 secciones y la respuesta
+  sobre la penalización solo está en una (en TRAVEL-019 bge sacó «Plazo y forma del reembolso» y dejó fuera la tabla:
+  por archivo sería un acierto); la FAQ tiene 45 y `tabiji_scams.parquet` junta 19 ciudades. Se descartó
+  «archivo#sección» porque deja de valer si cambia el troceo (TRAVEL-022): una frase del texto vale con cualquier
+  troceo. Es la idea de los `hechos` de clase aplicada al pasaje.
 - **Sin preguntas «imposibles»**: la abstención se mide con el LLM en TRAVEL-021.
 - **Desglose por categoría** (`print_breakdown` del paquete `evaluation/`), como text2sql y el agente.
 - **Los fallos con lo que salió en su lugar**: en clase, `fallos` es una lista de ids; aquí cada fallo de una etapa
@@ -86,8 +92,7 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 - La batería (~24 preguntas) y el examen final reservado (~10), redactados por Claude leyendo el corpus y revisados por
   Mario: leyes, Sanidad, seguridad (HTML), `empresa/`, tabiji, códigos legales y versiones, con el caso de la
   cancelación.
-- La medida con el índice real (la lanza Mario: con bge, ~8 min) y la decisión, con Mario, del reranker por defecto
-  (`minilm`, `bge` o `none`); si cambia, se cambia en `rag.search()` y se documenta.
+- La **línea base**: la medida con el índice real y el troceo actual (la lanza Mario: con bge, ~8 min).
 
 **Fuera**
 - Preguntas sin respuesta y abstención (TRAVEL-021, con el LLM y el juez).
@@ -96,6 +101,9 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
   piden, se apunta y va en otro ticket.
 - Arreglar el caso de la cancelación o la regla del vigente añadido: se miden o se apuntan, no se arreglan aquí.
 - Comparar modelos de embeddings.
+- **Decidir el reranker por defecto y cambiar el troceo**: van juntos en TRAVEL-022, que se hace antes de TRAVEL-021
+  (decidido con Mario el 2026-12-07). El reranker que funciona mejor depende del tamaño de los trozos, y el agente
+  (TRAVEL-021) debe montarse sobre la búsqueda ya elegida, no sobre una que va a cambiar.
 
 ## Criterios de aceptación
 
@@ -115,12 +123,14 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
     sube»;
   - cualquier otro caso, sin nota
 
-**AC-2 — Acierto por archivo o por página, como en clase**
-- **Dado** una pregunta con la fuente esperada `cancelacion_reembolsos.md` y otra con
-  `reglamento_ce_261_2004.pdf#5`
+**AC-2 — Acierto por archivo, por página o por texto**
+- **Dado** una pregunta con la fuente esperada `cancelacion_reembolsos.md`, otra con `reglamento_ce_261_2004.pdf#5` y
+  otra con `cancelacion_reembolsos.md#De 30 a 15 días`
 - **Cuando** se corrigen
 - **Entonces** cualquier sección de `cancelacion_reembolsos.md` cuenta como acierto
 - **Y** del reglamento solo cuenta la página 5: la 4 no
+- **Y** con «archivo#texto» solo cuenta un pasaje de ese archivo cuya cita o cuyo texto contiene esa frase (sin
+  distinguir tildes, mayúsculas ni saltos de línea): la tabla de penalizaciones sí, «Plazo y forma del reembolso» no
 
 **AC-3 — Las métricas salen con las cuentas de clase**
 - **Dado** tres preguntas cuya primera fuente esperada sale 1.ª, 3.ª y fuera de los 5 primeros (12.ª entre los 20) en
@@ -184,8 +194,8 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 - **Y** no se guarda ningún resultado
 
 **AC-11 — Un examen mal escrito para antes de buscar**
-- **Dado** un examen con una fuente esperada que no está en el índice (p. ej. `reglamento_ce_261_2004.pdf#99` o un
-  archivo mal escrito) o con un id repetido
+- **Dado** un examen con una fuente esperada que no está en el índice (p. ej. `reglamento_ce_261_2004.pdf#99`, un
+  archivo mal escrito o un «archivo#texto» cuyo texto no está en ningún fragmento de ese archivo) o con un id repetido
 - **Cuando** ejecuto `python -m rag.evaluation`
 - **Entonces** para con un mensaje que nombra la pregunta y la fuente (o el id repetido)
 - **Y** no se busca nada ni se guarda ningún resultado
@@ -207,8 +217,8 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
       fuente esperada, todas las categorías con al menos 2 preguntas en la batería, y el caso de la cancelación dentro
 - [ ] Medida real de la batería y del examen final con las 5 etapas (la lanza Mario), guardada en
       `exams/results/`
-- [ ] Reranker por defecto decidido con Mario con las cifras; si cambia, cambiado en `rag.search()`, en el comando de
-      búsqueda y en la documentación
+- [ ] ~~Reranker por defecto decidido con Mario con las cifras~~ → pasa a TRAVEL-022, junto con el troceo (decidido
+      con Mario el 2026-12-07)
 - [ ] `rag/AGENTS.md`, `rag/src/rag/README.md`, `PROYECTO.md` §4 (la tabla de Hit@k y la decisión) y §9 (`rag/eval/`
       → `rag/src/rag/evaluation/`), fila 8 y línea de estado de `AGENTS.md` y fila de `docs/AGENTS.md` actualizados
       *(2026-12-07: todo hecho menos la tabla de Hit@k y la decisión de `PROYECTO.md` §4, que esperan a la medida real)*
@@ -223,7 +233,9 @@ preguntas y divide entre cero; `results_path` está igual que en el agente (al p
 
 **Supuestos**
 - El examen usa los nombres de campo de clase en inglés: `id`, `category` (el `tipo` de clase), `question` y
-  `sources` (lista de «archivo» o «archivo#página»; basta una para acertar, como `posicion` de clase).
+  `sources` (lista de «archivo», «archivo#página» o «archivo#texto»; basta una para acertar, como `posicion` de clase).
+  El examen usa **«archivo#texto» en todas las fuentes**, también en las leyes (decidido con Mario el 2026-12-07): así la
+  línea base y las variantes de troceo de TRAVEL-022 se miden con el mismo examen.
 - Una fuente esperada es el nombre del archivo tal como sale en el índice (como en clase); si dos archivos se llamaran
   igual, se decide en `tdd`.
 - El JSON del examen va a git aunque alguna fuente sea de AESA o Exteriores: solo lleva el nombre del archivo y la
