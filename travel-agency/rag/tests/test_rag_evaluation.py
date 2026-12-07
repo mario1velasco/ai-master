@@ -385,8 +385,14 @@ def test_missing_index_exits_with_error(
         (1, {"sources": ["reglamento_ce_261_2004.pdf#99"]}, "R02: la fuente reglamento_ce_261_2004.pdf#99 no está"),
         (1, {"sources": ["reglamento_ce_261_2O04.pdf"]}, "R02: la fuente reglamento_ce_261_2O04.pdf no está"),
         (2, {"id": "R01"}, "R01: id repetido"),
+        # La frase existe en el índice, pero en otro archivo (la guía de Sanidad), no en el reglamento
+        (
+            1,
+            {"sources": ["reglamento_ce_261_2004.pdf#centro de vacunación"]},
+            "R02: la fuente reglamento_ce_261_2004.pdf#centro de vacunación no está",
+        ),
     ],
-    ids=["page_not_in_index", "misspelled_file", "repeated_id"],
+    ids=["page_not_in_index", "misspelled_file", "repeated_id", "text_not_in_file"],
 )
 def test_bad_exam_stops_before_searching(
     evaluation_dir: Path,
@@ -396,9 +402,9 @@ def test_bad_exam_stops_before_searching(
     change: dict[str, Any],
     message: str,
 ) -> None:
-    """AC-11: un examen con una fuente que no está en el índice (una página que no existe, un archivo mal escrito) o
-    con un id repetido para antes de buscar, con un mensaje que nombra la pregunta y la fuente o el id (como
-    `load_exam` de text2sql), código 1 y sin guardar nada."""
+    """AC-11: un examen con una fuente que no está en el índice (una página que no existe, un archivo mal escrito, una
+    frase que no está en ningún fragmento de ese archivo) o con un id repetido para antes de buscar, con un mensaje que
+    nombra la pregunta y la fuente o el id (como `load_exam` de text2sql), código 1 y sin guardar nada."""
     bad_exam = [dict(question) for question in EXAM]
     bad_exam[question_index] |= change
     (evaluation_dir / "exams" / "battery.json").write_text(json.dumps(bad_exam, ensure_ascii=False), "utf-8")
@@ -411,6 +417,23 @@ def test_bad_exam_stops_before_searching(
     assert message in err
     assert embedding_loads == []
     assert not (evaluation_dir / "results").exists()
+
+
+def test_text_sources_in_the_index_are_measured(evaluation_dir: Path) -> None:
+    """AC-11 (ampliado): una fuente «archivo#texto» cuya frase está en un fragmento de ese archivo (sin tildes ni
+    mayúsculas, como la compara `matches`) no para el examen: se mide, con los mismos puestos que «archivo» en el
+    índice falso, donde cada archivo tiene un solo fragmento."""
+    text_exam = [dict(question) for question in EXAM]
+    text_exam[0]["sources"] = ["sanidad_la_salud_tambien_viaja_2025.pdf#CENTRO DE VACUNACION internacional"]
+    text_exam[1]["sources"] = ["reglamento_ce_261_2004.pdf#derecho a compensacion"]
+    (evaluation_dir / "exams" / "battery.json").write_text(json.dumps(text_exam, ensure_ascii=False), "utf-8")
+
+    main([])
+
+    _, result = read_only_result(evaluation_dir)
+    ranks = {question["id"]: question["ranks"] for question in result["questions"]}
+    assert ranks["R01"] == dict.fromkeys(["bm25", "dense", "hybrid", "hybrid_minilm", "hybrid_bge"], 1)
+    assert ranks["R02"] == {"bm25": 1, "dense": 4, "hybrid": 1, "hybrid_minilm": 1, "hybrid_bge": 1}
 
 
 @pytest.mark.parametrize(
