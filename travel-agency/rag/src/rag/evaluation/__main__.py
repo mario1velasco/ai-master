@@ -18,6 +18,7 @@ from rag.evaluation.exam import load_exam, view
 from rag.evaluation.measure import (
     AUDIENCE,
     STAGES,
+    STAGES_BY_NAME,
     print_category_breakdown,
     print_repeated_failures,
     print_table,
@@ -47,6 +48,9 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Examen de la búsqueda del RAG: Hit@5, MRR y Hit@20 por etapa.")
     parser.add_argument("--exam", choices=EXAMS, default="battery")
     parser.add_argument("--questions", nargs="*", help="Solo estas preguntas (ids).")
+    parser.add_argument(
+        "--stages", nargs="+", choices=list(STAGES_BY_NAME), help="Solo estas etapas (por defecto, las 5)."
+    )
     parser.add_argument("--view", action="store_true", help="Enseñar el examen, sin buscar ni cargar modelos.")
     args = parser.parse_args(argv)
 
@@ -68,8 +72,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.view:
         view(questions, exam)
         return
-    print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(STAGES)} etapas")
-    runs = run_stages(questions, INDEX_DIR)
+    # Las etapas pedidas, siempre en el orden de `STAGES` (de la más sencilla a la más completa)
+    stages = [stage for stage in STAGES if stage.name in args.stages] if args.stages else list(STAGES)
+    print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(stages)} etapas")
+    runs = run_stages(questions, INDEX_DIR, stages)
     rows = stage_rows(runs)
     print_table(rows, len(questions))
     print_repeated_failures(runs)

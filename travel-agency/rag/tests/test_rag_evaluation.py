@@ -371,3 +371,33 @@ def test_bad_exam_stops_before_searching(
     assert message in err
     assert embedding_loads == []
     assert not (evaluation_dir / "results").exists()
+
+
+@pytest.mark.parametrize(
+    ("stages", "hits_at_20_text", "hits_at_20"),
+    [(["hybrid_bge"], "—", None), (["hybrid", "hybrid_bge"], "3/3", 3)],
+    ids=["only_chosen_stage", "with_hybrid"],
+)
+def test_stages_option_measures_only_those(
+    evaluation_dir: Path,
+    fake_reranker: list[str],
+    capsys: pytest.CaptureFixture[str],
+    stages: list[str],
+    hits_at_20_text: str,
+    hits_at_20: int | None,
+) -> None:
+    """AC-13: `--stages` busca solo con esas etapas, y solo ellas salen en la tabla y en el JSON. Sin el híbrido, el
+    Hit@20 de una etapa con reranker queda en «—» (null): sale de los 20 candidatos del híbrido, que no se han
+    buscado."""
+    main(["--stages", *stages])
+
+    out = capsys.readouterr().out
+    assert f"🧪 Examen «battery»: 3 preguntas × {len(stages)} etapas" in out
+    assert set(fake_reranker) == {"bge"}  # solo el reranker de la etapa pedida, nunca mMiniLM
+    assert re.search(rf"^híbrido \+ bge\s+2/3\s+0\.667\s+{hits_at_20_text}\s+\d+\s+R03$", out, re.MULTILINE)
+    assert not re.search(r"^(BM25|denso|híbrido \+ mMiniLM)\s", out, re.MULTILINE)
+    [results_file] = list((evaluation_dir / "results").iterdir())
+    saved = json.loads(results_file.read_text(encoding="utf-8"))
+    assert [stage["stage"] for stage in saved["stages"]] == stages
+    assert saved["stages"][-1]["hits_at_20"] == hits_at_20
+    assert list(saved["questions"][0]["ranks"]) == stages
