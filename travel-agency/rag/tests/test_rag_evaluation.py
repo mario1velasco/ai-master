@@ -316,3 +316,21 @@ def test_view_loads_no_model(
     assert embedding_loads == []
     assert fake_reranker == []
     assert not (evaluation_dir / "results").exists()
+
+
+def test_missing_index_exits_with_error(
+    evaluation_dir: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC-10: sin índice, «[ERROR] index_missing: …» con el comando que lo crea, sin traza, código 1 y sin guardar
+    nada (el `[ERROR]` de `python -m rag.retrieval` y de text2sql)."""
+    monkeypatch.setattr("rag.evaluation.__main__.INDEX_DIR", evaluation_dir / "no_index")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main([])
+
+    assert exit_info.value.code == 1
+    err = capsys.readouterr().err
+    assert err.startswith("[ERROR] index_missing: ")
+    assert "python -m rag.indexing" in err
+    assert "Traceback" not in err
+    assert not (evaluation_dir / "results").exists()

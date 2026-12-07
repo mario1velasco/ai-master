@@ -8,9 +8,11 @@ Cómo se usa y qué significa cada cifra, en `README.md`.
 
 import argparse
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
 
+from contracts.errors import ComponentError
 from rag.constants import INDEX_DIR
 from rag.evaluation.exam import load_exam, view
 from rag.evaluation.measure import (
@@ -55,6 +57,12 @@ def main(argv: list[str] | None = None) -> None:
     if args.view:
         view(questions, exam)
         return
+    # El índice, antes que los modelos: sin él, para enseguida (como `python -m rag.retrieval`), sin traza
+    try:
+        store = load_store(INDEX_DIR)
+    except ComponentError as exc:
+        print(f"[ERROR] {exc.code}: {exc.message}", file=sys.stderr)
+        raise SystemExit(1) from None
     print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(STAGES)} etapas")
     runs = run_stages(questions, INDEX_DIR)
     rows = stage_rows(runs)
@@ -66,7 +74,7 @@ def main(argv: list[str] | None = None) -> None:
     saved = {
         "date": now.strftime("%d/%m/%Y %H:%M"),
         "exam": exam,
-        "index_fingerprint": load_store(INDEX_DIR).fingerprint,
+        "index_fingerprint": store.fingerprint,
         "audience": AUDIENCE,
         "k": TOP_K,
         "stages": rows,
