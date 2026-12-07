@@ -7,14 +7,49 @@ candidatos.
 """
 
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from time import perf_counter
 from typing import Any
 
+from contracts.rag import Mode, RagHit, Reranker
+from rag import embeddings
+from rag.evaluation.evaluate import rank_of
+from rag.retrieval import rerank
 from rag.retrieval.rerank import CANDIDATES
-from rag.retrieval.search import TOP_K
+from rag.retrieval.search import TOP_K, search
 
+
+@dataclass(frozen=True, slots=True)
+class Stage:
+    """Una etapa del examen: cómo se busca (modo y reranker) y cómo se llama en el informe."""
+
+    name: str  # en el código y en el JSON
+    label: str  # en la pantalla
+    mode: Mode
+    reranker: Reranker
+
+
+# Las 5 etapas, de la más sencilla a la más completa (en clase, los `MODOS` de cada modelo de embeddings).
+STAGES = (
+    Stage("bm25", "BM25", "lexical", "none"),
+    Stage("dense", "denso", "dense", "none"),
+    Stage("hybrid", "híbrido", "hybrid", "none"),
+    Stage("hybrid_minilm", "híbrido + mMiniLM", "hybrid", "minilm"),
+    Stage("hybrid_bge", "híbrido + bge", "hybrid", "bge"),
+)
+STAGES_BY_NAME = {stage.name: stage for stage in STAGES}
 # La etapa de la que salen los candidatos de los rerankers, y las etapas que los reordenan: su Hit@20 es el de ella.
 CANDIDATES_STAGE = "hybrid"
-RERANKED_STAGES = ("hybrid_minilm", "hybrid_bge")
+RERANKED_STAGES = tuple(stage.name for stage in STAGES if stage.reranker != "none")
+
+
+@dataclass(slots=True)
+class StageRun:
+    """Lo que sale de buscar las preguntas en una etapa: el puesto de la fuente esperada en cada una y los ms."""
+
+    ranks: dict[str, int | None] = field(default_factory=dict)  # id de la pregunta → puesto (None: no salió)
+    search_ms: float = 0.0  # la suma de lo que tardan sus búsquedas
 
 
 def ranks_within(ranks: Iterable[int | None], top: int) -> list[int]:
@@ -51,3 +86,78 @@ def compute_metrics(ranks_by_stage: Mapping[str, Mapping[str, int | None]]) -> l
         )
         for stage, ranks in ranks_by_stage.items()
     ]
+
+
+def load_models(stages: Iterable[Stage]) -> None:
+    """Carga los modelos antes de cronometrar: en clase, `Buscador(modelo)` los carga fuera de `t0`. Aquí se cargan en
+    la primera búsqueda, y la primera etapa llevaría ~12 s de más."""
+    print("   Cargando modelos…")
+    embeddings.load_model()
+    for stage in stages:empieza con AC-2
+        if stage.reranker != "none":
+            rerank.load_model(stage.reranker)
+
+
+def search_stage(question: str, stage: Stage, index_dir: Path) -> list[RagHit]:
+    """Los pasajes de la etapa, sin añadir vigentes (`vigentes=False` de clase). Sin reranker, los 20 primeros (de ahí
+    sale Hit@20); con reranker, los 5 que devuelve."""
+    top = CANDIDATES if stage.reranker == "none" else TOP_K
+    result = search(question, mode=stage.mode, reranker=stage.reranker, k=top, add_current=False, index_dir=index_dir)
+    return result.hits
+
+
+def rank_text(rank: int | None) -> str:
+    """Un puesto en la pantalla: «3º», o «—» si no salió."""
+    return "—" if rank is None else f"{rank}º"
+
+
+def run_stages(
+    questions: list[dict[str, Any]], index_dir: Path, stages: Iterable[Stage] = STAGES
+) -> dict[str, StageRun]:
+    """Busca cada pregunta en cada etapa y apunta el puesto de su fuente esperada (`evaluar_recuperacion`). Desvío:
+    pregunta a pregunta (en clase, etapa a etapa), para enseñar una línea por pregunta mientras mide; por eso los ms
+    se cuentan búsqueda a búsqueda."""
+    stages = tuple(stages)
+    load_models(stages)
+    runs = {stage.name: StageRun() for stage in stages}
+    for question in questions:
+        for stage in stages:
+            started = perf_counter()
+            hits = search_stage(question["question"], stage, index_dir)
+            runs[stage.name].search_ms += (perf_counter() - started) * 1000
+            runs[stage.name].ranks[question["id"]] = rank_of(hits, question["sources"])
+        ranks_text = " · ".join(
+            f"{stage.label} {rank_text(runs[stage.name].ranks[question['id']])}" for stage in stages
+        )
+        print(f"  {question['id']}  {ranks_text}")
+    return runs
+
+
+def stage_rows(runs: dict[str, StageRun]) -> list[dict[str, Any]]:
+    """Una fila por etapa, como las `filas` de clase: su nombre, sus métricas, los ms por pregunta y los ids que
+    fallan (la fuente esperada no sale entre los 5 primeros)."""
+    rows = []
+    for metrics in compute_metrics({name: run.ranks for name, run in runs.items()}):
+        run = runs[metrics["stage"]]
+        rows.append(
+            {"stage": metrics["stage"], "label": STAGES_BY_NAME[metrics["stage"]].label}
+            | metrics
+            | {
+                "ms_per_question": round(run.search_ms / len(run.ranks)),
+                "failures": [question_id for question_id, rank in run.ranks.items() if not ranks_within([rank], TOP_K)],
+            }
+        )
+    return rows
+
+
+def print_table(rows: list[dict[str, Any]], question_count: int) -> None:
+    """La tabla de `main()` de `14_evaluar_rag.py`: una fila por etapa, con la columna Hit@20 (desvío del ticket)."""
+    print(f"\n¿Está la fuente esperada entre los {TOP_K} primeros? ({question_count} preguntas)\n")
+    print(f"{'etapa':20}{'aciertos':>10}{'MRR':>8}{'Hit@20':>8}{'ms':>8}  fallos")
+    for row in rows:
+        hits_at_5 = f"{row['hits_at_5']}/{row['total']}"
+        hits_at_20 = "—" if row["hits_at_20"] is None else f"{row['hits_at_20']}/{row['total']}"
+        print(
+            f"{row['label']:20}{hits_at_5:>10}{row['mrr']:>8.3f}{hits_at_20:>8}{row['ms_per_question']:>8}  "
+            + " ".join(row["failures"])
+        )

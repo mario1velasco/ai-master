@@ -123,9 +123,9 @@ $ uv run python -m rag.evaluation
 🧪 Examen «battery»: 24 preguntas × 5 etapas · índice 3f9a1c2e (968 fragmentos) · público cliente, sin añadir vigentes
    Cargando modelos (bge-m3, mMiniLM, bge-reranker-v2-m3)…
 
-  R01  BM25 1º · denso 2º · híbrido 1º · +mMiniLM 1º · +bge 1º
-  R02  BM25 —  · denso 4º · híbrido 3º · +mMiniLM 2º · +bge 1º
-  R03  BM25 7º · denso 1º · híbrido 2º · +mMiniLM —  · +bge 3º
+  R01  BM25 1º · denso 2º · híbrido 1º · híbrido + mMiniLM 1º · híbrido + bge 1º
+  R02  BM25 — · denso 4º · híbrido 3º · híbrido + mMiniLM 2º · híbrido + bge 1º
+  R03  BM25 7º · denso 1º · híbrido 2º · híbrido + mMiniLM — · híbrido + bge 3º
   …
 
 ¿Está la fuente esperada entre los 5 primeros? (24 preguntas)

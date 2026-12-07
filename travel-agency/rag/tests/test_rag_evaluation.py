@@ -1,19 +1,65 @@
 """Tests de la evaluación de la búsqueda (TRAVEL-020): `python -m rag.evaluation` mide en qué puesto sale la fuente
 esperada de cada pregunta, en cada etapa."""
 
+import json
+import re
+from pathlib import Path
 from typing import Any
 
-from retrieval_fixtures import CHUNKS_BY_ID, fragment
+import pytest
+from retrieval_fixtures import CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
 
 from contracts.rag import RagHit
+from rag.evaluation.__main__ import main
 from rag.evaluation.evaluate import rank_of
 from rag.evaluation.measure import compute_metrics
+from rag.indexing import build_index
 
 
 def as_hit(chunk: dict[str, Any]) -> RagHit:
     """El pasaje que devolvería la búsqueda para un fragmento de la ficha."""
     card = {name: chunk[name] for name in RagHit.model_fields if name in chunk}
     return RagHit.model_validate(card | {"score": 1.0, "initial_rank": 1})
+
+
+# Un examen pequeño sobre el índice falso (`retrieval_fixtures.CHUNKS`). Puestos de su fuente esperada en cada etapa
+# (BM25, denso, híbrido, + mMiniLM, + bge): R01 1, 1, 1, 1, 1; R02 1, 5, 1, 1, 1; R03 —, 6, 6, —, —.
+EXAM = [
+    {
+        "id": "R01",
+        "category": "sanidad",
+        "question": "¿Qué vacunas necesito antes de viajar?",
+        "sources": ["sanidad_la_salud_tambien_viaja_2025.pdf"],
+    },
+    {
+        "id": "R02",
+        "category": "leyes",
+        "question": "¿Qué compensación por retraso del vuelo?",
+        "sources": ["reglamento_ce_261_2004.pdf"],
+    },
+    # Una fuente que no responde a la pregunta: falla en todas las etapas
+    {
+        "id": "R03",
+        "category": "empresa",
+        "question": "¿Qué vacunas necesito antes de viajar?",
+        "sources": ["documento_trampa.md"],
+    },
+]
+
+
+@pytest.fixture
+def evaluation_dir(
+    tmp_path: Path, fake_encoder: FakeEncoder, fake_reranker: list[str], monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """El índice falso y la batería `EXAM`, en carpetas temporales que usa `python -m rag.evaluation`."""
+    index_dir = tmp_path / "index"
+    build_index(write_chunks(tmp_path / "chunks.jsonl"), index_dir)
+    exams_dir = tmp_path / "exams"
+    exams_dir.mkdir()
+    (exams_dir / "battery.json").write_text(json.dumps(EXAM, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr("rag.evaluation.__main__.EXAMS_DIR", exams_dir)
+    monkeypatch.setattr("rag.evaluation.__main__.INDEX_DIR", index_dir)
+    return tmp_path
 
 
 REGULATION_PAGE_5 = fragment(
@@ -70,3 +116,23 @@ def test_metrics_follow_class_formulas() -> None:
         "mrr": 0.333,
         "hits_at_20": 3,
     }
+
+
+def test_battery_prints_one_row_per_stage(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-1: una fila por etapa, como la tabla de `14_evaluar_rag.py`: aciertos en los 5 primeros, MRR, Hit@20, ms por
+    pregunta y los ids que fallan. Mientras mide, una línea por pregunta con su puesto en cada etapa."""
+    main([])
+
+    out = capsys.readouterr().out
+    assert "🧪 Examen «battery»: 3 preguntas × 5 etapas" in out
+    assert "R03  BM25 — · denso 6º · híbrido 6º · híbrido + mMiniLM — · híbrido + bge —" in out
+    expected_rows = [
+        ("BM25", "2/3", "0.667", "2/3"),
+        ("denso", "2/3", "0.400", "3/3"),
+        ("híbrido", "2/3", "0.667", "3/3"),
+        ("híbrido + mMiniLM", "2/3", "0.667", "3/3"),
+        ("híbrido + bge", "2/3", "0.667", "3/3"),
+    ]
+    for label, hits_at_5, mrr, hits_at_20 in expected_rows:
+        row = rf"^{re.escape(label)}\s+{hits_at_5}\s+{mrr}\s+{hits_at_20}\s+\d+\s+R03$"
+        assert re.search(row, out, re.MULTILINE), f"falta la fila de {label}"
