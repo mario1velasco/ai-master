@@ -251,3 +251,26 @@ def test_results_saved_without_overwriting(evaluation_dir: Path) -> None:
     assert questions["R03"] == EXAM[2] | {
         "ranks": {"bm25": None, "dense": 6, "hybrid": 6, "hybrid_minilm": None, "hybrid_bge": None}
     }
+
+
+def test_final_test_is_measured_apart(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-7: `--exam final_test` mide las preguntas del examen final reservado, no las de la batería, y el JSON lo dice
+    (como `--exam` de text2sql y del agente)."""
+    final_test = [
+        {
+            "id": "F01",
+            "category": "seguridad",
+            "question": "¿Qué estafas de taxi hay en el aeropuerto?",
+            "sources": ["tabiji_scams.parquet"],
+        }
+    ]
+    (evaluation_dir / "exams" / "final_test.json").write_text(json.dumps(final_test, ensure_ascii=False), "utf-8")
+
+    main(["--exam", "final_test"])
+
+    assert "🧪 Examen «final_test»: 1 preguntas × 5 etapas" in capsys.readouterr().out
+    [results_file] = list((evaluation_dir / "results").iterdir())
+    assert results_file.name.startswith("final_test_")
+    saved = json.loads(results_file.read_text(encoding="utf-8"))
+    assert saved["exam"] == "final_test"
+    assert [question["id"] for question in saved["questions"]] == ["F01"]

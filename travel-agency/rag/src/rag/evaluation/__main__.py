@@ -28,6 +28,7 @@ from rag.retrieval.store import load_store
 
 EXAMS_DIR = Path(__file__).with_name("exams")
 RESULTS_DIR = EXAMS_DIR / "results"
+EXAMS = ["battery", "final_test"]  # batería (para ajustar) y prueba final (reservada: solo para medir)
 
 
 def results_path(exam: str, now: datetime) -> Path:
@@ -42,9 +43,10 @@ def results_path(exam: str, now: datetime) -> Path:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Examen de la búsqueda del RAG: Hit@5, MRR y Hit@20 por etapa.")
-    parser.parse_args(argv)
+    parser.add_argument("--exam", choices=EXAMS, default="battery")
+    args = parser.parse_args(argv)
 
-    exam = "battery"
+    exam = args.exam
     questions = load_exam(EXAMS_DIR / f"{exam}.json")
     print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(STAGES)} etapas")
     runs = run_stages(questions, INDEX_DIR)
