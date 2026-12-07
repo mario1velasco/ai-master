@@ -1,31 +1,32 @@
-# TRAVEL-020 · Evaluar la recuperación del RAG (Hit@k por etapa)
+# TRAVEL-020 · Evaluar la recuperación del RAG con Hit@k por etapa
 
-> **Nombres en el código, en inglés.** Solo los comentarios, la documentación y el texto que lee el modelo van en
+> **Nombres en el código, en inglés:** funciones, clases, variables, constantes, parámetros, archivos y opciones
+> (`python -m rag.evaluation --exam battery|final_test --view --questions`), y también los campos del examen (`id`,
+> `category`, `question`, `sources`). Solo los comentarios, la documentación y el texto de las preguntas van en
 > castellano.
 
 | Campo | Valor |
 |---|---|
 | Tipo | Story |
-| Carpeta del proyecto | `travel-agency/` (`rag/`, `evaluation/`) |
-| Estado | **Borrador: solo la idea principal** (2026-12-04). Se planifica con `plan-ticket` al llegar |
-| Creado | 2026-12-04 |
-| Etiquetas | rag, fase-8, evaluación |
+| Carpeta del proyecto | `travel-agency/` (`rag/`) |
+| Estado | Borrador, pendiente de revisión |
+| Creado | 2026-12-06 |
+| Etiquetas | rag, fase-8, evaluación, hit@k, reranker |
 
-## Idea principal
+## Historia de usuario
 
-Medir si `rag.search()` encuentra el pasaje correcto antes de dárselo al agente (`PROYECTO.md` §9, nivel «RAG»):
+**Como** responsable del RAG de Viajes Nimbo, **quiero** medir con un examen si `rag.search()` encuentra el documento
+correcto en cada etapa (BM25, denso, híbrido y los dos rerankers), **para** saber qué etapa falla, decidir con cifras
+qué reranker queda por defecto y darle al agente (TRAVEL-021) una búsqueda medida.
 
-- Un examen de preguntas con su documento y página o sección esperados (leyes, Sanidad, HTML, `empresa/`, tabiji),
-  con casos difíciles: códigos legales («artículo 7 del 261/2004»), versión derogada, pregunta sin respuesta en el
-  corpus (abstención).
-- **Hit@k y MRR por etapa**: BM25, denso, híbrido (RRF) e híbrido + reranker, como la tabla de la solución del
-  tema 5 (sesión 3) y el Hit@k por página de `Ejercicios/rag-tenerife/`.
-- Lo común de medir sale del paquete `evaluation/` (TRAVEL-012), como pide la guía de evaluación §8.1.
-- Con las cifras se ajustan los presupuestos de TRAVEL-019 (top-k, candidatos al reranker) y el tamaño de los
-  fragmentos de TRAVEL-017 (320 palabras).
+## Contexto
 
-## Casos ya conocidos (de la muestra del cierre de TRAVEL-019, 2026-12-06)
+TRAVEL-019 dejó el índice real (968 fragmentos) y `rag.search()` con tres modos (`dense`, `lexical`, `hybrid`) y tres
+rerankers (`minilm` por defecto, `bge`, `none`). Hoy no hay ninguna medida de si encuentra lo que debe: solo una
+muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abajo). `PROYECTO.md` §9 pide para el RAG el
+«Hit@k por etapa», sin LLM y por tanto sin pass^k ni repeticiones.
 
+**Casos ya conocidos** (de la muestra del cierre de TRAVEL-019, 2026-12-06):
 - **«¿Cuánto me devuelven si cancelo el viaje 20 días antes de salir?»**, con la política vigente
   (`cancelacion_reembolsos.md`, POL-CAN-2025-02). Pasajes buenos: `cancelacion_reembolsos.md · Cancelación de un
   paquete` (la tabla de penalizaciones por días) y la FAQ `preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto
@@ -35,17 +36,173 @@ Medir si `rag.search()` encuentra el pasaje correcto antes de dárselo al agente
   del reembolso» y la información precontractual) pero también deja fuera la tabla y la FAQ. Hipótesis: la respuesta
   está en una tabla Markdown. Sale además la v1 sustituida (por significado, 2ª y 3ª), con su aviso.
 - **El vigente añadido es su «Cabecera»**: la regla de `12_buscar.py` añade el primer fragmento del documento
-  vigente (`nuevos[:1]`), que avisa de la versión pero no trae la sección que responde. Medir si conviene añadir la
-  sección equivalente (sería un desvío de clase).
-- Bien en la muestra (sirven de casos fáciles): vacunas → guía de Sanidad (págs. 12, 8, 5) y `salud_seguridad_destino.md
-  · Vacunas`; retraso de 4 h → `reglamento_ce_261_2004.pdf · pág. 5` (artículo 7); excepciones comerciales →
-  `manual_agente.md` sin filtro y fuera con `audience="cliente"`; taxis en Roma → estafas de Roma de tabiji, no fiables.
+  vigente (`nuevos[:1]`), que avisa de la versión pero no trae la sección que responde. Aquí no se mide (se busca sin
+  añadir vigentes, como clase); queda apuntado para TRAVEL-021.
+- Bien en la muestra (casos fáciles): vacunas → guía de Sanidad (págs. 12, 8, 5) y `salud_seguridad_destino.md ·
+  Vacunas`; retraso de 4 h → `reglamento_ce_261_2004.pdf · pág. 5` (artículo 7); taxis en Roma → estafas de Roma de
+  tabiji.
 
-## Para decidir al llegar
+**Referencias leídas:**
+- `07_llm_open_source/clase_03/DropLab_sesion_3/practica/sesion_2/14_evaluar_rag.py` (`--parte recuperacion`:
+  `coincide`, `posicion`, `evaluar_recuperacion`, la tabla de aciertos, MRR, ms y fallos; `--guardar`) y su examen
+  `examen/examen_rag.json` (`id`, `tipo`, `pregunta`, `fuentes` como «archivo» o «archivo#página»). **Es la
+  referencia principal.**
+- Tema 5, `05_rag_langchain/clases/03-recuper-info-2/Solución ejercicio propuesto.ipynb`: `evaluate_ranker` (Hit@k y
+  MRR@k con un relevante por pregunta) y la tabla de una fila por buscador.
+- `Ejercicios/rag-tenerife/`: `preguntas.csv` (`tipo` `respondible` / `sin_respuesta`) y `hit_pagina` (NA en las
+  preguntas sin respuesta).
+- `docs/guia-evaluacion-estrategias-agente.md` §8.1 (qué se reutiliza y qué es propio de cada pieza) y el paquete
+  común `evaluation/` (TRAVEL-012): de él solo sirven `print_breakdown` y `pct`; el resto mide LLM (pass^k, tokens,
+  coste).
+- Las evaluaciones de `text2sql/src/text2sql/evaluation/` y `agent/src/agent/evaluation/` (`exam.py` con `load_exam`
+  y `view`, `__main__.py` con `--exam`, `--view`, `--questions` y el JSON de resultados).
+- `PROYECTO.md` §9 (nivel «RAG»: Hit@k, sin pass^k) y §10 (fase 8: «Hit@k por etapa»).
 
-- Cuántas preguntas, cuáles en batería y cuáles en examen final reservado.
-- Qué se considera acierto en un documento sin páginas (sección) y en un fragmento partido en «(2)».
+**Desvíos respecto al patrón de clase:**
+- **Etapas con reranker** en vez de comparar modelos de embeddings (solo hay uno, bge-m3): BM25, denso, híbrido,
+  híbrido + mMiniLM e híbrido + bge.
+- **Hit@20 además de Hit@5 y MRR**: dice si el reranker tenía la respuesta entre sus 20 candidatos (el caso de la
+  cancelación).
+- **Batería + examen final reservado**, como text2sql y el agente, en vez de un solo examen.
+- **Busca como el agente**: `audience="cliente"` (clase no tiene filtro de público). Sin añadir vigentes, como clase.
+- **Sin preguntas «imposibles»**: la abstención se mide con el LLM en TRAVEL-021.
+- **Desglose por categoría** (`print_breakdown` del paquete `evaluation/`), como text2sql y el agente.
+- **Organización del proyecto**: `python -m rag.evaluation` con `--exam`, `--view` y `--questions`, y los resultados en
+  `rag/src/rag/evaluation/exams/results/` (como el agente, decidido con Mario el 2026-12-06). `PROYECTO.md` §9 dice
+  `rag/eval/`: se corrige.
 
-**Referencias:** fila 8 de `travel-agency/AGENTS.md`; tema 5 `03-recuper-info-2/Solución ejercicio propuesto.ipynb`
-(`evaluate_ranker`, Hit@3, MRR@3), `06-Const-evaluacion/`; `Ejercicios/rag-tenerife/`; tema 9 S1;
-`docs/guia-evaluacion-estrategias-agente.md` §8.1; `evaluation/` (TRAVEL-012).
+## Alcance
+
+**Dentro**
+- El comando `python -m rag.evaluation` (carpeta `rag/src/rag/evaluation/`, como las de text2sql y el agente).
+- La batería (~24 preguntas) y el examen final reservado (~10), redactados por Claude leyendo el corpus y revisados por
+  Mario: leyes, Sanidad, seguridad (HTML), `empresa/`, tabiji, códigos legales y versiones, con el caso de la
+  cancelación.
+- La medida con el índice real (la lanza Mario: con bge, ~8 min) y la decisión, con Mario, del reranker por defecto
+  (`minilm`, `bge` o `none`); si cambia, se cambia en `rag.search()` y se documenta.
+
+**Fuera**
+- Preguntas sin respuesta y abstención (TRAVEL-021, con el LLM y el juez).
+- Juez y respuesta redactada: aquí no hay LLM.
+- Cambiar los presupuestos (top-50 por rama, 20 al reranker, k = 5) o el tamaño de los fragmentos: si las cifras lo
+  piden, se apunta y va en otro ticket.
+- Arreglar el caso de la cancelación o la regla del vigente añadido: se miden o se apuntan, no se arreglan aquí.
+- Comparar modelos de embeddings.
+
+## Criterios de aceptación
+
+### Camino feliz
+
+**AC-1 — La batería da una tabla con las 5 etapas**
+- **Dado** el índice creado y la batería
+- **Cuando** ejecuto `python -m rag.evaluation`
+- **Entonces** sale una tabla con una fila por etapa (BM25, denso, híbrido, híbrido + mMiniLM, híbrido + bge), como la
+  de `14_evaluar_rag.py`, con sus aciertos en los 5 primeros (n/total), MRR, Hit@20, ms por pregunta y los ids que
+  fallan
+
+**AC-2 — Acierto por archivo o por página, como en clase**
+- **Dado** una pregunta con la fuente esperada `cancelacion_reembolsos.md` y otra con
+  `reglamento_ce_261_2004.pdf#5`
+- **Cuando** se corrigen
+- **Entonces** cualquier sección de `cancelacion_reembolsos.md` cuenta como acierto
+- **Y** del reglamento solo cuenta la página 5: la 4 no
+
+**AC-3 — Las métricas salen con las cuentas de clase**
+- **Dado** tres preguntas cuya primera fuente esperada sale 1.ª, 3.ª y fuera de los 5 primeros (12.ª entre los 20) en
+  una etapa
+- **Cuando** se mide esa etapa
+- **Entonces** Hit@5 = 2/3, MRR = (1 + 1/3 + 0) / 3 = 0,444 y Hit@20 = 3/3
+- **Y** en las etapas con reranker, Hit@20 es el del híbrido (sus 20 candidatos son los mismos)
+
+**AC-4 — Desglose por categoría**
+- **Dado** preguntas de varias categorías (leyes, Sanidad, seguridad, `empresa/`, tabiji, códigos legales, versiones)
+- **Cuando** termina la medida
+- **Entonces** sale, para cada etapa, cuántas preguntas de cada categoría aciertan en los 5 primeros
+
+**AC-5 — Los resultados se guardan sin pisar otros**
+- **Dado** una medida terminada
+- **Cuando** se guarda
+- **Entonces** queda un JSON nuevo en `rag/src/rag/evaluation/exams/results/` con la fecha, el examen, la huella del
+  índice, las métricas de cada etapa y el puesto de cada pregunta en cada etapa
+- **Y** ningún JSON anterior cambia
+
+### Casos límite
+
+**AC-6 — Busca como el agente: solo lo del cliente y sin añadidos**
+- **Dado** una pregunta cuya fuente esperada es la política vigente (`cancelacion_reembolsos.md`)
+- **Cuando** la búsqueda devuelve la v1 sustituida (`cancelacion_reembolsos_v1.md`)
+- **Entonces** la v1 no cuenta como acierto, y el vigente que añadiría la regla del sustituido no aparece
+- **Y** ningún pasaje de `empresa/interno/` sale en ninguna etapa
+
+**AC-7 — El examen final se mide aparte**
+- **Dado** la batería y el examen final
+- **Cuando** ejecuto `python -m rag.evaluation --exam final_test`
+- **Entonces** se miden las preguntas del examen final, no las de la batería, y el JSON lo dice
+
+**AC-8 — `--view` enseña el examen sin buscar**
+- **Dado** la batería
+- **Cuando** ejecuto `python -m rag.evaluation --view`
+- **Entonces** salen las preguntas con su id, su categoría y sus fuentes esperadas
+- **Y** no se carga ningún modelo ni se escribe ningún resultado
+
+**AC-9 — `--questions` mide solo algunas**
+- **Dado** la batería
+- **Cuando** ejecuto `python -m rag.evaluation --questions R03 R07`
+- **Entonces** se miden solo esas dos preguntas, en las 5 etapas
+
+### Errores
+
+**AC-10 — Sin índice, para y dice cómo crearlo**
+- **Dado** que no hay índice
+- **Cuando** ejecuto `python -m rag.evaluation`
+- **Entonces** sale `[ERROR] index_missing: …` con el comando `python -m rag.indexing`, sin traza, y el comando acaba
+  con código 1
+- **Y** no se guarda ningún resultado
+
+**AC-11 — Un examen mal escrito para antes de buscar**
+- **Dado** un examen con una fuente esperada que no está en el índice (p. ej. `reglamento_ce_261_2004.pdf#99` o un
+  archivo mal escrito) o con un id repetido
+- **Cuando** ejecuto `python -m rag.evaluation`
+- **Entonces** para con un mensaje que nombra la pregunta y la fuente (o el id repetido)
+- **Y** no se busca nada ni se guarda ningún resultado
+
+### No funcionales
+
+**AC-12 — La medida es determinista y no usa LLM**
+- **Dado** el mismo índice y el mismo examen
+- **Cuando** se mide dos veces
+- **Entonces** el puesto de cada pregunta en cada etapa es idéntico (solo cambian los ms)
+- **Y** no se llama a ningún LLM ni se repite ninguna pregunta
+
+## Definición de hecho
+
+- [ ] Cada criterio cubierto por un test automático que pasa (con modelos falsos, como TRAVEL-019)
+- [ ] La suite entera del proyecto en verde (`uv run pytest`)
+- [ ] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
+- [ ] Batería (~24) y examen final (~10) redactados y **revisados por Mario**: cada pregunta con su categoría y su
+      fuente esperada, todas las categorías con al menos 2 preguntas en la batería, y el caso de la cancelación dentro
+- [ ] Medida real de la batería y del examen final con las 5 etapas (la lanza Mario), guardada en
+      `exams/results/`
+- [ ] Reranker por defecto decidido con Mario con las cifras; si cambia, cambiado en `rag.search()`, en el comando de
+      búsqueda y en la documentación
+- [ ] `rag/AGENTS.md`, `rag/src/rag/README.md`, `PROYECTO.md` §4 (la tabla de Hit@k y la decisión) y §9 (`rag/eval/`
+      → `rag/src/rag/evaluation/`), fila 8 y línea de estado de `AGENTS.md` y fila de `docs/AGENTS.md` actualizados
+- [ ] Commits sin atribución a la IA
+
+## Supuestos y preguntas abiertas
+
+**Supuestos**
+- El examen usa los nombres de campo de clase en inglés: `id`, `category` (el `tipo` de clase), `question` y
+  `sources` (lista de «archivo» o «archivo#página»; basta una para acertar, como `posicion` de clase).
+- Una fuente esperada es el nombre del archivo tal como sale en el índice (como en clase); si dos archivos se llamaran
+  igual, se decide en `tdd`.
+- El JSON del examen va a git aunque alguna fuente sea de AESA o Exteriores: solo lleva el nombre del archivo y la
+  pregunta, no su texto.
+- Cada búsqueda de la medida escribe su span `rag.search` en `logs/rag/`, como cualquier búsqueda (~170 por ejecución
+  de la batería).
+- La medida con bge tarda ~16 s por pregunta (TRAVEL-019): ~8 min la batería entera. `--questions` sirve para no
+  esperar al revisar un caso.
+
+**Preguntas abiertas**
+- Si guardar el JSON de resultados con su fecha acaba igual en text2sql, el agente y el RAG, se sube al paquete común
+  `evaluation/` (guía §8.1): se decide en `tdd`, al verlo escrito.
