@@ -51,18 +51,23 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     exam = args.exam
-    questions = load_exam(EXAMS_DIR / f"{exam}.json")
-    if args.questions:
-        questions = [question for question in questions if question["id"] in args.questions]
-    if args.view:
-        view(questions, exam)
-        return
-    # El índice, antes que los modelos: sin él, para enseguida (como `python -m rag.retrieval`), sin traza
+    # El índice, antes que los modelos: sin él, para enseguida (como `python -m rag.retrieval`), sin traza. Sus fichas
+    # sirven para comprobar las fuentes del examen; leerlo no carga ningún modelo
     try:
         store = load_store(INDEX_DIR)
     except ComponentError as exc:
         print(f"[ERROR] {exc.code}: {exc.message}", file=sys.stderr)
         raise SystemExit(1) from None
+    try:
+        questions = load_exam(EXAMS_DIR / f"{exam}.json", store.chunks)
+    except ValueError as exc:  # Como el «[ERROR] examen …» de text2sql: qué pregunta y por qué, sin traza
+        print(f"[ERROR] examen {exam}: {exc}", file=sys.stderr)
+        raise SystemExit(1) from None
+    if args.questions:
+        questions = [question for question in questions if question["id"] in args.questions]
+    if args.view:
+        view(questions, exam)
+        return
     print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(STAGES)} etapas")
     runs = run_stages(questions, INDEX_DIR)
     rows = stage_rows(runs)

@@ -334,3 +334,40 @@ def test_missing_index_exits_with_error(
     assert "python -m rag.indexing" in err
     assert "Traceback" not in err
     assert not (evaluation_dir / "results").exists()
+
+
+@pytest.mark.parametrize(
+    ("question_index", "change", "message"),
+    [
+        (1, {"sources": ["reglamento_ce_261_2004.pdf#99"]}, "R02: la fuente reglamento_ce_261_2004.pdf#99 no está"),
+        (1, {"sources": ["reglamento_ce_261_2O04.pdf"]}, "R02: la fuente reglamento_ce_261_2O04.pdf no está"),
+        (2, {"id": "R01"}, "R01: id repetido"),
+    ],
+    ids=["page_not_in_index", "misspelled_file", "repeated_id"],
+)
+def test_bad_exam_stops_before_searching(
+    evaluation_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    question_index: int,
+    change: dict[str, Any],
+    message: str,
+) -> None:
+    """AC-11: un examen con una fuente que no está en el índice (una página que no existe, un archivo mal escrito) o
+    con un id repetido para antes de buscar, con un mensaje que nombra la pregunta y la fuente o el id (como
+    `load_exam` de text2sql), código 1 y sin guardar nada."""
+    bad_exam = [dict(question) for question in EXAM]
+    bad_exam[question_index] |= change
+    (evaluation_dir / "exams" / "battery.json").write_text(json.dumps(bad_exam, ensure_ascii=False), "utf-8")
+    embedding_loads: list[str] = []
+    monkeypatch.setattr("rag.embeddings.load_model", lambda: embedding_loads.append("bge-m3"))
+
+    with pytest.raises(SystemExit) as exit_info:
+        main([])
+
+    assert exit_info.value.code == 1
+    err = capsys.readouterr().err
+    assert err.startswith("[ERROR] examen battery: ")
+    assert message in err
+    assert embedding_loads == []
+    assert not (evaluation_dir / "results").exists()
