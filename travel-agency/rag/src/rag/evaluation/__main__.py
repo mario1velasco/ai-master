@@ -44,10 +44,13 @@ def results_path(exam: str, now: datetime) -> Path:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Examen de la búsqueda del RAG: Hit@5, MRR y Hit@20 por etapa.")
     parser.add_argument("--exam", choices=EXAMS, default="battery")
+    parser.add_argument("--questions", nargs="*", help="Solo estas preguntas (ids).")
     args = parser.parse_args(argv)
 
     exam = args.exam
     questions = load_exam(EXAMS_DIR / f"{exam}.json")
+    if args.questions:
+        questions = [question for question in questions if question["id"] in args.questions]
     print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(STAGES)} etapas")
     runs = run_stages(questions, INDEX_DIR)
     rows = stage_rows(runs)

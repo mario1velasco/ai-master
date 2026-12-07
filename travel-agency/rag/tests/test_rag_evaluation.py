@@ -274,3 +274,22 @@ def test_final_test_is_measured_apart(evaluation_dir: Path, capsys: pytest.Captu
     saved = json.loads(results_file.read_text(encoding="utf-8"))
     assert saved["exam"] == "final_test"
     assert [question["id"] for question in saved["questions"]] == ["F01"]
+
+
+def test_questions_option_measures_only_those(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-9: `--questions R01 R03` mide solo esas dos preguntas, en las 5 etapas (`--questions` de text2sql)."""
+    main(["--questions", "R01", "R03"])
+
+    out = capsys.readouterr().out
+    assert "🧪 Examen «battery»: 2 preguntas × 5 etapas" in out
+    assert "  R02  " not in out
+    [results_file] = list((evaluation_dir / "results").iterdir())
+    saved = json.loads(results_file.read_text(encoding="utf-8"))
+    assert [question["id"] for question in saved["questions"]] == ["R01", "R03"]
+    assert [(stage["stage"], stage["total"]) for stage in saved["stages"]] == [
+        ("bm25", 2),
+        ("dense", 2),
+        ("hybrid", 2),
+        ("hybrid_minilm", 2),
+        ("hybrid_bge", 2),
+    ]
