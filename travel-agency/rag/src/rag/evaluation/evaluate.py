@@ -22,15 +22,16 @@ def comparable(text: str) -> str:
 
 
 def matches(hit: RagHit, source: str) -> bool:
-    """¿El pasaje es de la fuente esperada? `source` es «archivo» (cualquier parte), «archivo#página» (solo esa
-    página) o «archivo#texto» (un pasaje cuya cita o cuyo texto contiene esa frase)."""
+    """¿El pasaje es de la fuente esperada? `source` es «archivo» (cualquier parte), «archivo#página» (un pasaje que
+    abarca esa página: desde TRAVEL-022 un trozo puede ir de una página a otra) o «archivo#texto» (un pasaje cuya
+    cita o cuyo texto contiene esa frase)."""
     file_name, _, detail = source.partition("#")
     if Path(hit.source).name != file_name:
         return False
     if not detail:
         return True
     if detail.isdigit():
-        return str(hit.page) == detail
+        return hit.page is not None and hit.page <= int(detail) <= (hit.last_page or hit.page)
     return comparable(detail) in comparable(f"{hit.citation}\n{hit.text}")
 
 

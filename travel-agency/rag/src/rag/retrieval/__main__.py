@@ -20,7 +20,7 @@ from contracts.errors import ComponentError
 from contracts.rag import Mode, RagHit, RagResult, Reranker
 from rag.constants import INDEX_DIR
 from rag.retrieval.lexical import tokenize
-from rag.retrieval.search import TOP_K, search
+from rag.retrieval.search import DEFAULT_RERANKER, TOP_K, search
 
 
 def rank_cell(rank: int | None, missing: str) -> str:
@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Prueba una búsqueda en el índice del RAG (TRAVEL-019).")
     parser.add_argument("question", help="La pregunta, entre comillas.")
     parser.add_argument("--mode", choices=get_args(Mode), default="hybrid")
-    parser.add_argument("--reranker", choices=get_args(Reranker), default="minilm")
+    parser.add_argument("--reranker", choices=get_args(Reranker), default=DEFAULT_RERANKER)
     parser.add_argument("-k", type=int, default=TOP_K, help="Cuántos pasajes enseñar.")
     parser.add_argument("--audience", choices=["cliente", "interno"], help="Buscar solo en ese público.")
     parser.add_argument(

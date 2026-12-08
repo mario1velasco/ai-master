@@ -34,7 +34,8 @@ def test_command_appends_tabiji_after_markdown(
     assert any(from_tabiji) and from_tabiji == sorted(from_tabiji)
     assert [chunk["id"] for chunk in chunks] == list(range(len(chunks)))
     out = capsys.readouterr().out
-    assert f"3 documentos, {from_tabiji.count(False)} fragmentos + tabiji: {from_tabiji.count(True)} fragmentos" in out
+    markdown_part = f"3 documentos, {from_tabiji.count(False)} fragmentos (troceo 1500/200)"
+    assert f"{markdown_part} + tabiji: {from_tabiji.count(True)} fragmentos" in out
 
 
 @pytest.mark.parametrize("only", ["markdown", "tabiji"])

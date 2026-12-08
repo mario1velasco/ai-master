@@ -79,10 +79,11 @@ CARD = (
 
 
 def test_search_returns_top_passages_with_card(index_dir: Path, fake_reranker: list[str]) -> None:
-    """AC-2: por defecto (híbrida + mMiniLM), hasta 5 pasajes de más a menos relevante, cada uno con su ficha."""
+    """AC-2: por defecto (híbrida + Horizon, TRAVEL-022), hasta 5 pasajes de más a menos relevante, cada uno con su
+    ficha."""
     result = search("¿Qué vacunas necesito antes de viajar en taxi?", index_dir=index_dir)
 
-    assert (result.mode, result.reranker) == ("hybrid", "minilm")
+    assert (result.mode, result.reranker) == ("hybrid", "horizon")
     assert len(result.hits) == 5 < len(CHUNKS)
     assert result.hits[0].id == 1
     assert scores(result) == sorted(scores(result), reverse=True)
@@ -103,6 +104,8 @@ class ReverseCrossEncoder:
     [
         ("minilm", ["minilm"], [20, 19, 18, 17, 16]),
         ("bge", ["bge"], [20, 19, 18, 17, 16]),
+        ("hs", ["hs"], [20, 19, 18, 17, 16]),
+        ("horizon", ["horizon"], [20, 19, 18, 17, 16]),
         ("none", [], [1, 2, 3, 4, 5]),
     ],
 )
@@ -114,7 +117,8 @@ def test_reranker_options_reorder_top_20(
     loaded: list[str],
     initial_ranks: list[int],
 ) -> None:
-    """AC-4: con minilm o bge, los 5 salen de reordenar los 20 primeros de la fusión; con none, son los 5 primeros."""
+    """AC-4: con minilm, bge, hs o horizon (AC-9 de TRAVEL-022), los 5 salen de reordenar los 20 primeros de la
+    fusión, y el resultado dice qué reranker se usó; con none, son los 5 primeros."""
     chunks = [
         fragment(i, "leyes/ley_de_relleno.pdf", f"Artículo {i}", f"El artículo {i} trata del equipaje.", page=i + 1)
         for i in range(30)
@@ -127,6 +131,7 @@ def test_reranker_options_reorder_top_20(
     fused = search("equipaje", reranker="none", k=20, index_dir=tmp_path / "index")
 
     assert requested == loaded
+    assert result.reranker == reranker
     assert [h.initial_rank for h in result.hits] == initial_ranks
     # El puesto de antes es el de la fusión: el pasaje que sale es el que estaba en ese puesto.
     assert [h.id for h in result.hits] == [fused.hits[r - 1].id for r in initial_ranks]
@@ -268,3 +273,46 @@ def test_empty_or_too_long_question_fails_without_searching(index_dir: Path, que
 
     assert (error.value.code, error.value.component) == (code, "rag")
     assert rag_events() == []
+
+
+class RecordingCrossEncoder:
+    """Un reranker falso que apunta los pares (pregunta, texto) que recibe."""
+
+    def __init__(self) -> None:
+        self.pairs: list[tuple[str, str]] = []
+
+    def predict(self, pairs: list[tuple[str, str]], **_: Any) -> np.ndarray:
+        self.pairs += pairs
+        return np.zeros(len(pairs), dtype=np.float32)
+
+
+def test_reranker_reads_header_and_text(
+    tmp_path: Path, fake_encoder: FakeEncoder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC-8 (TRAVEL-022): el reranker lee lo mismo que indexan BM25 y el denso, la cabecera (título y sitio) y el
+    texto, como `rerank` de clase y de rag-tenerife. El timo de Barcelona no dice «Barcelona» en su texto; su
+    cabecera, sí (B35 de la línea base de TRAVEL-020)."""
+    scams = [
+        fragment(
+            0,
+            "general/tabiji_scams.parquet",
+            "Barcelona › Bird Poop Distraction Robbery",
+            "Bird Poop Distraction Robbery. Something wet lands on your shoulder.",
+            title="Estafas en Barcelona",
+        ),
+        fragment(
+            1,
+            "general/tabiji_scams.parquet",
+            "Madrid › Bird Poop Distraction Pickpocket",
+            "Bird Poop Distraction Pickpocket. You are walking across Puerta del Sol.",
+            title="Estafas en Madrid",
+        ),
+    ]
+    build_index(write_chunks(tmp_path / "chunks.jsonl", scams), tmp_path / "index")
+    recorder = RecordingCrossEncoder()
+    monkeypatch.setattr("rag.retrieval.rerank.load_model", lambda name: recorder)
+
+    search("timo de la caca de pájaro en Barcelona", reranker="minilm", index_dir=tmp_path / "index")
+
+    assert "Barcelona" not in scams[0]["text"]
+    assert sorted(text for _, text in recorder.pairs) == sorted(chunk["indexed_text"] for chunk in scams)

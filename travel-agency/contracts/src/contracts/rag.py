@@ -13,7 +13,7 @@ from contracts.metrics import RagMetrics
 
 # Las opciones de la búsqueda, en un solo sitio: las usan `RagResult`, `rag.search()` y su comando.
 Mode = Literal["dense", "lexical", "hybrid"]
-Reranker = Literal["minilm", "bge", "none"]
+Reranker = Literal["minilm", "bge", "hs", "horizon", "none"]
 
 
 class RagHit(BaseModel):
@@ -52,6 +52,11 @@ class RagHit(BaseModel):
     title: str = Field(description="Título del documento.")
     section: str | None = Field(default=None, description="Sección (ruta de títulos); null en los PDF por página.")
     page: int | None = Field(default=None, ge=1, description="Página del PDF; null en el resto.")
+    last_page: int | None = Field(
+        default=None,
+        ge=1,
+        description="Última página que abarca el pasaje (TRAVEL-022: las páginas no cortan); null fuera de los PDF.",
+    )
     url: str | None = Field(default=None, description="URL de la fuente original, si la tiene.")
     official: bool = Field(description="True si es una fuente oficial (leyes, ministerios, EASA…).")
     trusted: bool = Field(description="False si es contenido de terceros no fiable (tabiji, `empresa/pruebas/`).")

@@ -9,7 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from rag.chunking.markdown import read_document, read_markdown
+from rag.chunking.common import CHUNK_OVERLAP, CHUNK_SIZE
+from rag.chunking.markdown import read_document
+from rag.chunking.markdown_card import read_markdown
 from rag.chunking.tabiji import read_tabiji
 from rag.utils import write_chunks
 
@@ -25,13 +27,34 @@ class ChunkingSummary:
 
 
 def where(f: dict[str, Any]) -> str:
-    """Dónde está el fragmento dentro de su documento: la página o, si no tiene, la sección (`cita` de clase)."""
-    return f"pág. {f['page']}" if f["page"] else f["section"]
+    """Dónde está el fragmento dentro de su documento (`cita` de clase): el sitio corto donde empieza («art. 161»,
+    «Cancelaciones y cambios › ¿…?») y, en un PDF, sus páginas («pág. 15» o «págs. 15–16»). tabiji: su sección."""
+    place = f.get("citation_section", f["section"])
+    first, last = f["page"], f.get("last_page") or f["page"]
+    pages = "" if not first else f"pág. {first}" if last == first else f"págs. {first}–{last}"
+    return " · ".join(part for part in (place, pages) if part)
 
 
-def build(markdown_dir: Path | None, tabiji_dir: Path | None = None) -> tuple[list[dict[str, Any]], ChunkingSummary]:
+def check_chunking(chunk_size: int, chunk_overlap: int) -> None:
+    """Un tamaño o un solape imposibles paran antes de leer nada (así `chunks.jsonl` no cambia)."""
+    if chunk_size <= 0:
+        raise SystemExit(f"--chunk-size tiene que ser mayor que 0 (es {chunk_size})")
+    if not 0 <= chunk_overlap < chunk_size:
+        raise SystemExit(
+            f"--chunk-overlap tiene que ser 0 o más y menor que --chunk-size ({chunk_overlap} con {chunk_size})"
+        )
+
+
+def build(
+    markdown_dir: Path | None,
+    tabiji_dir: Path | None,
+    chunk_size: int,
+    chunk_overlap: int,
+) -> tuple[list[dict[str, Any]], ChunkingSummary]:
     """Los fragmentos de todo el corpus, con su ficha (`construir()` de clase): el Markdown y, detrás, tabiji (como la
-    llamada detrás de los documentos en clase). `None` deja fuera esa parte (`--only` del comando)."""
+    llamada detrás de los documentos en clase). `None` deja fuera esa parte (`--only` del comando). El Markdown se
+    trocea con `chunk_size` caracteres y `chunk_overlap` de solape (TRAVEL-022)."""
+    check_chunking(chunk_size, chunk_overlap)
     frags: list[dict[str, Any]] = []
     paths: list[Path] = []
     if markdown_dir is not None:
@@ -41,7 +64,7 @@ def build(markdown_dir: Path | None, tabiji_dir: Path | None = None) -> tuple[li
             raise SystemExit(f"Falta el Markdown en {markdown_dir}: ejecuta antes python -m rag.conversion")
     for path in paths:
         try:
-            frags += read_document(*read_markdown(path))
+            frags += read_document(*read_markdown(path), chunk_size=chunk_size, chunk_overlap=chunk_overlap)
         except ValueError as exc:
             raise SystemExit(f"{path}: {exc}: vuelve a convertirlo (python -m rag.conversion)") from exc
     summary = ChunkingSummary(documents=len(paths), chunks=len(frags))
@@ -51,7 +74,7 @@ def build(markdown_dir: Path | None, tabiji_dir: Path | None = None) -> tuple[li
         summary.tabiji_chunks = len(tabiji)
     # La cita se prepara antes de relacionar versiones, para conservar la fuente explícita de la inferencia.
     for f in frags:
-        f["citation"] = f"{Path(f['source']).name} · {where(f)}"
+        f["citation"] = " · ".join(part for part in (Path(f["source"]).name, where(f)) if part)
     # Regla literal de clase: buscar «sustituye a CÓDIGO». No valida firma, autoridad ni fecha.
     replacements = {}
     # Solo la dice un documento con código (en `empresa/`): una ley o una web que «sustituye a las…» no cuenta.
@@ -69,15 +92,23 @@ def build(markdown_dir: Path | None, tabiji_dir: Path | None = None) -> tuple[li
             f["superseded_mention"] = relation["mention"]
     for i, f in enumerate(frags):
         f["id"] = i
-        # El texto que se indexa: cabecera de contexto + contenido (así el fragmento se entiende aunque llegue solo).
+        # El texto que se indexa: cabecera de contexto + contenido (así el fragmento se entiende aunque llegue solo). La
+        # cabecera es el título del documento y el sitio donde empieza el trozo (TRAVEL-022): sin sitio, solo el título.
         card = f" ({f['key']}, {f['status']}, {f['valid_from']})" if f["code"] else ""
-        f["indexed_text"] = f"{f['title']}{card} · {where(f)}\n{f['text']}"
+        place = f" · {f['section']}" if f["section"] else ""
+        f["indexed_text"] = f"{f['title']}{card}{place}\n{f['text']}"
     return frags, summary
 
 
-def chunk_corpus(markdown_dir: Path | None, chunks_file: Path, tabiji_dir: Path | None = None) -> ChunkingSummary:
+def chunk_corpus(
+    markdown_dir: Path | None,
+    chunks_file: Path,
+    tabiji_dir: Path | None = None,
+    chunk_size: int = CHUNK_SIZE,
+    chunk_overlap: int = CHUNK_OVERLAP,
+) -> ChunkingSummary:
     """Trocea todo `markdown_dir` (y tabiji, si se le da su carpeta) y escribe un fragmento por línea en `chunks_file`
     (`main()` de 10_corpus.py)."""
-    frags, summary = build(markdown_dir, tabiji_dir)
+    frags, summary = build(markdown_dir, tabiji_dir, chunk_size, chunk_overlap)
     write_chunks(chunks_file, frags)  # vía `.tmp`, como el Markdown de la conversión (TRAVEL-015)
     return summary

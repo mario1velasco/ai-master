@@ -26,6 +26,8 @@ from telemetry import span
 
 # Pasajes que se devuelven (`K` de clase).
 TOP_K = 5
+# El reranker por defecto (TRAVEL-022): Horizon, 48 de 51 con el troceo 1500/200 (D15 de `resultados_analisis.md`).
+DEFAULT_RERANKER: Reranker = "horizon"
 # La pregunta más larga que se busca: la de `search` de `hybrid.py` (umbra) y `MAX_INPUT_CHARS` de los guardarraíles
 # del agente. Constante propia porque rag no depende del agente (es al revés).
 MAX_QUESTION_CHARS = 2000
@@ -149,7 +151,7 @@ def search(
     question: str,
     *,
     mode: Mode = "hybrid",
-    reranker: Reranker = "minilm",
+    reranker: Reranker = DEFAULT_RERANKER,
     k: int = TOP_K,
     add_current: bool = True,
     audience: str | None = None,
@@ -160,7 +162,8 @@ def search(
     Args:
         question: la pregunta; se le quitan los espacios de alrededor (vacía o de más de 2000 caracteres, error).
         mode: `dense` (significado), `lexical` (palabras, BM25) o `hybrid` (las dos, con RRF).
-        reranker: `minilm`, `bge` o `none`; si hay, reordena los 20 primeros del modo.
+        reranker: `horizon` (por defecto, TRAVEL-022), `minilm`, `bge`, `hs` o `none`; si hay, reordena los 20
+            primeros del modo, leyendo su cabecera y su texto.
         k: cuántos pasajes devolver.
         add_current: si sale un documento sustituido, añadir el vigente (`vigentes=True` de clase).
         audience: «cliente» para buscar solo entre lo que puede ver el cliente (prefiltro exacto); None, todo.
@@ -182,7 +185,8 @@ def search(
         else:
             ranking = rank_chunks(store, question, mode, CANDIDATES, allowed_positions)
             search_ms = elapsed_ms(started)
-            candidate_texts = [(position, store.chunks[position]["text"]) for position, _ in ranking.ranked]
+            # El reranker lee lo mismo que BM25 y el denso, cabecera + texto, como `rerank` de clase (TRAVEL-022).
+            candidate_texts = [(position, store.chunks[position]["indexed_text"]) for position, _ in ranking.ranked]
             started = perf_counter()
             final_ranking = rerank(reranker, question, candidate_texts)[:k]
             rerank_ms = elapsed_ms(started)

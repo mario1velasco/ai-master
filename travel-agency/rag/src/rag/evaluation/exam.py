@@ -14,13 +14,14 @@ from rag.evaluation.evaluate import comparable
 
 def index_sources(chunks: list[dict[str, Any]]) -> set[str]:
     """Todas las fuentes que se pueden esperar con este índice: el nombre de cada archivo y, si tiene páginas,
-    «archivo#página» de cada una (las formas que entiende `matches`)."""
+    «archivo#página» de cada página que abarca (las formas que entiende `matches`)."""
     sources = set()
     for chunk in chunks:
         file_name = Path(chunk["source"]).name
         sources.add(file_name)
         if chunk.get("page") is not None:
-            sources.add(f"{file_name}#{chunk['page']}")
+            last_page = chunk.get("last_page") or chunk["page"]
+            sources.update(f"{file_name}#{page}" for page in range(chunk["page"], last_page + 1))
     return sources
 
 

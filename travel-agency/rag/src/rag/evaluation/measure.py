@@ -31,15 +31,21 @@ class Stage:
     reranker: Reranker
 
 
-# Las 5 etapas, de la más sencilla a la más completa (en clase, los `MODOS` de cada modelo de embeddings).
+# Las 7 etapas, de la más sencilla a la más completa (en clase, los `MODOS` de cada modelo de embeddings).
 STAGES = (
     Stage("bm25", "BM25", "lexical", "none"),
     Stage("dense", "denso", "dense", "none"),
     Stage("hybrid", "híbrido", "hybrid", "none"),
     Stage("hybrid_minilm", "híbrido + mMiniLM", "hybrid", "minilm"),
     Stage("hybrid_bge", "híbrido + bge", "hybrid", "bge"),
+    # TRAVEL-022: dos rerankers pequeños para la CPU (desvío, Mario 2026-12-08).
+    Stage("hybrid_hs", "híbrido + hs-rerank-1", "hybrid", "hs"),
+    Stage("hybrid_horizon", "híbrido + Horizon", "hybrid", "horizon"),
 )
 STAGES_BY_NAME = {stage.name: stage for stage in STAGES}
+# Las que se miden sin `--stages` (TRAVEL-022, Mario 2026-12-08): el híbrido y los 3 rerankers que tardan ~5 s o
+# menos. bge (25 s por pregunta), BM25 y denso siguen disponibles con `--stages`.
+DEFAULT_STAGES = ("hybrid", "hybrid_minilm", "hybrid_hs", "hybrid_horizon")
 # Se busca solo entre lo que puede ver el cliente, como buscará el agente (desvío del ticket: clase no tiene público).
 AUDIENCE = "cliente"
 # Caracteres del texto de cada pasaje que se guardan en el JSON: bastan para ver de qué habla.
@@ -226,7 +232,7 @@ def print_repeated_failures(runs: dict[str, StageRun]) -> None:
         failed_labels = [STAGES_BY_NAME[stage_name].label for stage_name, rank in ranks.items() if not is_hit(rank)]
         if len(failed_labels) < 2:
             continue
-        where = "en las 5" if len(failed_labels) == len(STAGES) else ", ".join(failed_labels)
+        where = f"en las {len(runs)}" if len(failed_labels) == len(runs) else ", ".join(failed_labels)
         repeated_failures.append((question_id, where, failure_note(ranks)))
     if not repeated_failures:
         return

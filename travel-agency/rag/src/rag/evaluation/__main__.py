@@ -11,12 +11,14 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from contracts.errors import ComponentError
 from rag.constants import INDEX_DIR
 from rag.evaluation.exam import load_exam, view
 from rag.evaluation.measure import (
     AUDIENCE,
+    DEFAULT_STAGES,
     STAGES,
     STAGES_BY_NAME,
     print_category_breakdown,
@@ -44,12 +46,24 @@ def results_path(exam: str, now: datetime) -> Path:
     return path
 
 
+def index_chunking(chunks: list[dict[str, Any]]) -> dict[str, int] | None:
+    """Con qué tamaño y solape se trocearon los Markdown del índice medido (TRAVEL-022): lo llevan sus fragmentos.
+    Un índice de antes de TRAVEL-022 no lo dice: None."""
+    chunked = next((chunk for chunk in chunks if chunk.get("chunk_size")), None)
+    if chunked is None:
+        return None
+    return {"chunk_size": chunked["chunk_size"], "chunk_overlap": chunked["chunk_overlap"]}
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Examen de la búsqueda del RAG: Hit@5, MRR y Hit@20 por etapa.")
     parser.add_argument("--exam", choices=EXAMS, default="battery")
     parser.add_argument("--questions", nargs="*", help="Solo estas preguntas (ids).")
     parser.add_argument(
-        "--stages", nargs="+", choices=list(STAGES_BY_NAME), help="Solo estas etapas (por defecto, las 5)."
+        "--stages",
+        nargs="+",
+        choices=list(STAGES_BY_NAME),
+        help="Solo estas etapas (por defecto, el híbrido, + mMiniLM, + hs y + Horizon).",
     )
     parser.add_argument("--view", action="store_true", help="Enseñar el examen, sin buscar ni cargar modelos.")
     args = parser.parse_args(argv)
@@ -73,7 +87,7 @@ def main(argv: list[str] | None = None) -> None:
         view(questions, exam)
         return
     # Las etapas pedidas, siempre en el orden de `STAGES` (de la más sencilla a la más completa)
-    stages = [stage for stage in STAGES if stage.name in args.stages] if args.stages else list(STAGES)
+    stages = [stage for stage in STAGES if stage.name in (args.stages or DEFAULT_STAGES)]
     print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(stages)} etapas")
     runs = run_stages(questions, INDEX_DIR, stages)
     rows = stage_rows(runs)
@@ -86,6 +100,7 @@ def main(argv: list[str] | None = None) -> None:
         "date": now.strftime("%d/%m/%Y %H:%M"),
         "exam": exam,
         "index_fingerprint": store.fingerprint,
+        "chunking": index_chunking(store.chunks),
         "audience": AUDIENCE,
         "k": TOP_K,
         "stages": rows,

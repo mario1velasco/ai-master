@@ -5,9 +5,10 @@ juntos, así que acierta más, pero es lento: por eso solo reordena los 20 prime
 pasaje que no esté entre ellos.
 
 Como `rerank` de la solución del tema 5 (sesión 3) y de `Ejercicios/rag-tenerife/.../experimentos/rerank.py`:
-`CrossEncoder.predict` sobre los pares y ordenar de mayor a menor. Configurable (desvío): mMiniLM por defecto (el de
-clase, 1,8 s con 20 candidatos en CPU), bge-reranker-v2-m3 (el de `PROYECTO.md`, ~20–30 s) o ninguno; TRAVEL-020
-decide con Hit@k.
+`CrossEncoder.predict` sobre los pares y ordenar de mayor a menor. Configurable (desvío): Horizon por defecto (elegido
+en TRAVEL-022: 48 de 51 con el troceo 1500/200, ~4,5 s con 20 candidatos en CPU), mMiniLM (el de clase, 1,8 s),
+bge-reranker-v2-m3 (el de `PROYECTO.md`, ~24 s), hs-rerank-1 (como Horizon, sobre mmBERT-small, 1,8 s) o ninguno.
+Cada candidato llega con su cabecera y su texto (`indexed_text`), lo mismo que leen BM25 y el denso, como en clase.
 """
 
 from functools import cache
@@ -20,6 +21,9 @@ if TYPE_CHECKING:
 MODELS = {
     "minilm": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
     "bge": "BAAI/bge-reranker-v2-m3",
+    # TRAVEL-022 (desvío, Mario 2026-12-08): dos pequeños sobre mmBERT-small, en/es y 8192 tokens, para la CPU.
+    "hs": "hindsight-ai/hs-rerank-1",
+    "horizon": "Horizon-Labs/multilingual-reranker-small",
 }
 # Candidatos de la fusión que se reordenan (`PROYECTO.md` §4: top-20 al reranker).
 CANDIDATES = 20

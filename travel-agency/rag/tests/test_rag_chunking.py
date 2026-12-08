@@ -1,6 +1,7 @@
 """TRAVEL-017: trocear el Markdown de la fase 4 en fragmentos con su ficha (como `10_corpus.py` del tema 7 S2)."""
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,6 @@ from chunking_markdown import (
     POLICY,
     POLICY_V1,
     SHORT_POLICY,
-    SKIPPED_LEVELS,
     TU_EUROPA,
     add_document,
     html_metadata,
@@ -29,9 +29,13 @@ from chunking_markdown import (
     read_chunks,
     write_document,
 )
+from retrieval_fixtures import FakeEncoder
 
+from rag import search
 from rag.chunking import chunk_corpus
 from rag.chunking.__main__ import main
+from rag.chunking.common import CHUNK_OVERLAP, CHUNK_SIZE
+from rag.indexing import build_index
 
 FIELDS = {
     "id",
@@ -50,6 +54,23 @@ FIELDS = {
 }
 
 
+# Una respuesta de la FAQ de prueba: unas 570 letras, para que el documento pase del tamaño de un trozo.
+ANSWER = "Respuesta de prueba con el plazo, el importe y el canal para pedirlo. " * 8
+
+
+def heading_path_before(body: str, text: str) -> str:
+    """La ruta de títulos («## › ###») abierta donde empieza `text` en `body` (contando un título que sea su primera
+    línea): el sitio que tiene que llevar el trozo."""
+    first_line = text.splitlines()[0]
+    before = body[: body.index(text[:60]) + len(first_line)]
+    path: list[tuple[int, str]] = []
+    for line in before.splitlines():
+        if heading := re.match(r"(#{1,3}) (.+)", line):
+            level = len(heading[1])
+            path = [(lv, n) for lv, n in path if lv < level] + [(level, heading[2])] if level > 1 else []
+    return " › ".join(name for _, name in path)
+
+
 def test_command_chunks_every_document_into_jsonl(
     markdown: Path, chunks_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -62,68 +83,61 @@ def test_command_chunks_every_document_into_jsonl(
     assert f"3 documentos, {len(chunks)} fragmentos" in capsys.readouterr().out
 
 
-def test_pdf_documents_are_chunked_by_page(markdown: Path, chunks_file: Path) -> None:
+def test_short_company_document_is_one_chunk(markdown: Path, chunks_file: Path) -> None:
+    """AC-1 (TRAVEL-022): un documento de `empresa/` más corto que el trozo queda entero en un trozo, con su
+    cabecera y sus «##»; su texto indexado empieza con «título (clave, estado, fecha)», sin sección (el trozo empieza
+    antes del primer «##»)."""
     chunk_corpus(markdown, chunks_file)
 
-    law = [chunk for chunk in read_chunks(chunks_file) if chunk["source"] == "leyes/reglamento_prueba.pdf"]
-    # Una página = un fragmento; la página 3 (400 palabras) sale en dos, 32 líneas + 8, marcadas «(2)».
-    assert [(chunk["page"], chunk["section"]) for chunk in law] == [(1, ""), (2, ""), (3, ""), (3, "(2)")]
-    assert [chunk["citation"] for chunk in law] == [
-        "reglamento_prueba.pdf · pág. 1",
-        "reglamento_prueba.pdf · pág. 2",
-        "reglamento_prueba.pdf · pág. 3",
-        "reglamento_prueba.pdf · pág. 3",
-    ]
-    assert "250 euros" in law[0]["text"]
-    assert "asistencia gratuita" in law[1]["text"]
-    first, second = law[2]["text"].splitlines(), law[3]["text"].splitlines()
-    assert (len(first), len(second)) == (32, 8)
-    assert first[0].startswith("Línea 1 ") and second[-1].startswith("Línea 40 ")
-
-
-def test_markdown_is_cut_by_headings_up_to_h3(markdown: Path, chunks_file: Path) -> None:
-    chunk_corpus(markdown, chunks_file)
-
-    page = [c for c in read_chunks(chunks_file) if c["source"] == "seguridad/exteriores/exteriores_prueba.html"]
-    # La ruta empieza en el «##»: el «#» es el título de la página y, sin texto debajo, no da fragmento.
-    assert [chunk["section"] for chunk in page] == [
-        "Francia",
-        "Francia › Seguridad",
-        "Francia › Direcciones y teléfonos",
-        "Francia › Direcciones y teléfonos (2)",
-    ]
-    assert [chunk["page"] for chunk in page] == [None] * 4
-    _, security, phones, phones_2 = page
-    assert security["citation"] == "exteriores_prueba.html · Francia › Seguridad"
-    # Un «####» no corta: su texto sigue en la sección de su «###».
-    assert "#### En París" in security["text"] and "carteristas" in security["text"]
-    # Más de 320 palabras: se parte por líneas.
-    assert phones["text"].startswith("Teléfono 1 ") and phones_2["text"].splitlines()[-1].startswith("Teléfono 40 ")
-
-
-def test_heading_without_parent_level_starts_its_own_path(markdown: Path, chunks_file: Path) -> None:
-    add_document(markdown, SKIPPED_LEVELS)
-
-    chunk_corpus(markdown, chunks_file)
-
-    sections = [
-        c["section"] for c in read_chunks(chunks_file) if c["source"] == "seguridad/easa/easa_niveles_prueba.html"
-    ]
-    # Del «#» al «###» sin «##»: cada «###» sale solo, no colgado del anterior; bajo un «##», con su ruta.
-    assert sections == ["Lithium batteries", "E-cigarettes", "Liquids › Medicines"]
-
-
-def test_indexed_text_starts_with_context_header(markdown: Path, chunks_file: Path) -> None:
-    chunk_corpus(markdown, chunks_file)
-
-    chunks = {chunk["citation"]: chunk for chunk in read_chunks(chunks_file)}
-    law_page = chunks["reglamento_prueba.pdf · pág. 2"]
-    security = chunks["exteriores_prueba.html · Francia › Seguridad"]
-    # La cabecera de contexto (título del documento y su página o sección) y, debajo, el texto del fragmento.
-    assert law_page["indexed_text"] == ("Reglamento de prueba, derechos de los pasajeros · pág. 2\n" + law_page["text"])
-    assert security["indexed_text"] == (
-        "Exteriores · Recomendaciones de viaje: Prueba · Francia › Seguridad\n" + security["text"]
+    (policy,) = [c for c in read_chunks(chunks_file) if c["source"] == DOCUMENTS[POLICY][0]["source"]]
+    assert policy["text"] == DOCUMENTS[POLICY][1].strip()
+    assert policy["section"] == ""
+    assert policy["citation"] == "cancelacion_prueba.md"
+    assert policy["indexed_text"] == (
+        "Viajes Nimbo · Política de cancelación y reembolsos (POL-CAN-2025-02 v2, vigente, 01/03/2025)\n"
+        + policy["text"]
     )
+
+
+def test_long_document_is_split_with_overlap_and_labelled(markdown: Path, chunks_file: Path) -> None:
+    """AC-2 (TRAVEL-022): un documento largo sale en trozos del tamaño por defecto o menos (1500), cada uno con el
+    final del anterior al principio (200 de solape) y con el último «##»/«###» antes de donde empieza (la ruta desde
+    el «##»)."""
+    body = "# Preguntas frecuentes\n\n" + "".join(
+        f"## {block}\n\n" + "".join(f"### ¿Pregunta {block} {n}?\n\nA {block} {n}: {ANSWER}\n\n" for n in range(1, 5))
+        for block in ("Reservas", "Pagos", "Equipaje")
+    )
+    faq = chunks_of(markdown, chunks_file, "empresa/faq.md", {**DOCUMENTS[POLICY][0], "source": "empresa/faq.md"}, body)
+
+    assert len(faq) >= 3
+    assert all(len(chunk["text"]) <= CHUNK_SIZE for chunk in faq)
+    for previous, chunk in zip(faq, faq[1:], strict=False):
+        # El solape: el trozo empieza con lo último del anterior (el splitter lo toma en piezas enteras, hasta 200).
+        assert chunk["text"].splitlines()[0] in previous["text"][-CHUNK_OVERLAP:]
+    for chunk in faq:
+        assert chunk["section"] == heading_path_before(body, chunk["text"])
+        assert chunk["citation"] == " · ".join(part for part in ("faq.md", chunk["section"]) if part)
+
+
+def test_pdf_pages_do_not_cut_but_are_kept(markdown: Path, chunks_file: Path) -> None:
+    """AC-3 (TRAVEL-022): en un PDF las páginas no cortan: un trozo puede abarcar varias, sin las marcas de página
+    (tampoco los comentarios de PaddleOCR), y guarda su primera y su última página para la cita."""
+    add_document(markdown, HEALTH_GUIDE)
+
+    chunk_corpus(markdown, chunks_file)
+
+    chunks = read_chunks(chunks_file)
+    pdf_chunks = [c for c in chunks if c["page"] is not None]
+    assert not any("<!-- página" in c["text"] or "PaddleOCR" in c["text"] for c in chunks)
+    law = [c for c in pdf_chunks if c["source"] == "leyes/reglamento_prueba.pdf"]
+    # Las págs. 1 y 2 son cortas: el primer trozo sigue en la 3 (400 palabras), que necesita otro trozo.
+    assert [(c["page"], c["last_page"]) for c in law] == [(1, 3), (3, 3)]
+    # El segundo empieza en la pág. 3, que sigue en el artículo 2 (es una ley: su sitio es el artículo, AC-4).
+    assert [c["citation"] for c in law] == [
+        "reglamento_prueba.pdf · págs. 1–3",
+        "reglamento_prueba.pdf · art. 2 · pág. 3",
+    ]
+    assert "250 euros" in law[0]["text"] and "400 euros" in law[0]["text"]
 
 
 def test_company_chunks_carry_code_version_and_owner(markdown: Path, chunks_file: Path) -> None:
@@ -153,14 +167,14 @@ def test_superseded_document_is_marked_with_evidence(markdown: Path, chunks_file
     v1 = [chunk for chunk in chunks if chunk["source"] == POLICY_V1]
     # La v2 dice «Este documento sustituye a POL-CAN-2023-01»: la v1 sale sustituida, con dónde y qué lo dice.
     assert {(c["status"], c["superseded_by"]) for c in v1} == {("sustituido", "POL-CAN-2025-02")}
-    assert {c["superseded_evidence"] for c in v1} == {"cancelacion_prueba.md · Cabecera"}
+    assert {c["superseded_evidence"] for c in v1} == {"cancelacion_prueba.md"}
     assert {c["superseded_mention"] for c in v1} == {"sustituye a POL-CAN-2023-01"}
     assert {c["status"] for c in v2} == {"vigente"}
     # La cabecera del texto indexado lleva (código y versión, estado, fecha), como en clase.
-    v1_section = next(c for c in v1 if c["section"] == "Cancelación de un paquete")
-    assert v1_section["indexed_text"].startswith(
+    (v1_chunk,) = v1
+    assert v1_chunk["indexed_text"].startswith(
         "Viajes Nimbo · Política de cancelación y reembolsos (versión anterior) "
-        "(POL-CAN-2023-01 v1, sustituido, 01/09/2023) · Cancelación de un paquete\n"
+        "(POL-CAN-2023-01 v1, sustituido, 01/09/2023)\n"
     )
 
 
@@ -169,12 +183,12 @@ def test_pdf_lines_and_hyphenated_words_are_joined(markdown: Path, chunks_file: 
 
     law = [chunk for chunk in read_chunks(chunks_file) if chunk["source"] == "leyes/reglamento_prueba.pdf"]
     # «los pasa-» + «jeros recibirán una compensación» + «por valor de 400 euros.»: una frase, una línea.
-    assert law[1]["text"] == (
+    assert (
         "Artículo 2\n"
         "Cuando se haga referencia al presente artículo, los pasajeros recibirán una compensación "
         "por valor de 400 euros.\n"
-        "La compañía aérea ofrecerá asistencia gratuita."
-    )
+        "La compañía aérea ofrecerá asistencia gratuita.\n"
+    ) in law[0]["text"]
     assert not any(re.search(r"\w-\n", chunk["text"]) for chunk in law)
 
 
@@ -186,7 +200,7 @@ def test_pdf_header_and_footer_noise_is_removed(markdown: Path, chunks_file: Pat
 
     texts = {chunk["source"]: chunk["text"] for chunk in read_chunks(chunks_file) if chunk["page"] == 1}
     # DOUE: la cabecera se va; el «ES» que es un dato del texto, lejos de ella, se queda.
-    assert texts["leyes/reglamento_prueba.pdf"].splitlines() == [
+    assert texts["leyes/reglamento_prueba.pdf"].splitlines()[:6] == [
         "REGLAMENTO DE PRUEBA",
         "Artículo 1",
         "Los pasajeros recibirán una compensación por valor de 250 euros.",
@@ -209,30 +223,24 @@ def test_html_page_remnants_are_removed(markdown: Path, chunks_file: Path) -> No
 
     chunk_corpus(markdown, chunks_file)
 
-    chunks = read_chunks(chunks_file)
-
-    def sections(source: str) -> list[str]:
-        return [chunk["section"] for chunk in chunks if chunk["source"] == source]
-
-    # Las secciones que son resto de la página (países, noticias, «Contacta», migas) no dan fragmento.
-    assert sections("salud/tueuropa_prueba.html") == [
-        "Cabecera",
-        "Solicitar la tarjeta sanitaria europea (TSE)",
-        "¿Necesitas recurrir a los servicios de asistencia?",
-    ]
-    assert sections("seguridad/exteriores/exteriores_prueba_italia.html") == ["Italia"]
-    assert sections("seguridad/aesa/aesa_prueba.html") == ["¿Qué no puedo transportar como equipaje de mano?"]
-    assert sections("seguridad/easa/easa_prueba.html") == ["Cabecera"]
-    texts = {chunk["citation"]: chunk["text"] for chunk in chunks}
+    texts = {chunk["source"]: chunk["text"] for chunk in read_chunks(chunks_file)}
+    # Las secciones que son resto de la página (países, noticias, «Contacta», migas) no entran en el texto.
+    europa = texts["salud/tueuropa_prueba.html"]
+    assert "Elegir país" not in europa and "Austria" not in europa
+    assert "## Solicitar la tarjeta sanitaria europea (TSE)" in europa
+    italy = texts["seguridad/exteriores/exteriores_prueba_italia.html"]
+    assert "Más información" not in italy and "Albares" not in italy
+    aesa = texts["seguridad/aesa/aesa_prueba.html"]
+    assert "Los líquidos, en envases de 100 ml o menos." in aesa
+    assert not any(remnant in aesa for remnant in ("No encuentras", "Preguntas frecuentes", "Contacta"))
+    easa = texts["seguridad/easa/easa_prueba.html"]
+    assert "You are here" not in easa and "[Home]" not in easa
+    assert "Some items are forbidden on board." in easa
     # «Compartir esta página» y lo que le sigue se van; lo de antes, en la misma sección, se queda.
-    assert texts["tueuropa_prueba.html · ¿Necesitas recurrir a los servicios de asistencia?"] == (
-        "Última comprobación: 16/09/2026"
-    )
+    assert europa.endswith("Última comprobación: 16/09/2026")
     # Del icono de enlace externo se va el comentario; el enlace y su texto se quedan.
-    italy = texts["exteriores_prueba_italia.html · Italia"]
     assert "[Registro de viajeros" in italy and "registroviajeros.exteriores.gob.es" in italy
     assert "Se abre en ventana nueva (" not in italy
-    assert texts["easa_prueba.html · Cabecera"].startswith("Some items are forbidden on board.")
 
 
 def test_parts_without_text_give_no_chunk(markdown: Path, chunks_file: Path) -> None:
@@ -242,10 +250,10 @@ def test_parts_without_text_give_no_chunk(markdown: Path, chunks_file: Path) -> 
     chunk_corpus(markdown, chunks_file)
 
     chunks = read_chunks(chunks_file)
-    # La página 2 solo tiene ruido del BOE y la 3 está vacía: ninguna da fragmento.
-    assert [c["page"] for c in chunks if c["source"] == "leyes/rdl_paginas_vacias_prueba.pdf"] == [1]
-    # La cabecera de empresa/ (15 palabras, menos de 25) y «## Equipaje especial», sin texto, tampoco.
-    assert [c["section"] for c in chunks if c["source"] == SHORT_POLICY] == ["Equipaje de mano"]
+    # La página 2 solo tiene ruido del BOE y la 3 está vacía: no aportan texto ni páginas al trozo.
+    law = [c for c in chunks if c["source"] == "leyes/rdl_paginas_vacias_prueba.pdf"]
+    assert [(c["page"], c["last_page"]) for c in law] == [(1, 1)]
+    assert "BOLETÍN" not in law[0]["text"]
     assert all(chunk["text"].strip() for chunk in chunks)
 
 
@@ -314,14 +322,16 @@ def test_markdown_without_valid_front_matter_stops_without_half_written_jsonl(
     assert list(chunks_file.parent.iterdir()) == [chunks_file]
 
 
-def test_short_header_gives_no_chunk_in_any_document(markdown: Path, chunks_file: Path) -> None:
+def test_short_header_stays_inside_the_document_chunk(markdown: Path, chunks_file: Path) -> None:
+    """TRAVEL-022: la cabecera ya no es un fragmento aparte (en TRAVEL-017, si tenía menos de 25 palabras, se
+    descartaba): va en el trozo con el resto del documento, como cualquier otra parte del texto."""
     add_document(markdown, BANNER_PAGE)
 
     chunk_corpus(markdown, chunks_file)
 
-    # Como `leer_md` de clase: la cabecera de menos de 25 palabras (aquí, solo el banner) no da fragmento.
-    sections = [c["section"] for c in read_chunks(chunks_file) if c["source"].endswith("exteriores_prueba_grecia.html")]
-    assert sections == ["Grecia"]
+    (greece,) = [c for c in read_chunks(chunks_file) if c["source"].endswith("exteriores_prueba_grecia.html")]
+    assert greece["text"].startswith("# Detalle recomendaciones de viaje")
+    assert "Se recomienda viajar con el DNI" in greece["text"]
 
 
 def test_invisible_format_characters_are_removed(markdown: Path, chunks_file: Path) -> None:
@@ -330,21 +340,30 @@ def test_invisible_format_characters_are_removed(markdown: Path, chunks_file: Pa
 
     chunk_corpus(markdown, chunks_file)
 
-    texts = {chunk["citation"]: chunk["text"] for chunk in read_chunks(chunks_file)}
+    texts = {chunk["source"]: chunk["text"] for chunk in read_chunks(chunks_file)}
     # Sin los U+200B, «Alemania» y «desconocimiento» se pueden encontrar; el guion blando sigue uniendo «pasajeros».
-    assert texts["exteriores_prueba_alemania.html · Alemania"] == (
+    assert texts["seguridad/exteriores/exteriores_prueba_alemania.html"].endswith(
         "Para entrar en Alemania basta el DNI, pero por desconocimiento se viaja con pasaporte."
     )
-    assert texts["ley_invisibles_prueba.pdf · pág. 1"] == "Artículo 1\nLos pasajeros recibirán la compensación."
+    assert texts["leyes/ley_invisibles_prueba.pdf"] == "Artículo 1\nLos pasajeros recibirán la compensación."
 
 
 # Revisión de código del cierre (2026-12-04): un caso por hallazgo, con documentos escritos aquí mismo.
 
 
-def chunks_of(markdown: Path, chunks_file: Path, relative: str, metadata: dict[str, Any], body: str) -> list[dict]:
-    """Trocea `markdown/` con un documento más y devuelve los fragmentos de ese documento."""
+def chunks_of(
+    markdown: Path,
+    chunks_file: Path,
+    relative: str,
+    metadata: dict[str, Any],
+    body: str,
+    chunk_size: int = CHUNK_SIZE,
+    chunk_overlap: int = CHUNK_OVERLAP,
+) -> list[dict]:
+    """Trocea `markdown/` con un documento más (con ese tamaño y solape) y devuelve los fragmentos de ese
+    documento."""
     write_document(markdown, relative, metadata, body)
-    chunk_corpus(markdown, chunks_file)
+    chunk_corpus(markdown, chunks_file, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
     return [chunk for chunk in read_chunks(chunks_file) if chunk["source"] == metadata["source"]]
 
 
@@ -383,17 +402,18 @@ def test_subsections_of_a_remnant_section_are_remnants_too(markdown: Path, chunk
         "## Más información\n\n### Noticia\n\nNoticia uno.\n\n## Otra sección\n\nOtro texto.\n"
     )
     metadata = html_metadata("seguridad/exteriores/grecia.html", "seguridad")
-    sections = [
-        c["section"] for c in chunks_of(markdown, chunks_file, "seguridad/exteriores/grecia.md", metadata, body)
-    ]
-    assert sections == ["Grecia", "Otra sección"]
+    (greece,) = chunks_of(markdown, chunks_file, "seguridad/exteriores/grecia.md", metadata, body)
+    assert "Noticia" not in greece["text"] and "Más información" not in greece["text"]
+    assert "## Grecia\n\nTexto del país." in greece["text"] and "## Otra sección\n\nOtro texto." in greece["text"]
 
 
 def test_accordion_text_is_removed_from_headings(markdown: Path, chunks_file: Path) -> None:
     body = "# Preguntas\n\n### ¿Quién decide si es «necesario»? Abrir Cerrar\n\nEl médico del país.\n"
     metadata = html_metadata("salud/tueuropa_faq.html", "salud")
-    (faq,) = chunks_of(markdown, chunks_file, "salud/tueuropa_faq.md", metadata, body)
-    assert faq["citation"] == "tueuropa_faq.html · ¿Quién decide si es «necesario»?"
+    chunks = chunks_of(markdown, chunks_file, "salud/tueuropa_faq.md", metadata, body, chunk_size=40, chunk_overlap=0)
+    (answer,) = [chunk for chunk in chunks if chunk["text"] == "El médico del país."]
+    assert answer["citation"] == "tueuropa_faq.html · ¿Quién decide si es «necesario»?"
+    assert not any("Abrir Cerrar" in chunk["text"] for chunk in chunks)
 
 
 @pytest.mark.parametrize(
@@ -437,7 +457,7 @@ def test_company_document_without_code_has_no_key(markdown: Path, chunks_file: P
     body = "# Viajes Nimbo · Nota\nResponsable: Atención al cliente\n\n## Aviso\n\nTexto del aviso.\n"
     (note,) = chunks_of(markdown, chunks_file, "empresa/sin_codigo.md", metadata, body)
     assert note["key"] is None
-    assert note["indexed_text"].startswith("Viajes Nimbo · Nota · Aviso\n")
+    assert note["indexed_text"].startswith("Viajes Nimbo · Nota\n")
 
 
 # Los Parquet reales de tabiji (en git, CC BY 4.0), como en `test_rag_chunking_tabiji.py`.
@@ -467,3 +487,213 @@ def test_chunks_carry_audience(markdown: Path, chunks_file: Path) -> None:
     outside = [c for c in chunks if c["folder"] != "empresa"]
     assert {c["folder"] for c in outside} == {"leyes", "seguridad", "general"}
     assert {c["audience"] for c in outside} == {"cliente"}
+
+
+# Las leyes y la guía de Sanidad (TRAVEL-022), con líneas de más de 80 caracteres: con trozos de 150 y sin solape,
+# cada línea sale en su trozo, y se ve la etiqueta de cada sitio.
+LINE = "texto de relleno del apartado para que la línea pase de ochenta caracteres y salga sola"
+SMALL_SIZE = 150
+RDL_BODY = (
+    "<!-- página 1 -->\n"
+    "LIBRO PRIMERO. Disposiciones generales . . . . . . . . . . . . . . . . . . . . . . . . . . 5\n"
+    f"Primera línea de la ley, {LINE}.\n"
+    "<!-- página 2 -->\n"
+    "LIBRO CUARTO\n"
+    "Viajes combinados y servicios de viaje vinculados\n"
+    "BOLETÍN OFICIAL DEL ESTADO\n"
+    "LEGISLACIÓN CONSOLIDADA\n"
+    "Página 2\n"
+    "<!-- página 3 -->\n"
+    "TÍTULO II\n"
+    "Viajes combinados\n"
+    "CAPÍTULO IV\n"
+    "Ejecución del viaje combinado\n"
+    "Artículo 161.  Responsabilidad por la ejecución del viaje combinado y derecho de\n"
+    "resarcimiento.\n"
+    f"1. Los organizadores responderán, {LINE}.\n"
+    "Disposición transitoria primera.  Garantía comercial.\n"
+    f"Lo dispuesto en esta disposición, {LINE}.\n"
+)
+DIRECTIVE_BODY = (
+    "<!-- página 1 -->\n"
+    "Considerando lo siguiente:\n"
+    f"(1) Los viajes combinados, {LINE}.\n"
+    "CAPÍTULO III\n"
+    "MODIFICACIONES DEL CONTRATO DE VIAJE COMBINADO ANTES DEL INICIO DEL VIAJE\n"
+    "Artículo 12\n"
+    "Terminación del contrato de viaje combinado y derecho de desistimiento antes del inicio del viaje\n"
+    f"1. Los Estados miembros garantizarán, {LINE}.\n"
+    "<!-- página 2 -->\n"
+    "ANEXO I\n"
+    "Parte A\n"
+    f"Formulario de información normalizada, {LINE}.\n"
+    "Artículo 2, apartado 1\n"
+    f"Otra fila de la tabla de correspondencias, {LINE}.\n"
+)
+REGULATION_BODY = (
+    f"<!-- página 1 -->\nArtículo 7\nDerecho a compensación\n1. Los pasajeros recibirán una compensación, {LINE}.\n"
+)
+
+
+def section_with(chunks: Iterable[dict[str, Any]], phrase: str) -> str:
+    """El sitio del único trozo que contiene la frase."""
+    (chunk,) = [chunk for chunk in chunks if phrase in chunk["text"]]
+    return chunk["section"]
+
+
+def law_chunks(markdown: Path, chunks_file: Path, name: str, body: str) -> dict[str, dict[str, Any]]:
+    """Los trozos de una ley de prueba (trozos de una línea), por el principio de su texto."""
+    metadata = pdf_metadata(f"leyes/{name}.pdf", "leyes")
+    chunks = chunks_of(
+        markdown, chunks_file, f"leyes/{name}.md", metadata, body, chunk_size=SMALL_SIZE, chunk_overlap=0
+    )
+    return {chunk["text"][:30]: chunk for chunk in chunks}
+
+
+def test_law_place_is_the_path_with_names(markdown: Path, chunks_file: Path) -> None:
+    """AC-4 (TRAVEL-022): en una ley, el sitio es la ruta con sus nombres: Libro · Título · Capítulo · Artículo en el
+    RDL (a través del salto de página y del pie del BOE), Capítulo · Artículo en la Directiva (nombres debajo, en
+    mayúsculas el del capítulo) y Artículo en los Reglamentos. La cita lleva solo el artículo."""
+    rdl = law_chunks(markdown, chunks_file, "rdl_prueba", RDL_BODY)["1. Los organizadores responder"]
+    directive = law_chunks(markdown, chunks_file, "directiva_prueba", DIRECTIVE_BODY)["1. Los Estados miembros garant"]
+    regulation = law_chunks(markdown, chunks_file, "reglamento_prueba_7", REGULATION_BODY)[
+        "1. Los pasajeros recibirán una"
+    ]
+
+    assert rdl["section"] == (
+        "Libro cuarto. Viajes combinados y servicios de viaje vinculados · Título II. Viajes combinados · "
+        "Capítulo IV. Ejecución del viaje combinado · Artículo 161. Responsabilidad por la ejecución del viaje "
+        "combinado y derecho de resarcimiento"
+    )
+    assert rdl["citation"] == "rdl_prueba.pdf · art. 161 · pág. 3"
+    assert rdl["indexed_text"].startswith(f"Documento de prueba leyes/rdl_prueba.pdf · {rdl['section']}\n")
+    assert directive["section"] == (
+        "Capítulo III. Modificaciones del contrato de viaje combinado antes del inicio del viaje · Artículo 12. "
+        "Terminación del contrato de viaje combinado y derecho de desistimiento antes del inicio del viaje"
+    )
+    assert regulation["section"] == "Artículo 7. Derecho a compensación"
+
+
+def test_what_is_not_law_structure_stays_out_of_the_path(markdown: Path, chunks_file: Path) -> None:
+    """AC-10 (TRAVEL-022): el índice del RDL no abre ninguna ruta; los considerandos llevan «Considerandos»; un anexo
+    cierra la ruta («Anexo I · Parte A») y una fila «Artículo 2, apartado 1» de su tabla no es un artículo; una
+    disposición del final ya no lleva la ruta del Libro cuarto."""
+    rdl = law_chunks(markdown, chunks_file, "rdl_prueba", RDL_BODY)
+    directive = law_chunks(markdown, chunks_file, "directiva_prueba", DIRECTIVE_BODY)
+
+    assert rdl["Primera línea de la ley, texto"]["section"] == ""
+    assert rdl["Lo dispuesto en esta disposici"]["section"] == "Disposición transitoria primera. Garantía comercial"
+    assert section_with(directive.values(), "(1) Los viajes combinados") == "Considerandos"
+    assert directive["Formulario de información norm"]["section"] == "Anexo I · Parte A"
+    assert directive["Otra fila de la tabla de corre"]["section"] == "Anexo I · Parte A"
+    assert (
+        directive["Otra fila de la tabla de corre"]["citation"] == "directiva_prueba.pdf · Anexo I · Parte A · pág. 2"
+    )
+
+
+def test_health_guide_place_is_part_and_theme(markdown: Path, chunks_file: Path) -> None:
+    """AC-5 (TRAVEL-022): en Sanidad, el título que el OCR repite al principio de cada página («Antes del viaje») es
+    la parte, y el último que no se repite es el tema: «Antes del viaje · Prevención del DENGUE…» (opción C)."""
+    body = (
+        "<!-- página 24 · PaddleOCR-VL-1.6 · sin revisar -->\n"
+        "## Antes del viaje\n"
+        "## Prevención del DENGUE, CHIKUNGUNYA y VIRUS ZIKA\n"
+        f"El dengue se transmite por mosquitos, {LINE}.\n"
+        "<!-- página 26 · PaddleOCR-VL-1.6 · sin revisar -->\n"
+        "LA SALUD TAMBIÉN VIAJA\n"
+        "## Antes del viaje\n"
+        f"El virus Chikungunya se transmite por mosquitos del género Aedes, {LINE}.\n"
+    )
+    metadata = pdf_metadata("salud/sanidad_prueba.pdf", "salud", method="paddleocr-vl", reviewed=False)
+    chunks = chunks_of(
+        markdown, chunks_file, "salud/sanidad_prueba.md", metadata, body, chunk_size=SMALL_SIZE, chunk_overlap=0
+    )
+
+    (chikungunya,) = [chunk for chunk in chunks if chunk["text"].startswith("El virus Chikungunya")]
+    assert chikungunya["section"] == "Antes del viaje · Prevención del DENGUE, CHIKUNGUNYA y VIRUS ZIKA"
+    assert chikungunya["citation"] == "sanidad_prueba.pdf · Prevención del DENGUE, CHIKUNGUNYA y VIRUS ZIKA · pág. 26"
+
+
+def test_chunk_size_and_overlap_are_options(markdown: Path, chunks_file: Path) -> None:
+    """AC-6 (TRAVEL-022): `--chunk-size` y `--chunk-overlap` cambian el troceo del Markdown (no el de tabiji), y
+    cada trozo lleva con qué tamaño y solape salió; sin ellos, 1500/200."""
+    long_body = "# Guía\n\n" + "".join(f"## Apartado {n}\n\nA {n}: {ANSWER}\n\n" for n in range(1, 10))
+    write_document(markdown, "salud/guia_larga.md", html_metadata("salud/guia_larga.html", "salud"), long_body)
+    default_file, small_file = chunks_file.with_name("default.jsonl"), chunks_file.with_name("small.jsonl")
+
+    main(["--markdown", str(markdown), "--out", str(default_file), "--only", "markdown"])
+    main(["--markdown", str(markdown), "--out", str(small_file), "--only", "markdown"] + SIZE_1000)
+
+    default, small = read_chunks(default_file), read_chunks(small_file)
+    assert {(c["chunk_size"], c["chunk_overlap"]) for c in default} == {(1500, 200)}
+    assert {(c["chunk_size"], c["chunk_overlap"]) for c in small} == {(1000, 150)}
+    assert max(len(c["text"]) for c in default) > 1000
+    assert max(len(c["text"]) for c in small) <= 1000
+
+
+SIZE_1000 = ["--chunk-size", "1000", "--chunk-overlap", "150"]
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        (["--chunk-size", "1500", "--chunk-overlap", "2000"], r"--chunk-overlap .* \(2000 con 1500\)"),
+        (["--chunk-size", "1500", "--chunk-overlap", "1500"], r"--chunk-overlap .* \(1500 con 1500\)"),
+        (["--chunk-size", "0"], r"--chunk-size tiene que ser mayor que 0 \(es 0\)"),
+        (["--chunk-size", "-5"], r"--chunk-size tiene que ser mayor que 0 \(es -5\)"),
+    ],
+    ids=["overlap_bigger", "overlap_equal", "size_zero", "size_negative"],
+)
+def test_impossible_size_or_overlap_stops_without_writing(
+    options: list[str], message: str, markdown: Path, chunks_file: Path
+) -> None:
+    """AC-14 (TRAVEL-022): un solape mayor o igual que el tamaño, o un tamaño de 0 o menos, paran el comando con un
+    mensaje que dice qué valor está mal, y `chunks.jsonl` no cambia."""
+    chunks_file.parent.mkdir(parents=True)
+    chunks_file.write_text('{"id": 0}\n', encoding="utf-8")
+
+    with pytest.raises(SystemExit, match=message):
+        main(["--markdown", str(markdown), "--out", str(chunks_file), "--only", "markdown", *options])
+
+    assert chunks_file.read_text(encoding="utf-8") == '{"id": 0}\n'
+
+
+def test_heading_path_labels_like_sections(markdown: Path, chunks_file: Path) -> None:
+    """AC-2 (TRAVEL-022), la ruta de títulos de TRAVEL-017: un «###» sin «##» encima sale solo, uno bajo un «##» va
+    con su ruta, y un «####» no cambia el sitio."""
+    body = (
+        f"# Dangerous Goods\n\n### Lithium batteries\n\nSpare batteries go in cabin baggage, {LINE}.\n\n"
+        f"## Liquids\n\n### Medicines\n\nMedicines are allowed in cabin baggage, {LINE}.\n\n"
+        f"#### Insulin\n\nInsulin pens are allowed too, {LINE}.\n"
+    )
+    metadata = html_metadata("seguridad/easa/niveles.html", "seguridad")
+    chunks = chunks_of(
+        markdown, chunks_file, "seguridad/easa/niveles.md", metadata, body, chunk_size=SMALL_SIZE, chunk_overlap=0
+    )
+
+    assert section_with(chunks, "Spare batteries") == "Lithium batteries"
+    assert section_with(chunks, "Medicines are allowed") == "Liquids › Medicines"
+    assert section_with(chunks, "Insulin pens") == "Liquids › Medicines"
+
+
+def test_current_document_added_brings_the_policy(
+    markdown: Path, chunks_file: Path, tmp_path: Path, fake_encoder: FakeEncoder
+) -> None:
+    """AC-12 (TRAVEL-022): la regla «sustituye a» sigue marcando la v1, y cuando una búsqueda la devuelve, el vigente
+    que se añade (`nuevos[:1]` de `12_buscar.py`) es el primer trozo de la v2: con la política, no solo su cabecera."""
+    add_document(markdown, POLICY_V1)
+    chunk_corpus(markdown, chunks_file)
+    build_index(chunks_file, tmp_path / "index")
+
+    result = search(
+        "Con más de 15 días de antelación la cancelación no tiene coste",
+        mode="lexical",
+        reranker="none",
+        k=1,
+        index_dir=tmp_path / "index",
+    )
+
+    found, added = result.hits
+    assert (found.source, found.status, added.added) == (POLICY_V1, "sustituido", True)
+    assert added.source == DOCUMENTS[POLICY][0]["source"]
+    assert "## Cancelación de un paquete\nLa penalización depende de los días" in added.text

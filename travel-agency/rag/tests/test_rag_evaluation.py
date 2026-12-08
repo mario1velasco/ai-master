@@ -7,11 +7,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from retrieval_fixtures import CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
+from retrieval_fixtures import CHUNKS, CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
 
 from contracts.rag import RagHit
 from rag.evaluation.__main__ import main
 from rag.evaluation.evaluate import rank_of
+from rag.evaluation.exam import load_exam
 from rag.evaluation.measure import (
     STAGES,
     StageRun,
@@ -22,6 +23,10 @@ from rag.evaluation.measure import (
 )
 from rag.indexing import build_index
 from rag.retrieval.search import to_hit
+
+# Las 5 etapas de TRAVEL-020, con BM25 y denso: desde TRAVEL-022 ya no son las de por defecto, y los tests que miran
+# sus cifras las piden con `--stages`.
+TRAVEL_020_STAGES = ["--stages", "bm25", "dense", "hybrid", "hybrid_minilm", "hybrid_bge"]
 
 
 def as_hit(chunk: dict[str, Any]) -> RagHit:
@@ -178,7 +183,7 @@ def test_metrics_follow_class_formulas() -> None:
 def test_battery_prints_one_row_per_stage(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """AC-1: una fila por etapa, como la tabla de `14_evaluar_rag.py`: aciertos en los 5 primeros, MRR, Hit@20, ms por
     pregunta y los ids que fallan. Mientras mide, una línea por pregunta con su puesto en cada etapa."""
-    main([])
+    main(TRAVEL_020_STAGES)
 
     out = capsys.readouterr().out
     assert "🧪 Examen «battery»: 3 preguntas × 5 etapas" in out
@@ -252,7 +257,7 @@ def test_searches_like_the_agent(evaluation_dir: Path) -> None:
 def test_breakdown_by_category(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """AC-4: para cada etapa, cuántas preguntas de cada categoría tienen la fuente esperada entre los 5 primeros
     (`print_breakdown` del paquete `evaluation/`, como text2sql y el agente)."""
-    main([])
+    main(TRAVEL_020_STAGES)
 
     out = capsys.readouterr().out
     for label in ["BM25", "denso", "híbrido", "híbrido + mMiniLM", "híbrido + bge"]:
@@ -270,11 +275,11 @@ def test_results_saved_without_overwriting(evaluation_dir: Path) -> None:
     cada etapa con los ids de sus fallos, y en cada pregunta, por etapa, el puesto de su fuente esperada, si acierta y
     los 5 pasajes que salieron (cita, si es esperado, nota y texto)."""
     results_dir = evaluation_dir / "results"
-    main([])
+    main(TRAVEL_020_STAGES)
     [first_file] = list(results_dir.iterdir())
     first_content = first_file.read_bytes()
 
-    main([])
+    main(TRAVEL_020_STAGES)
 
     assert len(list(results_dir.iterdir())) == 2
     assert first_file.read_bytes() == first_content
@@ -340,7 +345,7 @@ def test_final_test_is_measured_apart(evaluation_dir: Path, capsys: pytest.Captu
 
     main(["--exam", "final_test"])
 
-    assert "🧪 Examen «final_test»: 1 preguntas × 5 etapas" in capsys.readouterr().out
+    assert "🧪 Examen «final_test»: 1 preguntas × 4 etapas" in capsys.readouterr().out
     results_file, saved = read_only_result(evaluation_dir)
     assert results_file.name.startswith("final_test_")
     assert saved["exam"] == "final_test"
@@ -349,7 +354,7 @@ def test_final_test_is_measured_apart(evaluation_dir: Path, capsys: pytest.Captu
 
 def test_questions_option_measures_only_those(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """AC-9: `--questions R01 R03` mide solo esas dos preguntas, en las 5 etapas (`--questions` de text2sql)."""
-    main(["--questions", "R01", "R03"])
+    main(["--questions", "R01", "R03", *TRAVEL_020_STAGES])
 
     out = capsys.readouterr().out
     assert "🧪 Examen «battery»: 2 preguntas × 5 etapas" in out
@@ -452,7 +457,7 @@ def test_text_sources_in_the_index_are_measured(evaluation_dir: Path) -> None:
     text_exam[1]["sources"] = ["reglamento_ce_261_2004.pdf#derecho a compensacion"]
     (evaluation_dir / "exams" / "battery.json").write_text(json.dumps(text_exam, ensure_ascii=False), "utf-8")
 
-    main([])
+    main(TRAVEL_020_STAGES)
 
     _, result = read_only_result(evaluation_dir)
     ranks = {
@@ -513,4 +518,58 @@ def test_measure_is_deterministic_and_uses_no_llm(evaluation_dir: Path, log_dir:
         for events_file in (log_dir / "rag").iterdir()
         for line in events_file.read_text(encoding="utf-8").splitlines()
     ]
-    assert event_names == ["rag.search"] * (2 * len(EXAM) * 5)
+    assert event_names == ["rag.search"] * (2 * len(EXAM) * 4)
+
+
+def test_default_stages_and_new_rerankers(evaluation_dir: Path, fake_reranker: list[str]) -> None:
+    """AC-9 (TRAVEL-022): sin `--stages` se miden el híbrido y los 3 rerankers que tardan ~5 s o menos, y las
+    etapas nuevas buscan con hs-rerank-1 (`hs`) y Horizon (`horizon`). bge, BM25 y denso siguen con `--stages`."""
+    main([])
+
+    _, saved = read_only_result(evaluation_dir)
+    assert list(saved["stages"]) == ["hybrid", "hybrid_minilm", "hybrid_hs", "hybrid_horizon"]
+    assert saved["stages"]["hybrid_hs"]["label"] == "híbrido + hs-rerank-1"
+    assert saved["stages"]["hybrid_horizon"]["label"] == "híbrido + Horizon"
+    assert set(fake_reranker) == {"minilm", "hs", "horizon"}
+
+
+def test_result_says_how_the_index_was_chunked(evaluation_dir: Path) -> None:
+    """AC-7 (TRAVEL-022): el JSON de resultados lleva el tamaño y el solape del troceo del índice medido, además de su
+    huella; con un índice de antes de TRAVEL-022 (sin esos datos), null."""
+    chunked = [chunk | {"chunk_size": 1500, "chunk_overlap": 200} for chunk in CHUNKS]
+    build_index(write_chunks(evaluation_dir / "chunks_1500.jsonl", chunked), evaluation_dir / "index")
+
+    main(["--stages", "hybrid"])
+    _, saved = read_only_result(evaluation_dir)
+
+    assert saved["chunking"] == {"chunk_size": 1500, "chunk_overlap": 200}
+    assert saved["index_fingerprint"]
+
+
+def test_result_of_an_old_index_has_no_chunking(evaluation_dir: Path) -> None:
+    """AC-7 (TRAVEL-022): un índice de antes de TRAVEL-022 no dice con qué troceo se hizo: `chunking` es null."""
+    main(["--stages", "hybrid"])
+
+    _, saved = read_only_result(evaluation_dir)
+    assert saved["chunking"] is None
+
+
+def test_page_source_hits_a_passage_spanning_that_page() -> None:
+    """AC-13 (TRAVEL-022): «archivo#88» acierta con un trozo que abarca las págs. 87–88 (las páginas ya no cortan), y
+    no con uno de las 85–86."""
+    spanning = fragment(9, "leyes/rdl_1_2007_consolidado.pdf", "", "Artículo 161.", page=87, last_page=88)
+    before = fragment(10, "leyes/rdl_1_2007_consolidado.pdf", "", "Artículo 158.", page=85, last_page=86)
+
+    assert rank_of([as_hit(before), as_hit(spanning)], ["rdl_1_2007_consolidado.pdf#88"]) == 2
+    assert rank_of([as_hit(before)], ["rdl_1_2007_consolidado.pdf#87"]) is None
+
+
+def test_page_source_inside_a_passage_is_in_the_index(tmp_path: Path) -> None:
+    """AC-13 (TRAVEL-022): al comprobar el examen, una fuente «archivo#88» está en el índice si algún trozo de ese
+    archivo abarca la pág. 88 (aunque empiece en la 87)."""
+    exam_file = tmp_path / "battery.json"
+    exam = [{"id": "R01", "category": "leyes", "question": "¿Y el art. 161?", "sources": ["rdl.pdf#88"]}]
+    exam_file.write_text(json.dumps(exam, ensure_ascii=False), encoding="utf-8")
+    chunks = [fragment(0, "leyes/rdl.pdf", "", "Artículo 161.", page=87, last_page=88)]
+
+    assert [question["id"] for question in load_exam(exam_file, chunks)] == ["R01"]
