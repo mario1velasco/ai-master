@@ -5,8 +5,9 @@ que salen los pasajes con los que se responde. Lo más importante está en **[`e
 **[`indexing/`](indexing/)** y **[`retrieval/`](retrieval/)** (TRAVEL-019).
 
 > Para ejecutar los comandos y ver el formato de `chunks.jsonl`, mira [`rag/README.md`](../../README.md). Para las
-> decisiones (por qué FAISS, por qué CPU, por qué mMiniLM), [`PROYECTO.md`](../../../PROYECTO.md) §4 y §5 y el ticket
-> [TRAVEL-019](../../../docs/tickets/TRAVEL-019-indice-busqueda-hibrida.md).
+> decisiones (por qué FAISS, por qué CPU, por qué Horizon y 1500/200), [`PROYECTO.md`](../../../PROYECTO.md) §4 y §5 y los
+> tickets [TRAVEL-019](../../../docs/tickets/TRAVEL-019-indice-busqueda-hibrida.md) y
+> [TRAVEL-022](../../../docs/tickets/TRAVEL-022-trocear-por-caracteres.md).
 
 ## Índice
 
@@ -79,7 +80,7 @@ TRAVEL-021.
 | `constants.py` | Dónde guarda cada paso lo que produce (rutas) y cómo se llaman sus archivos, en un solo sitio | — |
 | `utils.py` | Leer y escribir esos archivos: `write_via_temp_file`, `write_chunks`, `read_chunks` (solo biblioteca estándar) | — |
 | `conversion/` | Original (PDF, HTML…) → Markdown con su ficha | TRAVEL-015, 016 |
-| `chunking/` | Markdown y tabiji → fragmentos con ficha (`chunks.jsonl`) | TRAVEL-017, 018 |
+| `chunking/` | Markdown y tabiji → fragmentos con ficha (`chunks.jsonl`); desde TRAVEL-022, trozos de 1500/200 caracteres con el título y el sitio donde empiezan | TRAVEL-017, 018, 022 |
 | **`embeddings.py`** | Texto → vector (bge-m3). Lo usan indexar y buscar | TRAVEL-019 |
 | **`indexing/index.py`** | `build_index()`: los vectores a FAISS, con la ficha al lado | TRAVEL-019 |
 | **`indexing/__main__.py`** | El comando `python -m rag.indexing` | TRAVEL-019 |
@@ -236,11 +237,16 @@ directamente.
 cross-encoder lee **la pregunta y el pasaje juntos** y les da una nota: acierta más, pero es lento, así que solo
 reordena los 20 primeros. No puede rescatar un pasaje que no esté entre esos 20.
 
-| Opción | Modelo | 20 candidatos en CPU |
-|---|---|---|
-| `minilm` (por defecto) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (el de clase) | 1,6 s (medido) |
-| `bge` | `BAAI/bge-reranker-v2-m3` (el de `PROYECTO.md`) | 15,7 s (medido) |
-| `none` | — | 0 s |
+| Opción | Modelo | 20 candidatos en CPU (troceo 1500/200) | Aciertos (51) |
+|---|---|---|---|
+| `horizon` (por defecto, TRAVEL-022) | `Horizon-Labs/multilingual-reranker-small` (mmBERT-small, 8192 tokens) | 4,5 s | **48** |
+| `minilm` | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (el de clase) | 1,8 s | 44 |
+| `hs` | `hindsight-ai/hs-rerank-1` (mmBERT-small, 8192 tokens) | 1,8 s | 46 |
+| `bge` | `BAAI/bge-reranker-v2-m3` (el de `PROYECTO.md`) | ~25 s | — |
+| `none` | — | 0 s | 42 |
+
+Los aciertos son los del examen de TRAVEL-020 (Hit@5 de 51 preguntas); la elección, en
+[`evaluation/exams/results/resultados_analisis.md`](evaluation/exams/results/resultados_analisis.md) (D15).
 
 **`search.py` — `search()`.** Junta todo y añade tres cosas: el filtro de público, la regla del documento sustituido
 y las métricas. Es lo único que se usa desde fuera (`from rag import search`).
@@ -274,8 +280,8 @@ Con los valores por defecto: `rag.search("¿Qué compensación tengo si el vuelo
               ▼ fusion.reciprocal_rank_fusion → top-20
    [(812, 0.0325), (377, 0.0325), (40, 0.0161), …]        → search_ms
 
-⑤ RERANKER (reranker="minilm")                        rerank.py
-   minilm.predict([(pregunta, texto_812), (pregunta, texto_377), … los 20])
+⑤ RERANKER (reranker="horizon")                       rerank.py
+   horizon.predict([(pregunta, texto_812), (pregunta, texto_377), … los 20])
    → reordena por nota y se queda con k=5             → rerank_ms
    [(377, 7.9), (812, 6.1), (91, 2.3), (40, 1.8), (12, 0.4)]
    cada uno recuerda su puesto antes (initial_rank): 377 era el 2.º, 812 el 1.º…
@@ -306,14 +312,14 @@ Con los valores por defecto: `rag.search("¿Qué compensación tengo si el vuelo
 
 ## 7. Todas las combinaciones
 
-`search()` tiene cuatro mandos independientes. Se pueden combinar todos: 3 modos × 3 rerankers × 2 públicos ×
-2 reglas = **36 combinaciones**. Para entenderlas basta con ver qué cambia cada mando.
+`search()` tiene cuatro mandos independientes. Se pueden combinar todos: 3 modos × 5 rerankers × 2 públicos ×
+2 reglas = **60 combinaciones**. Para entenderlas basta con ver qué cambia cada mando.
 
 ```python
 search(
     question,
     mode="hybrid",       # dense | lexical | hybrid   → CÓMO se buscan los candidatos
-    reranker="minilm",   # minilm | bge | none        → si se REORDENAN los 20 primeros
+    reranker="horizon",  # horizon | minilm | hs | bge | none → si se REORDENAN los 20 primeros
     k=5,                 # cuántos pasajes salen
     add_current=True,    # True | False               → si se AÑADE el vigente de un sustituido
     audience=None,       # None | "cliente"           → ENTRE QUÉ fragmentos se busca
@@ -321,9 +327,9 @@ search(
 )
 ```
 
-### 7.1 Modo × reranker (las 9 combinaciones de la búsqueda)
+### 7.1 Modo × reranker (con reranker o sin él)
 
-| `mode` \ `reranker` | `none` | `minilm` / `bge` |
+| `mode` \ `reranker` | `none` | `horizon` / `minilm` / `hs` / `bge` |
 |---|---|---|
 | **`dense`** | Los k más parecidos por significado. `score` = coseno (≈ 0,3 a 0,9). Salen siempre k (si hay k fragmentos). | Los 20 más parecidos, reordenados por el cross-encoder; salen k. `score` = nota del reranker. |
 | **`lexical`** | Los k con más puntos BM25. `score` = puntos (de 0 hacia arriba, sin tope). **Solo salen los que comparten alguna palabra**: pueden salir menos de k, o ninguno. | Los hasta 20 con puntos, reordenados; salen hasta k. Si ninguno comparte palabras, no hay candidatos y salen 0 pasajes. |
@@ -331,14 +337,14 @@ search(
 
 Lo que cambia con el reranker en cada pasaje:
 
-| Campo | Sin reranker (`none`) | Con reranker (`minilm` / `bge`) |
+| Campo | Sin reranker (`none`) | Con reranker |
 |---|---|---|
-| `score` | La del modo (coseno, BM25 o RRF) | La nota del reranker (puede ser negativa con mMiniLM) |
+| `score` | La del modo (coseno, BM25 o RRF) | La nota del reranker: de 0 a 1 con Horizon, hs y bge; sin tope (puede ser negativa) con mMiniLM |
 | `initial_rank` | Su puesto final (1, 2, 3…) | Su puesto **antes** de reordenar (p. ej. 2, 1, 7…) |
 | `metrics.candidate_count` | k (no se piden más) | Los candidatos del modo, hasta 20 |
 | `metrics.rerank_ms` | `null` | Lo que tardó el reranker |
 
-`minilm` y `bge` hacen exactamente lo mismo; solo cambia el modelo (y el tiempo: 1,6 s frente a 15,7 s).
+Los cuatro rerankers hacen exactamente lo mismo; solo cambian el modelo, la escala de la nota y el tiempo (sección 10).
 
 ### 7.2 Público (`audience`)
 
@@ -444,15 +450,17 @@ Cada búsqueda escribe un evento en `logs/` (como `sql.run` en text2sql) y lo de
 
 ## 10. Cuánto tarda
 
-Medido el 2026-12-05 y 06 en el portátil (i7-9750H, CPU) con el índice real. Detalle en `PROYECTO.md` §4.
+Medido en el portátil (i7-9750H, CPU) con el índice real: la carga y la búsqueda, el 2026-12-05 y 06 (TRAVEL-019,
+968 fragmentos); los rerankers, el 2026-12-08 con el examen de TRAVEL-020 sobre el índice de 1500/200 (944
+fragmentos, TRAVEL-022). Detalle en `PROYECTO.md` §4.
 
-| Paso | Hoy (968 fragmentos) |
+| Paso | Tiempo |
 |---|---|
-| Crear el índice (una vez) | 13 min (la primera vez, más la descarga de bge-m3, ~2,2 GB) |
-| Primera búsqueda del proceso: cargar bge-m3, el reranker y el índice | ~12 s (~8 s bge-m3, ~4 s mMiniLM) |
-| Pregunta → vector + rama densa + rama léxica + RRF | ~0,09 s |
-| Reranker mMiniLM / bge / ninguno | 1,6 s / 15,7 s / 0 |
-| **Total por pregunta** (modelos cargados) | **~1,7 s** (por defecto) · ~0,1 s sin reranker · ~15,8 s con bge |
+| Crear el índice (una vez) | 14 min (la primera vez, más la descarga de bge-m3, ~2,2 GB) |
+| Primera búsqueda del proceso: cargar bge-m3, el reranker y el índice | ~12 s (~8 s bge-m3, ~4 s el reranker; medido con mMiniLM) |
+| Pregunta → vector + rama densa + rama léxica + RRF | ~0,08 s |
+| Reranker Horizon / mMiniLM / hs / bge / ninguno | ~4,5 s / 1,8 s / 1,8 s / ~25 s / 0 |
+| **Total por pregunta** (modelos cargados) | **~4,5 s** (por defecto, Horizon) · ~1,8 s con mMiniLM o hs · ~0,1 s sin reranker |
 
 Cada `python -m rag.retrieval` es un proceso nuevo: paga siempre la carga (~12 s). El agente vivirá en un proceso que
 no se cierra, así que solo la primera pregunta la paga. Los segundos que guarda `info.json` (y que enseña
@@ -488,10 +496,10 @@ cd /home/mario/ebis/travel-agency
 `python -m rag.retrieval "pregunta"` enseña el ranking como `12_buscar.py --corto` de clase. La primera búsqueda de
 cada comando tarda unos segundos más (carga los modelos).
 
-Opciones: `--mode dense|lexical|hybrid`, `--reranker minilm|bge|none`, `-k N`, `--audience cliente|interno`,
+Opciones: `--mode dense|lexical|hybrid`, `--reranker horizon|minilm|hs|bge|none`, `-k N`, `--audience cliente|interno`,
 `--no-current` (no añadir el vigente de un sustituido, el `--sin-vigentes` de clase) e `--index CARPETA`.
 
-**Por defecto (híbrida + mMiniLM):**
+**Por defecto (híbrida + Horizon):**
 ```bash
 uv run python -m rag.retrieval "¿Qué compensación me corresponde si mi vuelo llega con 4 horas de retraso?"
 ```
@@ -595,7 +603,7 @@ palabras que busca BM25: 4 compensacion corresponde horas llega retraso vuelo   
 - **El reranker reordena**: la página 5 del reglamento (el artículo 7, con los importes) iba 4ª y sube a 1ª; la FAQ,
   que por significado era la 1ª, baja a 5ª.
 - **Los ~12 s son la carga de los modelos**: cada comando es un proceso nuevo. Con los modelos ya cargados, la misma
-  búsqueda tarda ~1,7 s (sección 10).
+  búsqueda tarda ~1,7 s con mMiniLM y ~4,5 s con Horizon, el de por defecto desde TRAVEL-022 (sección 10).
 
 ### 11.4 Desde Python
 
@@ -620,6 +628,8 @@ search(question, mode="lexical", reranker="none", k=20, add_current=False, audie
 search(question, mode="dense", reranker="none", k=20, add_current=False, audience="cliente")  # denso
 search(question, reranker="none", k=20, add_current=False, audience="cliente")  # híbrido
 search(question, reranker="bge", add_current=False, audience="cliente")  # híbrido + bge
+search(question, reranker="hs", add_current=False, audience="cliente")  # híbrido + hs-rerank-1 (TRAVEL-022)
+search(question, reranker="horizon", add_current=False, audience="cliente")  # híbrido + Horizon (TRAVEL-022)
 ```
 
 ---
@@ -633,6 +643,9 @@ TRAVEL-020.
 - **TRAVEL-020** (hecho, 2026-12-08): `python -m rag.evaluation` mide Hit@5, MRR y Hit@20 por etapa
   ([`evaluation/README.md`](evaluation/README.md)). Línea base con 51 preguntas: híbrido 44, + mMiniLM 44, + bge 43;
   ningún reranker gana al híbrido (informes en `evaluation/exams/results/`).
-- **TRAVEL-022**: troceo 2000/300 con el título y el sitio donde empieza cada trozo, y elegir el reranker entre
-  mMiniLM, bge, hs-rerank-1 y Horizon, todos leyendo la cabecera.
+- **TRAVEL-022** (hecho, 2026-12-08): troceo por caracteres (`--chunk-size`, `--chunk-overlap`) con el título y el
+  sitio donde empieza cada trozo; los rerankers leen la cabecera; `hs` y `horizon` en `search()` y en la evaluación.
+  Medidos tres troceos con cuatro rerankers: **por defecto, 1500/200 + Horizon** (48 de 51, ~4,5 s por pregunta).
+  Todas las medidas y decisiones, en
+  [`evaluation/exams/results/resultados_analisis.md`](evaluation/exams/results/resultados_analisis.md).
 - **Después:** TRAVEL-021 conecta `search()` al agente.

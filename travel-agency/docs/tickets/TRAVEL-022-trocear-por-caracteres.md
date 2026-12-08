@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`, `contracts/`) |
-| Estado | Criterios acordados con Mario (2026-12-08), listo para `tdd`. Va **antes de TRAVEL-021** |
+| Estado | **Hecho** (2026-12-08): elegido **1500/200 + Horizon** (48 de 51, ~4,5 s por pregunta). Medidas y decisiones en `rag/src/rag/evaluation/exams/results/resultados_analisis.md`; plan en `TRAVEL-022-plan-de-medidas.md` |
 | Creado | 2026-12-07 (borrador); criterios el 2026-12-08 |
 | Etiquetas | rag, fase-8, troceo, reranker, hit@k |
 
@@ -150,7 +150,10 @@ preguntas fuera de tema (el umbral de TRAVEL-021). Las medidas las lanza Mario.
   en Sanidad, parte · tema.
 - **Tamaño y solape como opciones del comando** (`--chunk-size`, `--chunk-overlap`), para el barrido de la fase 2 (en
   rag-tenerife son argumentos de `fragmentar`).
-- **Dos rerankers que no son de clase**: hs-rerank-1 y Horizon. Si se elige uno, es un desvío que aprueba Mario.
+- **Dos rerankers que no son de clase**: hs-rerank-1 y Horizon. **Horizon queda por defecto** (aprobado por Mario el
+  2026-12-08, D15): acierta 48 de 51, 2 más que mMiniLM (el de clase) y hs.
+- **1500/200 por defecto** (rag-tenerife usa 900/150): elegido midiendo también 2000/300 y el troceo por secciones (D15).
+- **El límite de tiempo pasa de ~2 s a ~5 s por búsqueda** (Mario, 2026-12-08, D13): Horizon tarda ~4,5 s en CPU.
 - **No es desvío**: que el reranker lea la cabecera. En clase y en rag-tenerife el reranker lee el mismo texto que se
   indexa; el desvío era el de hoy (`text` sin cabecera).
 
@@ -175,16 +178,17 @@ preguntas fuera de tema (el umbral de TRAVEL-021). Las medidas las lanza Mario.
 ### Camino feliz
 
 **AC-1 — Un documento corto de `empresa/` queda entero en un trozo**
-- **Dado** `atencion_cliente.md`, de menos de 2000 caracteres
+- **Dado** `atencion_cliente.md`, más corto que el tamaño del trozo (1257 caracteres)
 - **Cuando** se trocea con los valores por defecto
 - **Entonces** sale un solo trozo con todo su texto, cabecera y `##` incluidos
 - **Y** su texto indexado empieza con «título (clave, estado, fecha)», sin sección, porque el trozo empieza antes del
   primer `##`
 
-**AC-2 — Un documento largo se parte en trozos de hasta 2000 caracteres con 300 de solape**
+**AC-2 — Un documento largo se parte en trozos del tamaño por defecto con su solape** (1500/200 desde D15; antes,
+2000/300)
 - **Dado** `preguntas_frecuentes.md` (7107 caracteres)
 - **Cuando** se trocea con los valores por defecto
-- **Entonces** salen 4 trozos de 2000 caracteres o menos, cada uno con el final del anterior al principio
+- **Entonces** salen 6 trozos de 1500 caracteres o menos, cada uno con el final del anterior al principio
 - **Y** cada uno lleva en su etiqueta el último `##`/`###` antes de donde empieza
 
 **AC-3 — En los PDF, las páginas no cortan, pero se guardan**
@@ -207,9 +211,9 @@ preguntas fuera de tema (el umbral de TRAVEL-021). Las medidas las lanza Mario.
 
 **AC-6 — El tamaño y el solape se eligen al trocear**
 - **Dado** el corpus
-- **Cuando** se ejecuta `python -m rag.chunking --chunk-size 1500 --chunk-overlap 200`
-- **Entonces** ningún trozo del Markdown pasa de 1500 caracteres
-- **Y** sin esas opciones, el troceo es 2000/300
+- **Cuando** se ejecuta `python -m rag.chunking --chunk-size 1000 --chunk-overlap 150`
+- **Entonces** ningún trozo del Markdown pasa de 1000 caracteres
+- **Y** sin esas opciones, el troceo es 1500/200 (2000/300 hasta D15)
 
 **AC-7 — Cada medida dice con qué troceo se hizo**
 - **Dado** un índice creado a partir de un troceo 1500/200
@@ -269,15 +273,17 @@ Ninguno nuevo: la medida sigue siendo determinista y sin LLM (AC-12 de TRAVEL-02
 
 ## Definición de hecho
 
-- [ ] Cada criterio cubierto por un test automático que pasa (con modelos falsos, como TRAVEL-019 y 020)
-- [ ] La suite entera del proyecto en verde (`uv run pytest`)
-- [ ] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
-- [ ] Prueba suelta de hs-rerank-1 y Horizon (carga y tiempo con 20 trozos en CPU) antes de añadirlos
-- [ ] **Fase 1**: troceo 2000/300 reindexado y las 5 etapas medidas con la batería y el examen final (lo lanza Mario),
-      con su informe `resultados_<fecha>.md`; reranker elegido con Mario con el criterio de arriba
-- [ ] **Fase 2**: los tamaños y solapes acordados con Mario medidos con el reranker elegido, con su informe; troceo
-      elegido con Mario
-- [ ] El reranker y el troceo elegidos, por defecto en el código; `PROYECTO.md` §4 (tabla de Hit@k y decisión),
+- [x] Cada criterio cubierto por un test automático que pasa (con modelos falsos, como TRAVEL-019 y 020)
+- [x] La suite entera del proyecto en verde (`uv run pytest`: 607 tests)
+- [x] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
+- [x] Prueba suelta de hs-rerank-1 y Horizon (carga y tiempo con 20 trozos en CPU) antes de añadirlos
+- [x] **Fase 1**: troceo 2000/300 reindexado y las 5 etapas medidas con la batería y el examen final (lo lanza Mario),
+      con su informe `resultados_<fecha>.md`; reranker elegido con Mario con el criterio de arriba. *Informe
+      `resultados_2026-12-08_154603.md`; con el límite de ~2 s ninguno ganaba, y se subió a ~5 s (D13)*
+- [x] **Fase 2**: los tamaños y solapes acordados con Mario medidos con el reranker elegido, con su informe; troceo
+      elegido con Mario. *1500/200 y 2000/300 medidos de nuevo con los cuatro rerankers; elegido 1500/200 + Horizon
+      (D15 de `resultados_analisis.md`)*
+- [x] El reranker y el troceo elegidos, por defecto en el código; `PROYECTO.md` §4 (tabla de Hit@k y decisión),
       `rag/AGENTS.md`, `rag/src/rag/README.md`, `evaluation/README.md`, fila 8 y estado de `AGENTS.md` y fila de
       `docs/AGENTS.md` actualizados
 - [ ] Commits sin atribución a la IA
@@ -289,8 +295,9 @@ Ninguno nuevo: la medida sigue siendo determinista y sin LLM (AC-12 de TRAVEL-02
   La ruta entera va en la etiqueta indexada.
 - Sin `--stages` se miden las 5 etapas de este ticket (`hybrid`, `hybrid_minilm`, `hybrid_bge`, `hybrid_hs`,
   `hybrid_horizon`); BM25 y denso siguen con `--stages bm25 dense`. Cambia el «sin `--stages`, las 5» de TRAVEL-020.
+  *(Al cerrar, bge también sale de las de por defecto: ~25 s por pregunta. Quedan 4.)*
 - Los nombres cortos de los rerankers son `hs` y `horizon` (amplían el tipo `Reranker` de `contracts`).
-- Hasta que se elija en la fase 1, el reranker por defecto sigue siendo mMiniLM.
+- Hasta que se elija en la fase 1, el reranker por defecto sigue siendo mMiniLM. *(Resuelto: Horizon, D15.)*
 - El examen de TRAVEL-020 no cambia: sus fuentes «archivo#texto» valen para cualquier troceo.
 - Los Markdown de `empresa/` se trocean con su cabecera incluida, y la ficha (código, versión, estado, público) sigue
   saliendo de esa cabecera, como ahora.

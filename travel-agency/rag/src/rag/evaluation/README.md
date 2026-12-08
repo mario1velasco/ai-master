@@ -12,7 +12,7 @@ rápida y sale siempre igual (TRAVEL-020, como la parte de recuperación de `14_
 examen (JSON)
    │  load_exam: ¿está bien escrito?  (ids únicos, fuentes que existen en el índice)
    ▼
-para cada pregunta, las 5 etapas
+para cada pregunta, las etapas (por defecto, el híbrido, + mMiniLM, + hs y + Horizon)
    │  rag.search(): como la hará el agente (solo lo que puede ver el cliente, sin añadir vigentes)
    │  rank_of: ¿en qué puesto sale la fuente esperada?
    ▼
@@ -44,19 +44,24 @@ Hay dos exámenes:
 - la **batería** (`battery`), para ajustar la búsqueda;
 - el **final** (`final_test`), que se guarda y solo se pasa al final, para medir sin trampa.
 
-## 2. Las 5 etapas
+## 2. Las etapas
 
-La misma pregunta se busca de 5 maneras, de la más sencilla a la más completa:
+La misma pregunta se busca de varias maneras, de la más sencilla a la más completa:
 
-| Etapa | Qué hace |
-|---|---|
-| **BM25** | busca por palabras |
-| **denso** | busca por significado (bge-m3) |
-| **híbrido** | junta las dos listas (RRF) |
-| **híbrido + mMiniLM** | el híbrido, y un reranker pequeño reordena sus 20 primeros |
-| **híbrido + bge** | el híbrido, y un reranker grande reordena sus 20 primeros |
+| Etapa (`--stages`) | Qué hace | Por defecto |
+|---|---|---|
+| **BM25** (`bm25`) | busca por palabras | no (desde TRAVEL-022) |
+| **denso** (`dense`) | busca por significado (bge-m3) | no (desde TRAVEL-022) |
+| **híbrido** (`hybrid`) | junta las dos listas (RRF) | sí |
+| **híbrido + mMiniLM** (`hybrid_minilm`) | el híbrido, y un reranker pequeño (el de clase) reordena sus 20 primeros | sí |
+| **híbrido + bge** (`hybrid_bge`) | el híbrido, y un reranker grande reordena sus 20 primeros | no (desde TRAVEL-022: ~25 s por pregunta) |
+| **híbrido + hs-rerank-1** (`hybrid_hs`) | el híbrido, y hs-rerank-1 (mmBERT-small, TRAVEL-022) reordena sus 20 primeros | sí |
+| **híbrido + Horizon** (`hybrid_horizon`) | el híbrido, y Horizon (mmBERT-small, TRAVEL-022) reordena sus 20 primeros; **el de `rag.search()` por defecto** | sí |
 
-Así se ve en qué etapa se pierde una respuesta y se decide qué reranker queda por defecto.
+Así se ve en qué etapa se pierde una respuesta y se decide qué reranker queda por defecto (en TRAVEL-022, Horizon:
+[`exams/results/resultados_analisis.md`](exams/results/resultados_analisis.md), D15). Los rerankers leen la
+cabecera de cada pasaje (título y sitio) además de su texto, como BM25 y el denso (TRAVEL-022). BM25 y denso salieron
+de las etapas por defecto tras la línea base de TRAVEL-020, y bge en TRAVEL-022; se miden con `--stages`.
 
 ## 3. Cómo se sabe si acierta
 
@@ -172,6 +177,7 @@ Cada medida se guarda en un JSON nuevo en `exams/results/`, con el examen y la f
  "date": "07/12/2026 10:35",
  "exam": "battery",
  "index_fingerprint": "3f9a1c2e…",
+ "chunking": {"chunk_size": 2000, "chunk_overlap": 300},
  "audience": "cliente",
  "k": 5,
  "stages": {
@@ -208,6 +214,7 @@ Cada medida se guarda en un JSON nuevo en `exams/results/`, con el examen y la f
 | `date` | cuándo se midió |
 | `exam` | `battery` o `final_test` |
 | `index_fingerprint` | la huella del índice: si cambia, las medidas no son comparables |
+| `chunking` | con qué tamaño y solape se troceó el índice medido (TRAVEL-022); null en un índice de antes |
 | `audience` | se busca solo entre lo que puede ver el cliente |
 | `k` | cuántos pasajes cuentan para acertar (5) |
 
@@ -257,7 +264,7 @@ uv run python -m rag.indexing                 # crea el índice (~13 min); neces
 |---|---|---|
 | `--exam battery` / `--exam final_test` | qué examen se mide | `battery` |
 | `--questions R03 R07 …` | solo esas preguntas (sus ids) | todas |
-| `--stages bm25 dense hybrid hybrid_minilm hybrid_bge` | solo esas etapas (una o varias) | las 5 |
+| `--stages bm25 dense hybrid hybrid_minilm hybrid_bge hybrid_hs hybrid_horizon` | solo esas etapas (una o varias) | el híbrido, + mMiniLM, + hs y + Horizon |
 | `--view` | enseña el examen y para: no busca, no carga modelos, no guarda nada (necesita el índice: con sus fichas comprueba las fuentes del examen) | — |
 
 Todas se pueden juntar entre sí.
@@ -267,13 +274,13 @@ Todas se pueden juntar entre sí.
 ```bash
 cd /home/mario/ebis/travel-agency
 
-# La batería entera, las 5 etapas (~8 min con bge)
+# La batería entera, las 4 etapas por defecto (~6 min)
 uv run python -m rag.evaluation
 
-# El examen final reservado, las 5 etapas (solo al final, para medir sin trampa)
+# El examen final reservado, las 4 etapas por defecto (solo al final, para medir sin trampa)
 uv run python -m rag.evaluation --exam final_test
 
-# Solo algunas preguntas de la batería, las 5 etapas (revisar un caso sin esperar)
+# Solo algunas preguntas de la batería, las 4 etapas por defecto (revisar un caso sin esperar)
 uv run python -m rag.evaluation --questions R03 R07
 
 # Solo algunas preguntas del examen final
@@ -286,22 +293,22 @@ uv run python -m rag.evaluation --exam final_test --questions F01 F02
 cd /home/mario/ebis/travel-agency
 
 # Solo la etapa elegida (con el reranker ya decidido), toda la batería
-uv run python -m rag.evaluation --stages hybrid_bge
+uv run python -m rag.evaluation --stages hybrid_horizon
 
 # La etapa elegida más el híbrido, para tener también su Hit@20 y las notas de «Fallan en varias etapas»
-uv run python -m rag.evaluation --stages hybrid hybrid_bge
+uv run python -m rag.evaluation --stages hybrid hybrid_horizon
 
 # Solo las etapas sin reranker (rápido: unos segundos toda la batería)
 uv run python -m rag.evaluation --stages bm25 dense hybrid
 
-# Comparar los dos rerankers con su híbrido
-uv run python -m rag.evaluation --stages hybrid hybrid_minilm hybrid_bge
+# Comparar los rerankers con su híbrido (bge solo si se pide: ~25 s por pregunta)
+uv run python -m rag.evaluation --stages hybrid hybrid_minilm hybrid_hs hybrid_horizon hybrid_bge
 
 # La etapa elegida y solo las preguntas que estás arreglando
-uv run python -m rag.evaluation --stages hybrid_bge --questions R05 R11
+uv run python -m rag.evaluation --stages hybrid_horizon --questions R05 R11
 
 # La etapa elegida en el examen final
-uv run python -m rag.evaluation --exam final_test --stages hybrid_bge
+uv run python -m rag.evaluation --exam final_test --stages hybrid_horizon
 
 # Todo junto: examen final, una etapa y dos preguntas
 uv run python -m rag.evaluation --exam final_test --stages hybrid hybrid_bge --questions F01 F02
@@ -374,5 +381,5 @@ lo que encuentra el RAG.
 | `__main__.py` | el comando: lee las opciones, mide, enseña el informe y guarda el JSON |
 | `exam.py` | carga el examen, comprueba que está bien escrito y lo enseña (`--view`) |
 | `evaluate.py` | dice en qué puesto sale la fuente esperada (`coincide` y `posicion` de clase) |
-| `measure.py` | busca en las 5 etapas y calcula las métricas (`evaluar_recuperacion` de clase) |
+| `measure.py` | busca en cada etapa y calcula las métricas (`evaluar_recuperacion` de clase) |
 | `exams/` | la batería, el examen final y, en `results/`, las medidas guardadas |

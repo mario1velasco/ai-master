@@ -371,7 +371,7 @@ pregunta ─┬─► bge-m3 → vector denso → FAISS Flat (IndexFlatIP)   (ra
 | **Índice denso** | FAISS `IndexFlatIP` (búsqueda **exacta**) | ~30.000–50.000 chunks → ~200 MB y ~10 ms por consulta: no compensa aproximar (HNSW, IVF, IVF-PQ) |
 | **Rama léxica** | BM25 con `rank_bm25` (u otro) | Las leyes están llenas de identificadores exactos que los embeddings no captan bien |
 | **Fusión** | RRF (`1/(60+posición)`) | Combina listas sin normalizar scores de escalas distintas |
-| **Reranker** | Configurable (TRAVEL-019): `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` por defecto (el de clase, tema 5), [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (Apache 2.0) o ninguno | Cross-encoders multilingües. Con 20 candidatos en CPU, mMiniLM tarda 1,6 s (medido) y bge-reranker-v2-m3 15,7 s (medido): ver la tabla de tiempos. En la línea base de TRAVEL-020 ninguno gana al híbrido (tabla de Hit@k, abajo); se elige en TRAVEL-022, con el troceo nuevo y probando también hs-rerank-1 y Horizon-Labs/multilingual-reranker-small |
+| **Reranker** | Configurable (TRAVEL-019 y 022): [Horizon-Labs/multilingual-reranker-small](https://huggingface.co/Horizon-Labs/multilingual-reranker-small) por defecto (Apache 2.0, sobre mmBERT-small), `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (el de clase, tema 5), [hindsight-ai/hs-rerank-1](https://huggingface.co/hindsight-ai/hs-rerank-1) (MIT), [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (Apache 2.0) o ninguno. Lee la cabecera del trozo (título y sitio) y su texto | Cross-encoders multilingües. Elegido en TRAVEL-022 con el examen de TRAVEL-020: Horizon acierta 48 de 51 con el troceo 1500/200, 2 más que mMiniLM y hs, en ~4,5 s por búsqueda en CPU (tablas de Hit@k y de tiempos, abajo) |
 | **Filtros** | Prefiltro exacto por metadatos (`vigente_desde`, `publico`, `ambito`) con `IDSelector` de FAISS o índices separados | Con Flat el prefiltro es exacto; el post-filtro del wrapper de LangChain (`fetch_k`) puede dejar sin resultados |
 
 Presupuestos de partida (a ajustar con la evaluación): top-50 por rama → RRF → top-20 al reranker → top-5 al LLM.
@@ -391,9 +391,24 @@ Presupuestos de partida (a ajustar con la evaluación): top-50 por rama → RRF 
   final de una página) y bajan otras tantas, sobre todo porque leen el texto del trozo sin su cabecera (el timo de
   Barcelona que no dice «Barcelona», la tabla de la política antigua que no dice «versión anterior»).
 - **bge-reranker-v2-m3 queda fuera para el agente**: no acierta más y tarda 23,5 s por pregunta en CPU.
-- **Decisión** (con Mario, 2026-12-08): el reranker por defecto se elige en TRAVEL-022, con el troceo 2000/300 y los
-  rerankers leyendo la cabecera, entre híbrido, + mMiniLM, + bge, + hs-rerank-1 y + Horizon; límite ~2 s por búsqueda.
-  BM25 y denso salen como etapas. Hasta entonces sigue mMiniLM por defecto.
+- **Decisión** (con Mario, 2026-12-08): el reranker por defecto se elige en TRAVEL-022, con el troceo nuevo y los
+  rerankers leyendo la cabecera. BM25 y denso salen como etapas.
+
+**Hit@k, TRAVEL-022** (2026-12-08; los rerankers leen cabecera + texto; las mismas 51 preguntas; todas las medidas y
+decisiones en `rag/src/rag/evaluation/exams/results/resultados_analisis.md`):
+
+| Troceo | híbrido | + mMiniLM | + hs-rerank-1 | + Horizon | s/pregunta con Horizon |
+|---|---|---|---|---|---|
+| Por secciones y páginas (TRAVEL-017), 968 fragmentos | 44 | 46 | 46 | **48** (MRR 0,803) | 5,05 |
+| Por caracteres 2000/300, 754 fragmentos | 44 | 42 | 46 | 47 (MRR 0,750) | 5,61 |
+| **Por caracteres 1500/200, 944 fragmentos** | 42 | 44 | 46 | **48** (MRR 0,796) | **4,53** |
+
+- **La cabecera en el reranker** es lo que más sube a todos (de 43-44 a 46-48 con el mismo índice).
+- **Horizon gana por 2 a los demás** (48 frente a 46); bge-reranker-v2-m3 llega a 48 con 2000/300, pero en 25 s.
+- **Decisión** (con Mario, 2026-12-08): el límite pasa a ~5 s por búsqueda y queda por defecto **1500/200 + Horizon**.
+  Empata con el troceo por secciones + Horizon, pero es más rápido y acierta «¿qué dice el artículo 7 del
+  Reglamento 261?». Fallan B23 (excepción al desistimiento), B24 (dudosa) y F06 (overbooking, palabra que no sale en
+  ningún documento).
 
 **Tiempos** (i7-9750H en CPU; medidos con el índice real el 2026-12-05, salvo lo que dice «estimado»; detalle en TRAVEL-019):
 
@@ -405,8 +420,9 @@ Presupuestos de partida (a ajustar con la evaluación): top-50 por rama → RRF 
 | · de ello, rama densa (FAISS, top-50) | ~0,4 ms | ~8 ms | Medido con un producto escalar exacto (numpy), la misma cuenta que `IndexFlatIP` |
 | · de ello, rama léxica (BM25 de `12_buscar.py`, top-50) | 2 ms | 79 ms | Medido con los fragmentos reales |
 | Reranker mMiniLM (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`), 20 candidatos | **1,6 s** | 1,6 s | Medido con `rag.search()` (1,8 s el 2026-12-04, con 20 fragmentos sueltos) |
+| Reranker Horizon (por defecto desde TRAVEL-022), 20 candidatos de 1500/200 | **~4,5 s** | ~4,5 s | Medido con el examen de TRAVEL-020 el 2026-12-08 (4,47 y 4,69 s por pregunta, con la búsqueda); hs-rerank-1, ~1,8 s |
 | Reranker bge-reranker-v2-m3, 20 candidatos | **15,7 s** | 15,7 s | Medido con `rag.search()`, 3 búsquedas en el mismo proceso (15,6 y 15,8 s; se habían estimado ~20–30 s). La primera vez, además, descarga ~2,2 GB y lo carga |
-| **Total por pregunta sin reranker / mMiniLM / bge** (modelos cargados) | **~0,1 s / ~1,7 s / ~15,8 s** | **~0,2 s / ~1,8 s / ~15,9 s** | |
+| **Total por pregunta sin reranker / mMiniLM / Horizon / bge** (modelos cargados) | **~0,1 s / ~1,7 s / ~4,5 s / ~15,8 s** | **~0,2 s / ~1,8 s / ~4,6 s / ~15,9 s** | |
 
 - **El reranker es lo que decide el tiempo**, no el índice: siempre reordena 20 candidatos, sea cual sea el corpus.
 - **tabiji no se indexa entero.** Sus 5 tablas de todo el mundo (6.498 filas de `destinations`, 1.962 estafas, 250
@@ -442,7 +458,7 @@ Ninguno llama a una API de pago.
 | **LLM del agente** (decide herramienta y redacta) | [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) (`qwen3:4b-instruct` en Ollama, el de clase) | Apache 2.0 ✅ | Ollama | `agent/` |
 | **LLM text-to-SQL** (pregunta → SQL) | **El mismo**: Qwen3-4B-Instruct-2507; con LoRA solo si la evaluación lo justifica (sección 6) | Apache 2.0 ✅ | Ollama | `text2sql/` |
 | **Embeddings del RAG** | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | MIT ✅ | Python local (`sentence-transformers`, **CPU**) | `rag/` |
-| **Reranker del RAG** | Configurable: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (por defecto) o [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (TRAVEL-019) | Apache 2.0 ✅ los dos (mMiniLM, entrenado con mMARCO, traducción de MS MARCO: sus condiciones son de investigación) | Python local (CPU) | `rag/` |
+| **Reranker del RAG** | Configurable: [Horizon-Labs/multilingual-reranker-small](https://huggingface.co/Horizon-Labs/multilingual-reranker-small) (por defecto, TRAVEL-022), `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, [hindsight-ai/hs-rerank-1](https://huggingface.co/hindsight-ai/hs-rerank-1) o [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (TRAVEL-019) | Horizon y bge, Apache 2.0 ✅; hs-rerank-1, MIT ✅; mMiniLM, Apache 2.0 ✅ (mMiniLM, entrenado con mMARCO, traducción de MS MARCO: sus condiciones son de investigación) | Python local (CPU) | `rag/` |
 | **Conversión a Markdown** | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (PP-StructureV3) | Apache 2.0 ✅ | Python local | `rag/conversion/` |
 
 ### Por qué estos
@@ -463,7 +479,7 @@ Equipo en el que se desarrolla y se ejecuta todo (comprobado el 2026-10-25):
 
 | Pieza | Equipo | Qué implica |
 |---|---|---|
-| CPU | Intel i7-9750H, 6 núcleos / 12 hilos | Suficiente para embeddings de consulta y búsqueda (~0,09 s medido) y reranker (por 20 candidatos: 1,6 s con mMiniLM y 15,7 s con bge-reranker-v2-m3, medidos; tabla de la sección 4) |
+| CPU | Intel i7-9750H, 6 núcleos / 12 hilos | Suficiente para embeddings de consulta y búsqueda (~0,09 s medido) y reranker (por 20 candidatos: ~4,5 s con Horizon, el de por defecto, 1,6 s con mMiniLM y 15,7 s con bge-reranker-v2-m3, medidos; tabla de la sección 4) |
 | RAM | 16 GB (~9 GB libres con escritorio y navegador) | Límite principal si hay varios modelos cargados a la vez |
 | GPU | NVIDIA GTX 1650, **4 GB de VRAM** (~2,4 GB libres; el escritorio usa ~1,6 GB), compute capability 7.5 | Cabe un LLM de 4B cuantizado (casi entero); **no caben dos LLM** ni se puede afinar un 4B/7B en local |
 | Disco | ~730 GB libres (NVMe) | Sin problema para modelos, corpus e índices |
@@ -1245,7 +1261,9 @@ examen del tema 9»), como la fase 5 con TRAVEL-007 y TRAVEL-008.
 1. ~~Chunking del RAG.~~ **Decidido el 2026-12-04 (TRAVEL-017): como `S2/10_corpus.py` del tema 7.** Los PDF, por
    página; los HTML y `empresa/`, por títulos hasta `###` (la ruta de títulos es la sección); más de 320 palabras se
    parte por líneas, sin solape. Cada fragmento con su ficha, su cita y la versión en la clave; la regla «sustituye
-   a» marca la política sustituida. El tamaño se revisa con el Hit@k de TRAVEL-020. *(Embeddings, índice, búsqueda
+   a» marca la política sustituida. El tamaño se revisa con el Hit@k de TRAVEL-020. **Revisado el 2026-12-08
+   (TRAVEL-022): por caracteres, 1500/200 con `RecursiveCharacterTextSplitter` (como rag-tenerife)**, con el título y
+   el sitio donde empieza cada trozo en su cabecera (sección 4). *(Embeddings, índice, búsqueda
    híbrida y reranking ya decididos el 2026-10-25, sección 4.)* Falta registrarlo como ADR.
 2. ~~Herramienta para `.docx` / `.html` (MarkItDown u otra).~~ **Decidido el 2026-12-03 (TRAVEL-015): MarkItDown**
    sobre el `<main>` de cada HTML. Los PDF de leyes, con la capa de texto (PyMuPDF); la guía de Sanidad, con
