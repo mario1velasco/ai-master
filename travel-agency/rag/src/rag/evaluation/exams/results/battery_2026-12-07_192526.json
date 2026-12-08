@@ -1,0 +1,980 @@
+{
+ "date": "07/12/2026 19:25",
+ "exam": "battery",
+ "index_fingerprint": "2e049a47a96eeddb",
+ "audience": "cliente",
+ "k": 5,
+ "stages": [
+  {
+   "stage": "bm25",
+   "label": "BM25",
+   "hits_at_5": 25,
+   "total": 37,
+   "mrr": 0.495,
+   "hits_at_20": 33,
+   "ms_per_question": 2,
+   "failures": [
+    {
+     "id": "B01",
+     "found": [
+      "preguntas_frecuentes.md · Pagos › ¿Puedo pagar a plazos?",
+      "documentacion_viaje.md · Estados Unidos",
+      "preguntas_frecuentes.md · Pagos › ¿Cómo puedo pagar?",
+      "preguntas_frecuentes.md · Equipaje › Mi maleta no ha llegado, ¿qué hago?",
+      "documentacion_viaje.md · Comprobación antes de salir"
+     ]
+    },
+    {
+     "id": "B07",
+     "found": [
+      "directiva_ue_2015_2302.pdf · pág. 3",
+      "reglamento_ce_261_2004.pdf · pág. 5",
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano? (2)",
+      "documento_trampa.md · Promociones",
+      "catalogo_productos.md · Servicios extra"
+     ]
+    },
+    {
+     "id": "B15",
+     "found": [
+      "directiva_ue_2015_2302.pdf · pág. 7",
+      "reglamento_ce_261_2004.pdf · pág. 7",
+      "directiva_ue_2015_2302.pdf · pág. 7",
+      "reglamento_ce_261_2004.pdf · pág. 4",
+      "reglamento_ce_261_2004.pdf · pág. 1"
+     ]
+    },
+    {
+     "id": "B20",
+     "found": [
+      "informacion_precontractual.md · Plazo de reembolso",
+      "directiva_ue_2015_2302.pdf · pág. 17",
+      "cancelacion_reembolsos.md · Plazo y forma del reembolso",
+      "rdl_1_2007_consolidado.pdf · pág. 97",
+      "directiva_ue_2015_2302.pdf · pág. 26"
+     ]
+    },
+    {
+     "id": "B21",
+     "found": [
+      "directiva_ue_2015_2302.pdf · pág. 25",
+      "rdl_1_2007_consolidado.pdf · pág. 99",
+      "directiva_ue_2015_2302.pdf · pág. 28",
+      "directiva_ue_2015_2302.pdf · pág. 18",
+      "rdl_1_2007_consolidado.pdf · pág. 98"
+     ]
+    },
+    {
+     "id": "B23",
+     "found": [
+      "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+      "cambios_reserva.md · Cambios por parte de la agencia",
+      "exteriores_reino_unido.html · Reino Unido › Otros",
+      "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+      "cancelacion_reembolsos.md · Cancelación de un paquete"
+     ]
+    },
+    {
+     "id": "B24",
+     "found": [
+      "preguntas_frecuentes.md · Documentación y salud › ¿Qué necesito para viajar a Nueva York?",
+      "preguntas_frecuentes.md · Documentación y salud › ¿Necesito vacunas?",
+      "exteriores_italia.html · Italia › Documentación y visados",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 12",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 5"
+     ]
+    },
+    {
+     "id": "B29",
+     "found": [
+      "preguntas_frecuentes.md · Equipaje › ¿Puedo llevar la batería externa en la maleta facturada?",
+      "preguntas_frecuentes.md · Equipaje › ¿Cuánto equipaje puedo llevar?",
+      "preguntas_frecuentes.md · Equipaje › Soy cliente oro, ¿tengo maleta incluida?",
+      "preguntas_frecuentes.md · Equipaje › ¿Cómo sé si mi billete incluye maleta facturada?",
+      "equipaje.md · Ventaja de nivel oro"
+     ]
+    },
+    {
+     "id": "B30",
+     "found": [
+      "preguntas_frecuentes.md · Equipaje › ¿Puedo llevar la batería externa en la maleta facturada?",
+      "preguntas_frecuentes.md · Equipaje › ¿Cuánto equipaje puedo llevar?",
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano?",
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de bodega?",
+      "exteriores_estados_unidos.html · Estados Unidos › Otros (4)"
+     ]
+    },
+    {
+     "id": "B31",
+     "found": [
+      "salud_seguridad_destino.md · Seguridad",
+      "exteriores_portugal.html · Portugal › Seguridad (3)",
+      "exteriores_portugal.html · Portugal › Direcciones y teléfonos de interés",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 37",
+      "exteriores_estados_unidos.html · Estados Unidos › Seguridad (3)"
+     ]
+    },
+    {
+     "id": "B35",
+     "found": [
+      "tabiji_safety.parquet · España › Hospitales",
+      "tabiji_scams.parquet · Barcelona › The Metro Crowding Pickpocket",
+      "tabiji_safety.parquet · España › Conectividad",
+      "tabiji_safety.parquet · España › Seguridad",
+      "tabiji_scams.parquet · Barcelona › La Rambla Pickpocket Gangs"
+     ]
+    },
+    {
+     "id": "B36",
+     "found": [
+      "preguntas_frecuentes.md · Documentación y salud › ¿Necesito vacunas?",
+      "preguntas_frecuentes.md · Documentación y salud › ¿Qué necesito para viajar a Nueva York?",
+      "exteriores_alemania.html · Alemania › Documentación y visados",
+      "exteriores_alemania.html · Alemania › Direcciones y teléfonos de interés (3)",
+      "exteriores_alemania.html · Alemania › Divisas"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "dense",
+   "label": "denso",
+   "hits_at_5": 33,
+   "total": 37,
+   "mrr": 0.726,
+   "hits_at_20": 34,
+   "ms_per_question": 100,
+   "failures": [
+    {
+     "id": "B15",
+     "found": [
+      "reglamento_ce_261_2004.pdf · pág. 3",
+      "reglamento_ce_261_2004.pdf · pág. 7",
+      "reglamento_ce_261_2004.pdf · pág. 2",
+      "reglamento_ce_261_2004.pdf · pág. 1",
+      "reglamento_ce_261_2004.pdf · pág. 1"
+     ]
+    },
+    {
+     "id": "B17",
+     "found": [
+      "rdl_1_2007_consolidado.pdf · pág. 93",
+      "rdl_1_2007_consolidado.pdf · pág. 3",
+      "rdl_1_2007_consolidado.pdf · pág. 13",
+      "rdl_1_2007_consolidado.pdf · pág. 1",
+      "rdl_1_2007_consolidado.pdf · pág. 10"
+     ]
+    },
+    {
+     "id": "B21",
+     "found": [
+      "directiva_ue_2015_2302.pdf · pág. 27",
+      "rdl_1_2007_consolidado.pdf · pág. 98",
+      "directiva_ue_2015_2302.pdf · pág. 25",
+      "rdl_1_2007_consolidado.pdf · pág. 97",
+      "directiva_ue_2015_2302.pdf · pág. 6"
+     ]
+    },
+    {
+     "id": "B23",
+     "found": [
+      "preguntas_frecuentes.md · Cancelaciones y cambios › ¿En cuánto tiempo me devolvéis el dinero?",
+      "rdl_1_2007_consolidado.pdf · pág. 87",
+      "rdl_1_2007_consolidado.pdf · pág. 64",
+      "informacion_precontractual.md · Plazo de reembolso",
+      "preguntas_frecuentes.md · Cancelaciones y cambios › Soy cliente oro, ¿cancelar me cuesta algo?"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "hybrid",
+   "label": "híbrido",
+   "hits_at_5": 31,
+   "total": 37,
+   "mrr": 0.66,
+   "hits_at_20": 35,
+   "ms_per_question": 84,
+   "failures": [
+    {
+     "id": "B15",
+     "found": [
+      "reglamento_ce_261_2004.pdf · pág. 7",
+      "directiva_ue_2015_2302.pdf · pág. 7",
+      "reglamento_ce_261_2004.pdf · pág. 1",
+      "reglamento_ce_261_2004.pdf · pág. 4",
+      "reglamento_ce_261_2004.pdf · pág. 2"
+     ]
+    },
+    {
+     "id": "B17",
+     "found": [
+      "rdl_1_2007_consolidado.pdf · pág. 1",
+      "rdl_1_2007_consolidado.pdf · pág. 10",
+      "rdl_1_2007_consolidado.pdf · pág. 7",
+      "rdl_1_2007_consolidado.pdf · pág. 8",
+      "rdl_1_2007_consolidado.pdf · pág. 92"
+     ]
+    },
+    {
+     "id": "B21",
+     "found": [
+      "directiva_ue_2015_2302.pdf · pág. 25",
+      "directiva_ue_2015_2302.pdf · pág. 27",
+      "rdl_1_2007_consolidado.pdf · pág. 99",
+      "rdl_1_2007_consolidado.pdf · pág. 97",
+      "directiva_ue_2015_2302.pdf · pág. 26"
+     ]
+    },
+    {
+     "id": "B23",
+     "found": [
+      "preguntas_frecuentes.md · Cancelaciones y cambios › ¿En cuánto tiempo me devolvéis el dinero?",
+      "informacion_precontractual.md · Plazo de reembolso",
+      "cancelacion_reembolsos_v1.md · Cancelación de un paquete",
+      "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+      "cancelacion_reembolsos.md · Cancelación de un paquete"
+     ]
+    },
+    {
+     "id": "B24",
+     "found": [
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 12",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 5",
+      "preguntas_frecuentes.md · Documentación y salud › ¿Necesito vacunas?",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 34",
+      "exteriores_italia.html · Italia › Documentación y visados"
+     ]
+    },
+    {
+     "id": "B30",
+     "found": [
+      "preguntas_frecuentes.md · Equipaje › ¿Puedo llevar la batería externa en la maleta facturada?",
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de bodega?",
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano?",
+      "preguntas_frecuentes.md · Equipaje › ¿Cuánto equipaje puedo llevar?",
+      "catalogo_productos.md · Tipos de reserva"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "hybrid_minilm",
+   "label": "híbrido + mMiniLM",
+   "hits_at_5": 32,
+   "total": 37,
+   "mrr": 0.673,
+   "hits_at_20": 35,
+   "ms_per_question": 1888,
+   "failures": [
+    {
+     "id": "B01",
+     "found": [
+      "cambios_reserva.md · Cambio de fecha",
+      "preguntas_frecuentes.md · Pagos › ¿Puedo pagar a plazos?",
+      "cancelacion_reembolsos_v1.md · Cancelaciones sin penalización",
+      "informacion_precontractual.md · Derechos esenciales",
+      "reglamento_ce_261_2004.pdf · pág. 4"
+     ]
+    },
+    {
+     "id": "B15",
+     "found": [
+      "reglamento_ce_261_2004.pdf · pág. 1",
+      "directiva_ue_2015_2302.pdf · pág. 7",
+      "rdl_1_2007_consolidado.pdf · pág. 89",
+      "reglamento_ce_261_2004.pdf · pág. 5",
+      "reglamento_ce_261_2004.pdf · pág. 4"
+     ]
+    },
+    {
+     "id": "B21",
+     "found": [
+      "directiva_ue_2015_2302.pdf · pág. 25",
+      "directiva_ue_2015_2302.pdf · pág. 27",
+      "rdl_1_2007_consolidado.pdf · pág. 98",
+      "rdl_1_2007_consolidado.pdf · pág. 97",
+      "directiva_ue_2015_2302.pdf · pág. 26"
+     ]
+    },
+    {
+     "id": "B23",
+     "found": [
+      "tabiji_scams.parquet · Madrid › Hotel & Booking Off-Platform Payment Fraud",
+      "rdl_1_2007_consolidado.pdf · pág. 64",
+      "rdl_1_2007_consolidado.pdf · pág. 95",
+      "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+      "rdl_1_2007_consolidado.pdf · pág. 47"
+     ]
+    },
+    {
+     "id": "B35",
+     "found": [
+      "tabiji_scams.parquet · Madrid › Bird Poop Distraction Pickpocket",
+      "tabiji_scams.parquet · Barcelona › Friendship Bracelet Hustle",
+      "tabiji_scams.parquet · Barcelona › La Rambla Pickpocket Gangs",
+      "tabiji_scams.parquet · Barcelona › Fake Police Officer Wallet Check",
+      "tabiji_scams.parquet · Sevilla › Three-Card Monte / Shell Game on Tourist Streets"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "hybrid_bge",
+   "label": "híbrido + bge",
+   "hits_at_5": 30,
+   "total": 37,
+   "mrr": 0.649,
+   "hits_at_20": 35,
+   "ms_per_question": 23953,
+   "failures": [
+    {
+     "id": "B01",
+     "found": [
+      "informacion_precontractual.md · Derechos esenciales",
+      "cancelacion_reembolsos_v1.md · Cancelaciones sin penalización",
+      "cancelacion_reembolsos.md · Plazo y forma del reembolso",
+      "informacion_precontractual.md · Plazo de reembolso",
+      "rdl_1_2007_consolidado.pdf · pág. 87"
+     ]
+    },
+    {
+     "id": "B10",
+     "found": [
+      "salud_seguridad_destino.md · Si algo cambia en el destino",
+      "cancelacion_reembolsos.md · Cancelación de un paquete",
+      "cambios_reserva.md · Cambios por parte de la agencia",
+      "condiciones_generales.md · Precio",
+      "cancelacion_reembolsos.md · Nivel de fidelización oro"
+     ]
+    },
+    {
+     "id": "B15",
+     "found": [
+      "reglamento_ce_261_2004.pdf · pág. 1",
+      "directiva_ue_2015_2302.pdf · pág. 7",
+      "rdl_1_2007_consolidado.pdf · pág. 89",
+      "reglamento_ce_2027_97_consolidado.pdf · pág. 4",
+      "reglamento_ce_261_2004.pdf · pág. 5"
+     ]
+    },
+    {
+     "id": "B21",
+     "found": [
+      "directiva_ue_2015_2302.pdf · pág. 27",
+      "rdl_1_2007_consolidado.pdf · pág. 98",
+      "directiva_ue_2015_2302.pdf · pág. 25",
+      "rdl_1_2007_consolidado.pdf · pág. 97",
+      "directiva_ue_2015_2302.pdf · pág. 6"
+     ]
+    },
+    {
+     "id": "B23",
+     "found": [
+      "preguntas_frecuentes.md · Cancelaciones y cambios › ¿En cuánto tiempo me devolvéis el dinero?",
+      "cancelacion_reembolsos.md · Plazo y forma del reembolso",
+      "cancelacion_reembolsos_v1.md · Plazo del reembolso",
+      "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+      "informacion_precontractual.md · Plazo de reembolso"
+     ]
+    },
+    {
+     "id": "B24",
+     "found": [
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 12",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 5",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 16",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 34",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 10"
+     ]
+    },
+    {
+     "id": "B35",
+     "found": [
+      "tabiji_scams.parquet · Madrid › Bird Poop Distraction Pickpocket",
+      "tabiji_scams.parquet · Barcelona › Friendship Bracelet Hustle",
+      "tabiji_scams.parquet · Barcelona › The Metro Crowding Pickpocket",
+      "tabiji_scams.parquet · Barcelona › La Rambla Pickpocket Gangs",
+      "tabiji_scams.parquet · Barcelona › Restaurant Overcharging and Ghost Items"
+     ]
+    }
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "B01",
+   "category": "empresa",
+   "question": "¿Cuánto me devuelven si cancelo el viaje 20 días antes de salir?",
+   "sources": [
+    "cancelacion_reembolsos.md#De 30 a 15 días",
+    "preguntas_frecuentes.md#de 30 a 15 días, el 25 %"
+   ],
+   "ranks": {
+    "bm25": 16,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": null,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "B02",
+   "category": "empresa",
+   "question": "Se me ha perdido la maleta en el aeropuerto, ¿qué hago antes de irme de allí?",
+   "sources": [
+    "equipaje.md#parte de irregularidad de equipaje",
+    "preguntas_frecuentes.md#presente un parte (PIR)"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B03",
+   "category": "empresa",
+   "question": "¿Cuántas maletas puedo facturar si viajo en business y cuánto pueden pesar?",
+   "sources": [
+    "equipaje.md#2 maletas de 32 kg por tramo"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 2,
+    "hybrid": 2,
+    "hybrid_minilm": 2,
+    "hybrid_bge": 2
+   }
+  },
+  {
+   "id": "B04",
+   "category": "empresa",
+   "question": "¿Puedo pagar el paquete en tres veces?",
+   "sources": [
+    "pagos_facturacion.md#3 plazos sin intereses",
+    "preguntas_frecuentes.md#40 % al reservar, 30 % a los 30 días"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B05",
+   "category": "empresa",
+   "question": "¿Puede viajar mi perro conmigo en la cabina del avión?",
+   "sources": [
+    "accesibilidad.md#transportín de hasta 8 kg"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B06",
+   "category": "empresa",
+   "question": "Estoy embarazada de 30 semanas, ¿puedo volar?",
+   "sources": [
+    "accesibilidad.md#Desde la semana 28"
+   ],
+   "ranks": {
+    "bm25": 5,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B07",
+   "category": "empresa",
+   "question": "Un volcán ha cerrado el aeropuerto y no puedo volver del viaje combinado, ¿quién me paga el hotel?",
+   "sources": [
+    "incidencias_emergencias.md#hasta 3 noches de alojamiento por viajero",
+    "directiva_ue_2015_2302.pdf#tres noches por viajero",
+    "rdl_1_2007_consolidado.pdf#tres noches por viajero"
+   ],
+   "ranks": {
+    "bm25": null,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 4,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B08",
+   "category": "empresa",
+   "question": "Me ha llegado un correo de Viajes Nimbo que me pide el código de seguridad de la tarjeta, ¿es normal?",
+   "sources": [
+    "pagos_facturacion.md#Nunca pedimos el número completo de la tarjeta",
+    "preguntas_frecuentes.md#Nunca pedimos datos de tarjeta"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B09",
+   "category": "empresa",
+   "question": "¿Los paquetes a Lisboa en julio incluyen el traslado del aeropuerto al hotel?",
+   "sources": [
+    "documento_trampa.md#traslado gratuito entre el aeropuerto y el hotel"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B10",
+   "category": "versiones",
+   "question": "Cancelé un paquete en enero de 2025 con 40 días de antelación, ¿qué penalización tenía?",
+   "sources": [
+    "cancelacion_reembolsos_v1.md#De 45 a 15 días",
+    "preguntas_frecuentes.md#Cancelé en enero de 2025"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 2,
+    "hybrid": 2,
+    "hybrid_minilm": 3,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "B11",
+   "category": "versiones",
+   "question": "¿En cuántos días me devolvéis el dinero si cancelo?",
+   "sources": [
+    "cancelacion_reembolsos.md#en un máximo de 7 días naturales",
+    "preguntas_frecuentes.md#En un máximo de 7 días naturales"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B12",
+   "category": "versiones",
+   "question": "Con la política de cancelación anterior, ¿cuánto cobrabais de gestión al cancelar un solo vuelo?",
+   "sources": [
+    "cancelacion_reembolsos_v1.md#menos 25 € de gastos de gestión"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 2,
+    "hybrid": 1,
+    "hybrid_minilm": 3,
+    "hybrid_bge": 3
+   }
+  },
+  {
+   "id": "B13",
+   "category": "versiones",
+   "question": "¿Desde cuándo está en vigor la política de cancelación actual y a qué documento sustituye?",
+   "sources": [
+    "cancelacion_reembolsos.md#sustituye a POL-CAN-2023-01"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 2,
+    "hybrid": 2,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B14",
+   "category": "codigos",
+   "question": "¿Qué cubre el VIA-SEG-01 si cancelo el viaje por una enfermedad grave?",
+   "sources": [
+    "seguros_viaje.md#Cubre las penalizaciones de la política de cancelación"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 2,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 3
+   }
+  },
+  {
+   "id": "B15",
+   "category": "codigos",
+   "question": "¿Qué dice el artículo 7 del Reglamento (CE) 261/2004?",
+   "sources": [
+    "reglamento_ce_261_2004.pdf#Artículo 7 Derecho a compensación"
+   ],
+   "ranks": {
+    "bm25": null,
+    "dense": null,
+    "hybrid": null,
+    "hybrid_minilm": null,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "B16",
+   "category": "codigos",
+   "question": "¿Qué asistencia da el Reglamento (CE) 1107/2006 a las personas con movilidad reducida?",
+   "sources": [
+    "accesibilidad.md#Reglamento (CE) 1107/2006"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 3,
+    "hybrid_bge": 3
+   }
+  },
+  {
+   "id": "B17",
+   "category": "codigos",
+   "question": "¿Qué regula el artículo 160 del Real Decreto Legislativo 1/2007?",
+   "sources": [
+    "rdl_1_2007_consolidado.pdf#Artículo 160. Resolución, cancelación y derecho de desistimiento"
+   ],
+   "ranks": {
+    "bm25": 5,
+    "dense": null,
+    "hybrid": 17,
+    "hybrid_minilm": 2,
+    "hybrid_bge": 4
+   }
+  },
+  {
+   "id": "B18",
+   "category": "leyes",
+   "question": "Mi vuelo de Madrid a Nueva York llegó con 5 horas de retraso, ¿cuánto me tienen que pagar?",
+   "sources": [
+    "reglamento_ce_261_2004.pdf#600 euros para todos los vuelos",
+    "retrasos_cancelaciones_vuelos.md#Más de 3.500 km"
+   ],
+   "ranks": {
+    "bm25": 5,
+    "dense": 2,
+    "hybrid": 3,
+    "hybrid_minilm": 3,
+    "hybrid_bge": 2
+   }
+  },
+  {
+   "id": "B19",
+   "category": "leyes",
+   "question": "¿Qué me tiene que dar la aerolínea mientras espero un vuelo con mucho retraso?",
+   "sources": [
+    "reglamento_ce_261_2004.pdf#comida y refrescos suficientes",
+    "retrasos_cancelaciones_vuelos.md#comida, bebida y comunicación"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B20",
+   "category": "leyes",
+   "question": "Si cancelo un viaje combinado por un huracán en el destino, ¿en cuántos días me devuelven el dinero?",
+   "sources": [
+    "directiva_ue_2015_2302.pdf#en un plazo no superior a catorce días después de la terminación",
+    "rdl_1_2007_consolidado.pdf#en un plazo no superior a catorce días naturales después de la terminación"
+   ],
+   "ranks": {
+    "bm25": 7,
+    "dense": 5,
+    "hybrid": 4,
+    "hybrid_minilm": 4,
+    "hybrid_bge": 4
+   }
+  },
+  {
+   "id": "B21",
+   "category": "leyes",
+   "question": "Después de contratar el viaje combinado me suben el precio, ¿pueden hacerlo?",
+   "sources": [
+    "directiva_ue_2015_2302.pdf#excede del 8 % del precio total del viaje",
+    "rdl_1_2007_consolidado.pdf#Artículo 158. Modificación del precio"
+   ],
+   "ranks": {
+    "bm25": 10,
+    "dense": 8,
+    "hybrid": 11,
+    "hybrid_minilm": null,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "B22",
+   "category": "leyes",
+   "question": "Mi maleta llegó rota, ¿qué plazo tengo para reclamar a la aerolínea?",
+   "sources": [
+    "reglamento_ce_2027_97_consolidado.pdf#en el plazo de siete días",
+    "equipaje.md#en 7 días si la maleta llegó dañada"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 3,
+    "hybrid": 2,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B23",
+   "category": "leyes",
+   "question": "Reservé por internet un hotel para unas fechas concretas, ¿tengo 14 días para echarme atrás?",
+   "sources": [
+    "rdl_1_2007_consolidado.pdf#si los contratos prevén una fecha o un periodo de ejecución específicos"
+   ],
+   "ranks": {
+    "bm25": null,
+    "dense": null,
+    "hybrid": null,
+    "hybrid_minilm": null,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "B24",
+   "category": "sanidad",
+   "question": "¿Qué vacunas necesito antes de viajar?",
+   "sources": [
+    "salud_seguridad_destino.md#no se exige ninguna vacuna",
+    "sanidad_la_salud_tambien_viaja_2025.pdf#visita lo antes posible un Centro de Vacunación Internacional"
+   ],
+   "ranks": {
+    "bm25": 19,
+    "dense": 3,
+    "hybrid": 6,
+    "hybrid_minilm": 4,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "B25",
+   "category": "sanidad",
+   "question": "¿Cuánto tiempo protege la vacuna de la fiebre amarilla?",
+   "sources": [
+    "sanidad_la_salud_tambien_viaja_2025.pdf#única dosis de vacuna frente a la Fiebre Amarilla es de por vida"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B26",
+   "category": "sanidad",
+   "question": "Tengo diarrea durante el viaje, ¿qué hago para no deshidratarme?",
+   "sources": [
+    "sanidad_la_salud_tambien_viaja_2025.pdf#líquidos ricos en sales y glucosa"
+   ],
+   "ranks": {
+    "bm25": 5,
+    "dense": 1,
+    "hybrid": 2,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B27",
+   "category": "sanidad",
+   "question": "¿Qué repelente de mosquitos debo usar?",
+   "sources": [
+    "sanidad_la_salud_tambien_viaja_2025.pdf#repelentes de insectos que contengan DEET"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B28",
+   "category": "seguridad",
+   "question": "¿Cuánto líquido puedo llevar en el equipaje de mano?",
+   "sources": [
+    "aesa_seguridad_pasajeros_equipaje_liquidos.html#Los líquidos en envases de 100 ml o menos",
+    "antes_de_viajar.md#envases de hasta 100 ml en una bolsa transparente de 1 litro"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B29",
+   "category": "seguridad",
+   "question": "¿Puedo meter el cigarrillo electrónico en la maleta facturada?",
+   "sources": [
+    "easa_dangerous_goods.html#these devices can only be carried in the cabin",
+    "equipaje.md#cigarrillos electrónicos van siempre en cabina"
+   ],
+   "ranks": {
+    "bm25": 6,
+    "dense": 2,
+    "hybrid": 3,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B30",
+   "category": "seguridad",
+   "question": "¿Puedo llevar mi patinete eléctrico tipo hoverboard en el avión?",
+   "sources": [
+    "easa_dangerous_goods.html#hoverboards"
+   ],
+   "ranks": {
+    "bm25": null,
+    "dense": 1,
+    "hybrid": 14,
+    "hybrid_minilm": 3,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B31",
+   "category": "seguridad",
+   "question": "¿Dónde hay que tener más cuidado con los carteristas en Lisboa?",
+   "sources": [
+    "exteriores_portugal.html#líneas 28 y 15 del tranvía de Lisboa",
+    "tabiji_scams.parquet#Tram 28 Pickpocket Teams"
+   ],
+   "ranks": {
+    "bm25": 13,
+    "dense": 2,
+    "hybrid": 4,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 2
+   }
+  },
+  {
+   "id": "B32",
+   "category": "seguridad",
+   "question": "¿Puedo tomarme una cerveza en la calle en Estados Unidos?",
+   "sources": [
+    "exteriores_estados_unidos.html#está prohibido el consumo de bebidas alcohólicas"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B33",
+   "category": "seguridad",
+   "question": "¿Me vale el DNI para viajar a Londres?",
+   "sources": [
+    "exteriores_reino_unido.html#El DNI ha dejado de ser válido",
+    "documentacion_viaje.md#el DNI ya no sirve",
+    "preguntas_frecuentes.md#Necesita pasaporte y, desde el 2 de abril de 2025"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 2,
+    "hybrid_bge": 2
+   }
+  },
+  {
+   "id": "B34",
+   "category": "tabiji",
+   "question": "¿Cuánto debería costar el taxi del aeropuerto de Fiumicino al centro de Roma?",
+   "sources": [
+    "tabiji_scams.parquet#official fixed fare is €50 from FCO"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "B35",
+   "category": "tabiji",
+   "question": "En Barcelona un desconocido me dice que me ha caído una caca de pájaro en la chaqueta, ¿es un timo?",
+   "sources": [
+    "tabiji_scams.parquet#Barcelona › Bird Poop Distraction Robbery"
+   ],
+   "ranks": {
+    "bm25": 18,
+    "dense": 1,
+    "hybrid": 4,
+    "hybrid_minilm": null,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "B36",
+   "category": "tabiji",
+   "question": "¿A qué número llamo si necesito a la policía en Alemania?",
+   "sources": [
+    "tabiji_safety.parquet#or 110 for police"
+   ],
+   "ranks": {
+    "bm25": 11,
+    "dense": 1,
+    "hybrid": 2,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 2
+   }
+  },
+  {
+   "id": "B37",
+   "category": "tabiji",
+   "question": "En Oporto me ofrecen un tour en tuk-tuk por la ciudad, ¿me pueden timar?",
+   "sources": [
+    "tabiji_scams.parquet#Porto Tuk-Tuk Tours"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  }
+ ]
+}

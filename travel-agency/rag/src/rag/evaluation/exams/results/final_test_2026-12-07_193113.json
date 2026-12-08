@@ -1,0 +1,411 @@
+{
+ "date": "07/12/2026 19:31",
+ "exam": "final_test",
+ "index_fingerprint": "2e049a47a96eeddb",
+ "audience": "cliente",
+ "k": 5,
+ "stages": [
+  {
+   "stage": "bm25",
+   "label": "BM25",
+   "hits_at_5": 10,
+   "total": 14,
+   "mrr": 0.643,
+   "hits_at_20": 12,
+   "ms_per_question": 5,
+   "failures": [
+    {
+     "id": "F04",
+     "found": [
+      "preguntas_frecuentes.md · Pagos › ¿Puedo pagar a plazos?",
+      "preguntas_frecuentes.md · Pagos › ¿Cómo puedo pagar?",
+      "preguntas_frecuentes.md · Equipaje › Mi maleta no ha llegado, ¿qué hago?",
+      "documentacion_viaje.md · Estados Unidos",
+      "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?"
+     ]
+    },
+    {
+     "id": "F06",
+     "found": [
+      "exteriores_reino_unido.html · Reino Unido › Notas importantes (3)",
+      "directiva_ue_2015_2302.pdf · pág. 4",
+      "exteriores_reino_unido.html · Reino Unido › Documentación y visados (2)",
+      "rdl_1_2007_consolidado.pdf · pág. 5",
+      "rdl_1_2007_consolidado.pdf · pág. 10"
+     ]
+    },
+    {
+     "id": "F07",
+     "found": [
+      "preguntas_frecuentes.md · Retrasos y compensaciones › Mi vuelo salió con 3 horas de retraso pero llegó con 2 horas y media, ¿tengo derecho?",
+      "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 35",
+      "directiva_ue_2015_2302.pdf · pág. 13",
+      "directiva_ue_2015_2302.pdf · pág. 7"
+     ]
+    },
+    {
+     "id": "F11",
+     "found": [
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de bodega?",
+      "exteriores_paises_bajos.html · Países Bajos › Otros (6)",
+      "exteriores_estados_unidos.html · Estados Unidos › Seguridad (3)",
+      "accesibilidad.md · Personas con movilidad reducida (PMR)",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 41"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "dense",
+   "label": "denso",
+   "hits_at_5": 12,
+   "total": 14,
+   "mrr": 0.774,
+   "hits_at_20": 13,
+   "ms_per_question": 88,
+   "failures": [
+    {
+     "id": "F06",
+     "found": [
+      "incidencias_emergencias.md · Viajeros atrapados en el destino",
+      "rdl_1_2007_consolidado.pdf · pág. 85",
+      "rdl_1_2007_consolidado.pdf · pág. 101",
+      "rdl_1_2007_consolidado.pdf · pág. 103",
+      "reglamento_ce_2027_97_consolidado.pdf · pág. 7"
+     ]
+    },
+    {
+     "id": "F09",
+     "found": [
+      "antes_de_viajar.md · Control de seguridad",
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de bodega?",
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano? (2)",
+      "equipaje.md · Objetos prohibidos",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 46"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "hybrid",
+   "label": "híbrido",
+   "hits_at_5": 12,
+   "total": 14,
+   "mrr": 0.726,
+   "hits_at_20": 13,
+   "ms_per_question": 81,
+   "failures": [
+    {
+     "id": "F06",
+     "found": [
+      "rdl_1_2007_consolidado.pdf · pág. 101",
+      "rdl_1_2007_consolidado.pdf · pág. 102",
+      "rdl_1_2007_consolidado.pdf · pág. 97",
+      "incidencias_emergencias.md · Viajeros atrapados en el destino",
+      "exteriores_reino_unido.html · Reino Unido › Notas importantes (3)"
+     ]
+    },
+    {
+     "id": "F11",
+     "found": [
+      "accesibilidad.md · Personas con movilidad reducida (PMR)",
+      "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de bodega?",
+      "catalogo_productos.md · Tipos de reserva",
+      "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 41",
+      "accesibilidad.md · Mascotas"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "hybrid_minilm",
+   "label": "híbrido + mMiniLM",
+   "hits_at_5": 11,
+   "total": 14,
+   "mrr": 0.714,
+   "hits_at_20": 13,
+   "ms_per_question": 1732,
+   "failures": [
+    {
+     "id": "F04",
+     "found": [
+      "preguntas_frecuentes.md · Pagos › ¿Puedo pagar a plazos?",
+      "pagos_facturacion.md · Pago a plazos",
+      "cambios_reserva.md · Cambio de fecha",
+      "condiciones_generales.md · Precio",
+      "cancelacion_reembolsos.md · Cancelación de un paquete"
+     ]
+    },
+    {
+     "id": "F05",
+     "found": [
+      "condiciones_generales.md · Cambios y cancelaciones",
+      "documentacion_viaje.md · Comprobación antes de salir",
+      "salud_seguridad_destino.md · Si algo cambia en el destino",
+      "preguntas_frecuentes.md · Reservas › ¿Puedo reservar para otra persona?",
+      "cambios_reserva.md · Cambios por parte de la agencia"
+     ]
+    },
+    {
+     "id": "F06",
+     "found": [
+      "exteriores_estados_unidos.html · Estados Unidos › Documentación y visados (5)",
+      "exteriores_reino_unido.html · Reino Unido › Documentación y visados (2)",
+      "rdl_1_2007_consolidado.pdf · pág. 103",
+      "rdl_1_2007_consolidado.pdf · pág. 102",
+      "rdl_1_2007_consolidado.pdf · pág. 45"
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "hybrid_bge",
+   "label": "híbrido + bge",
+   "hits_at_5": 12,
+   "total": 14,
+   "mrr": 0.774,
+   "hits_at_20": 13,
+   "ms_per_question": 21768,
+   "failures": [
+    {
+     "id": "F04",
+     "found": [
+      "salud_seguridad_destino.md · Si algo cambia en el destino",
+      "cancelacion_reembolsos.md · Cancelación de un paquete",
+      "cancelacion_reembolsos.md · Nivel de fidelización oro",
+      "preguntas_frecuentes.md · Cancelaciones y cambios › Soy cliente oro, ¿cancelar me cuesta algo?",
+      "cambios_reserva.md · Cambio de fecha"
+     ]
+    },
+    {
+     "id": "F06",
+     "found": [
+      "rdl_1_2007_consolidado.pdf · pág. 103",
+      "rdl_1_2007_consolidado.pdf · pág. 7",
+      "exteriores_estados_unidos.html · Estados Unidos › Documentación y visados (5)",
+      "rdl_1_2007_consolidado.pdf · pág. 5",
+      "rdl_1_2007_consolidado.pdf · pág. 102"
+     ]
+    }
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "F01",
+   "category": "empresa",
+   "question": "Soy cliente oro y quiero cancelar mi viaje, que sale pasado mañana, ¿me cobráis algo?",
+   "sources": [
+    "cancelacion_reembolsos.md#pueden cancelar sin ninguna penalización hasta 24 horas",
+    "fidelizacion.md#Cancelación sin penalización hasta 24 h",
+    "preguntas_frecuentes.md#Soy cliente oro, ¿cancelar me cuesta algo?"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F02",
+   "category": "empresa",
+   "question": "¿En qué idiomas me podéis atender?",
+   "sources": [
+    "atencion_cliente.md#Atendemos en español, inglés, francés y alemán por todos los canales",
+    "quienes_somos.md#Atendemos en español, inglés, francés y alemán",
+    "preguntas_frecuentes.md#¿En qué idiomas atendéis?"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F03",
+   "category": "empresa",
+   "question": "Si Viajes Nimbo quiebra y solo había comprado un vuelo, ¿me cubre la garantía?",
+   "sources": [
+    "garantia_insolvencia.md#no están cubiertas por esta garantía"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F04",
+   "category": "versiones",
+   "question": "En noviembre de 2024 cancelé un paquete 10 días antes de salir, ¿cuánto perdí?",
+   "sources": [
+    "cancelacion_reembolsos_v1.md#De 14 a 3 días | 60 % del precio"
+   ],
+   "ranks": {
+    "bm25": 14,
+    "dense": 3,
+    "hybrid": 3,
+    "hybrid_minilm": null,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "F05",
+   "category": "codigos",
+   "question": "Según POL-CAM-01, ¿puedo cambiar el nombre del viajero en un paquete?",
+   "sources": [
+    "cambios_reserva.md#avisando con al menos 7 días de antelación"
+   ],
+   "ranks": {
+    "bm25": 2,
+    "dense": 2,
+    "hybrid": 2,
+    "hybrid_minilm": null,
+    "hybrid_bge": 2
+   }
+  },
+  {
+   "id": "F06",
+   "category": "leyes",
+   "question": "Me han dejado en tierra por overbooking, ¿qué dice la ley?",
+   "sources": [
+    "reglamento_ce_261_2004.pdf#Denegación de embarque 1. Cuando un transportista aéreo"
+   ],
+   "ranks": {
+    "bm25": null,
+    "dense": null,
+    "hybrid": null,
+    "hybrid_minilm": null,
+    "hybrid_bge": null
+   }
+  },
+  {
+   "id": "F07",
+   "category": "leyes",
+   "question": "¿Cuánto tiempo tengo para reclamar por un viaje combinado que salió mal?",
+   "sources": [
+    "rdl_1_2007_consolidado.pdf#El plazo de prescripción para presentar reclamaciones",
+    "reclamaciones.md#prescribe a los dos años"
+   ],
+   "ranks": {
+    "bm25": 15,
+    "dense": 1,
+    "hybrid": 3,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F08",
+   "category": "leyes",
+   "question": "¿Qué anticipo da la aerolínea a la familia si un pasajero muere en un accidente?",
+   "sources": [
+    "reglamento_ce_2027_97_consolidado.pdf#16 000 DEG"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F09",
+   "category": "sanidad",
+   "question": "¿Qué tengo que llevar en el botiquín de viaje?",
+   "sources": [
+    "sanidad_la_salud_tambien_viaja_2025.pdf#pequeño botiquín que contenga material de cura"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 7,
+    "hybrid": 1,
+    "hybrid_minilm": 2,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F10",
+   "category": "sanidad",
+   "question": "Si ya tengo la tarjeta sanitaria europea, ¿estoy obligado a tener seguro de viaje?",
+   "sources": [
+    "tueuropa_cobertura_medica_estancias_temporales_faq.html#No tienes obligación de tener un seguro de viaje"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 2,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F11",
+   "category": "seguridad",
+   "question": "¿Puedo usar la silla de coche del bebé dentro del avión?",
+   "sources": [
+    "easa_travelling_with_children.html#approved child seats on board"
+   ],
+   "ranks": {
+    "bm25": null,
+    "dense": 1,
+    "hybrid": 17,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 3
+   }
+  },
+  {
+   "id": "F12",
+   "category": "seguridad",
+   "question": "En Italia, ¿hay que validar el billete del autobús?",
+   "sources": [
+    "exteriores_italia.html#deben validarse"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F13",
+   "category": "tabiji",
+   "question": "¿Cuánto cuesta de verdad la entrada a la librería Lello de Oporto?",
+   "sources": [
+    "tabiji_scams.parquet#The genuine ticket is €8 per person"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  },
+  {
+   "id": "F14",
+   "category": "tabiji",
+   "question": "En Battery Park me quieren vender entradas para la Estatua de la Libertad, ¿me fío?",
+   "sources": [
+    "tabiji_scams.parquet#Fake Statue of Liberty Tickets"
+   ],
+   "ranks": {
+    "bm25": 1,
+    "dense": 1,
+    "hybrid": 1,
+    "hybrid_minilm": 1,
+    "hybrid_bge": 1
+   }
+  }
+ ]
+}
