@@ -1,0 +1,360 @@
+{
+ "date": "08/12/2026 14:39",
+ "exam": "final_test",
+ "index_fingerprint": "2e049a47a96eeddb",
+ "chunking": null,
+ "audience": "cliente",
+ "k": 5,
+ "stages": {
+  "hybrid": {
+   "label": "híbrido",
+   "hits_at_5": 2,
+   "total": 2,
+   "mrr": 0.417,
+   "hits_at_20": 2,
+   "ms_per_question": 91,
+   "failures": []
+  },
+  "hybrid_minilm": {
+   "label": "híbrido + mMiniLM",
+   "hits_at_5": 1,
+   "total": 2,
+   "mrr": 0.5,
+   "hits_at_20": 2,
+   "ms_per_question": 1695,
+   "failures": [
+    "F04"
+   ]
+  },
+  "hybrid_hs": {
+   "label": "híbrido + hs-rerank-1",
+   "hits_at_5": 1,
+   "total": 2,
+   "mrr": 0.25,
+   "hits_at_20": 2,
+   "ms_per_question": 1349,
+   "failures": [
+    "F04"
+   ]
+  },
+  "hybrid_horizon": {
+   "label": "híbrido + Horizon",
+   "hits_at_5": 2,
+   "total": 2,
+   "mrr": 0.375,
+   "hits_at_20": 2,
+   "ms_per_question": 3465,
+   "failures": []
+  }
+ },
+ "questions": [
+  {
+   "id": "F04",
+   "category": "versiones",
+   "question": "En noviembre de 2024 cancelé un paquete 10 días antes de salir, ¿cuánto perdí?",
+   "sources": [
+    "cancelacion_reembolsos_v1.md#De 14 a 3 días | 60 % del precio"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 3,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.0318,
+       "text": "Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %."
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelación de un paquete",
+       "expected": false,
+       "score": 0.0306,
+       "text": "La penalización depende de los días que faltan para la salida cuando el cliente pide cancelar un `paquete`: | Antelación | Penalización | |---|---| | Más de 30 días | 0 % (sin coste) | | De 30 a 15 dí"
+      },
+      {
+       "passage": "cancelacion_reembolsos_v1.md · Cancelación de un paquete",
+       "expected": true,
+       "score": 0.0294,
+       "text": "| Antelación | Penalización | |---|---| | Más de 45 días | 30 € de gastos de gestión | | De 45 a 15 días | 35 % del precio | | De 14 a 3 días | 60 % del precio | | Menos de 72 horas o no presentarse |"
+      },
+      {
+       "passage": "pagos_facturacion.md · Pago a plazos",
+       "expected": false,
+       "score": 0.0283,
+       "text": "Los `paquete` de más de 600 € se pueden pagar en 3 plazos sin intereses: 40 % al reservar, 30 % a los 30 días y el 30 % restante, como tarde, 30 días antes de la salida. Si falta un pago, avisamos por"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Pagos › ¿Puedo pagar a plazos?",
+       "expected": false,
+       "score": 0.0278,
+       "text": "Sí, los `paquete` de más de 600 €: 40 % al reservar, 30 % a los 30 días y 30 % como tarde 30 días antes de salir."
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": null,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "pagos_facturacion.md · Pago a plazos",
+       "expected": false,
+       "score": -1.3341,
+       "text": "Los `paquete` de más de 600 € se pueden pagar en 3 plazos sin intereses: 40 % al reservar, 30 % a los 30 días y el 30 % restante, como tarde, 30 días antes de la salida. Si falta un pago, avisamos por"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Pagos › ¿Puedo pagar a plazos?",
+       "expected": false,
+       "score": -1.4582,
+       "text": "Sí, los `paquete` de más de 600 €: 40 % al reservar, 30 % a los 30 días y 30 % como tarde 30 días antes de salir."
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de fecha",
+       "expected": false,
+       "score": -1.6191,
+       "text": "- `solo_vuelo`: se aplica la condición de cambio de la tarifa de la aerolínea, más la diferencia de precio y 30 € de gastos de gestión. - `paquete`: hasta 15 días antes de la salida, 30 € de gestión m"
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelación de un paquete",
+       "expected": false,
+       "score": -2.0782,
+       "text": "La penalización depende de los días que faltan para la salida cuando el cliente pide cancelar un `paquete`: | Antelación | Penalización | |---|---| | Más de 30 días | 0 % (sin coste) | | De 30 a 15 dí"
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Nivel de fidelización oro",
+       "expected": false,
+       "score": -2.5829,
+       "text": "Los clientes de nivel `oro` pueden cancelar sin ninguna penalización hasta 24 horas antes de la salida, tanto en `paquete` como en `solo_vuelo`, y no pagan gastos de gestión. La agencia asume el coste"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": null,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelación de un paquete",
+       "expected": false,
+       "score": 0.7106,
+       "text": "La penalización depende de los días que faltan para la salida cuando el cliente pide cancelar un `paquete`: | Antelación | Penalización | |---|---| | Más de 30 días | 0 % (sin coste) | | De 30 a 15 dí"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Pagos › ¿Cómo puedo pagar?",
+       "expected": false,
+       "score": 0.6376,
+       "text": "Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al menos 7 días antes de salir)."
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.6135,
+       "text": "Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %."
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de fecha",
+       "expected": false,
+       "score": 0.5938,
+       "text": "- `solo_vuelo`: se aplica la condición de cambio de la tarifa de la aerolínea, más la diferencia de precio y 30 € de gastos de gestión. - `paquete`: hasta 15 días antes de la salida, 30 € de gestión m"
+      },
+      {
+       "passage": "condiciones_generales.md · Precio",
+       "expected": false,
+       "score": 0.5636,
+       "text": "El precio incluye impuestos, tasas y gastos de gestión. En un `paquete`, el precio solo puede subir por cambios en el coste del combustible, en las tasas o en los tipos de cambio, se debe comunicar al"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 4,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.9505,
+       "text": "Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %."
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelación de un paquete",
+       "expected": false,
+       "score": 0.9324,
+       "text": "La penalización depende de los días que faltan para la salida cuando el cliente pide cancelar un `paquete`: | Antelación | Penalización | |---|---| | Más de 30 días | 0 % (sin coste) | | De 30 a 15 dí"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › Soy cliente oro, ¿cancelar me cuesta algo?",
+       "expected": false,
+       "score": 0.8724,
+       "text": "No, si cancela hasta 24 horas antes de la salida, en `paquete` o en `solo_vuelo`."
+      },
+      {
+       "passage": "cancelacion_reembolsos_v1.md · Cancelación de un paquete",
+       "expected": true,
+       "score": 0.8295,
+       "text": "| Antelación | Penalización | |---|---| | Más de 45 días | 30 € de gastos de gestión | | De 45 a 15 días | 35 % del precio | | De 14 a 3 días | 60 % del precio | | Menos de 72 horas o no presentarse |"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Pagos › ¿Puedo pagar a plazos?",
+       "expected": false,
+       "score": 0.7922,
+       "text": "Sí, los `paquete` de más de 600 €: 40 % al reservar, 30 % a los 30 días y 30 % como tarde 30 días antes de salir."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F05",
+   "category": "codigos",
+   "question": "Según POL-CAM-01, ¿puedo cambiar el nombre del viajero en un paquete?",
+   "sources": [
+    "cambios_reserva.md#avisando con al menos 7 días de antelación"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar el nombre del viajero?",
+       "expected": false,
+       "score": 0.0328,
+       "text": "En un `paquete`, sí, cediendo el viaje con 7 días de antelación. En un `solo_vuelo` depende de la aerolínea: Ryanair y Vueling lo permiten pagando; Iberia, Air Europa, Air France y KLM, en general no."
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de nombre",
+       "expected": true,
+       "score": 0.0323,
+       "text": "- `solo_vuelo`: depende de la aerolínea. Iberia, Air Europa, Air France y KLM no permiten cambiar el titular en la mayoría de tarifas; Ryanair y Vueling lo permiten pagando su tarifa de cambio. - `paq"
+      },
+      {
+       "passage": "cambios_reserva.md · Cambios por parte de la agencia",
+       "expected": false,
+       "score": 0.031,
+       "text": "Si tenemos que modificar un elemento esencial de un `paquete` (fechas, hotel, destino), lo comunicamos por escrito y el cliente puede aceptar el cambio o cancelar sin penalización."
+      },
+      {
+       "passage": "condiciones_generales.md · Cambios y cancelaciones",
+       "expected": false,
+       "score": 0.0306,
+       "text": "- Cambios a petición del cliente: política de cambios de reserva (POL-CAM-01). - Cancelación por el cliente: política de cancelación y reembolsos (POL-CAN-2025-02). - Cesión de un `paquete` a otra per"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": 0.03,
+       "text": "Se trata como cancelar la reserva y hacer una nueva."
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "cambios_reserva.md · Cambio de nombre",
+       "expected": true,
+       "score": 6.8577,
+       "text": "- `solo_vuelo`: depende de la aerolínea. Iberia, Air Europa, Air France y KLM no permiten cambiar el titular en la mayoría de tarifas; Ryanair y Vueling lo permiten pagando su tarifa de cambio. - `paq"
+      },
+      {
+       "passage": "cambios_reserva.md · Cambios por parte de la agencia",
+       "expected": false,
+       "score": 5.5722,
+       "text": "Si tenemos que modificar un elemento esencial de un `paquete` (fechas, hotel, destino), lo comunicamos por escrito y el cliente puede aceptar el cambio o cancelar sin penalización."
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar el nombre del viajero?",
+       "expected": false,
+       "score": 5.3717,
+       "text": "En un `paquete`, sí, cediendo el viaje con 7 días de antelación. En un `solo_vuelo` depende de la aerolínea: Ryanair y Vueling lo permiten pagando; Iberia, Air Europa, Air France y KLM, en general no."
+      },
+      {
+       "passage": "condiciones_generales.md · Cambios y cancelaciones",
+       "expected": false,
+       "score": 2.5894,
+       "text": "- Cambios a petición del cliente: política de cambios de reserva (POL-CAM-01). - Cancelación por el cliente: política de cancelación y reembolsos (POL-CAN-2025-02). - Cesión de un `paquete` a otra per"
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de fecha",
+       "expected": false,
+       "score": 2.0735,
+       "text": "- `solo_vuelo`: se aplica la condición de cambio de la tarifa de la aerolínea, más la diferencia de precio y 30 € de gastos de gestión. - `paquete`: hasta 15 días antes de la salida, 30 € de gestión m"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar el nombre del viajero?",
+       "expected": false,
+       "score": 0.999,
+       "text": "En un `paquete`, sí, cediendo el viaje con 7 días de antelación. En un `solo_vuelo` depende de la aerolínea: Ryanair y Vueling lo permiten pagando; Iberia, Air Europa, Air France y KLM, en general no."
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de nombre",
+       "expected": true,
+       "score": 0.9984,
+       "text": "- `solo_vuelo`: depende de la aerolínea. Iberia, Air Europa, Air France y KLM no permiten cambiar el titular en la mayoría de tarifas; Ryanair y Vueling lo permiten pagando su tarifa de cambio. - `paq"
+      },
+      {
+       "passage": "cambios_reserva.md · Cambios por parte de la agencia",
+       "expected": false,
+       "score": 0.9627,
+       "text": "Si tenemos que modificar un elemento esencial de un `paquete` (fechas, hotel, destino), lo comunicamos por escrito y el cliente puede aceptar el cambio o cancelar sin penalización."
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de fecha",
+       "expected": false,
+       "score": 0.9076,
+       "text": "- `solo_vuelo`: se aplica la condición de cambio de la tarifa de la aerolínea, más la diferencia de precio y 30 € de gastos de gestión. - `paquete`: hasta 15 días antes de la salida, 30 € de gestión m"
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · pág. 5",
+       "expected": false,
+       "score": 0.884,
+       "text": "Dado que los viajes combinados se contratan a menudo con gran antelación a su fecha de ejecución, pueden producirse imprevistos. Por lo tanto, el viajero debe tener derecho a ceder, en determinadas co"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar el nombre del viajero?",
+       "expected": false,
+       "score": 0.9973,
+       "text": "En un `paquete`, sí, cediendo el viaje con 7 días de antelación. En un `solo_vuelo` depende de la aerolínea: Ryanair y Vueling lo permiten pagando; Iberia, Air Europa, Air France y KLM, en general no."
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de nombre",
+       "expected": true,
+       "score": 0.9956,
+       "text": "- `solo_vuelo`: depende de la aerolínea. Iberia, Air Europa, Air France y KLM no permiten cambiar el titular en la mayoría de tarifas; Ryanair y Vueling lo permiten pagando su tarifa de cambio. - `paq"
+      },
+      {
+       "passage": "cambios_reserva.md · Cambios por parte de la agencia",
+       "expected": false,
+       "score": 0.9794,
+       "text": "Si tenemos que modificar un elemento esencial de un `paquete` (fechas, hotel, destino), lo comunicamos por escrito y el cliente puede aceptar el cambio o cancelar sin penalización."
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de clase",
+       "expected": false,
+       "score": 0.9579,
+       "text": "Se puede pasar de `turista` a `business` pagando la diferencia, si hay plazas. El cambio de `business` a `turista` sigue las condiciones de reembolso de la tarifa."
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de fecha",
+       "expected": false,
+       "score": 0.9494,
+       "text": "- `solo_vuelo`: se aplica la condición de cambio de la tarifa de la aerolínea, más la diferencia de precio y 30 € de gastos de gestión. - `paquete`: hasta 15 días antes de la salida, 30 € de gestión m"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

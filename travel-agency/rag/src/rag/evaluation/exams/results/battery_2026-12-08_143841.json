@@ -1,0 +1,357 @@
+{
+ "date": "08/12/2026 14:38",
+ "exam": "battery",
+ "index_fingerprint": "2e049a47a96eeddb",
+ "chunking": null,
+ "audience": "cliente",
+ "k": 5,
+ "stages": {
+  "hybrid": {
+   "label": "híbrido",
+   "hits_at_5": 2,
+   "total": 2,
+   "mrr": 0.375,
+   "hits_at_20": 2,
+   "ms_per_question": 117,
+   "failures": []
+  },
+  "hybrid_minilm": {
+   "label": "híbrido + mMiniLM",
+   "hits_at_5": 2,
+   "total": 2,
+   "mrr": 0.667,
+   "hits_at_20": 2,
+   "ms_per_question": 1823,
+   "failures": []
+  },
+  "hybrid_hs": {
+   "label": "híbrido + hs-rerank-1",
+   "hits_at_5": 2,
+   "total": 2,
+   "mrr": 0.75,
+   "hits_at_20": 2,
+   "ms_per_question": 1703,
+   "failures": []
+  },
+  "hybrid_horizon": {
+   "label": "híbrido + Horizon",
+   "hits_at_5": 2,
+   "total": 2,
+   "mrr": 0.667,
+   "hits_at_20": 2,
+   "ms_per_question": 4483,
+   "failures": []
+  }
+ },
+ "questions": [
+  {
+   "id": "B10",
+   "category": "versiones",
+   "question": "Cancelé un paquete en enero de 2025 con 40 días de antelación, ¿qué penalización tenía?",
+   "sources": [
+    "cancelacion_reembolsos_v1.md#De 45 a 15 días",
+    "preguntas_frecuentes.md#Cancelé en enero de 2025"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelación de un paquete",
+       "expected": false,
+       "score": 0.0328,
+       "text": "La penalización depende de los días que faltan para la salida cuando el cliente pide cancelar un `paquete`: | Antelación | Penalización | |---|---| | Más de 30 días | 0 % (sin coste) | | De 30 a 15 dí"
+      },
+      {
+       "passage": "cancelacion_reembolsos_v1.md · Cancelación de un paquete",
+       "expected": true,
+       "score": 0.032,
+       "text": "| Antelación | Penalización | |---|---| | Más de 45 días | 30 € de gastos de gestión | | De 45 a 15 días | 35 % del precio | | De 14 a 3 días | 60 % del precio | | Menos de 72 horas o no presentarse |"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › Cancelé en enero de 2025, ¿qué política se me aplica?",
+       "expected": true,
+       "score": 0.0318,
+       "text": "La anterior (POL-CAN-2023-01), vigente hasta el 28/02/2025: penalizaciones algo mayores y reembolso en 14 días. Desde el 01/03/2025 se aplica la actual."
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.0313,
+       "text": "Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %."
+      },
+      {
+       "passage": "condiciones_generales.md · Cambios y cancelaciones",
+       "expected": false,
+       "score": 0.0288,
+       "text": "- Cambios a petición del cliente: política de cambios de reserva (POL-CAM-01). - Cancelación por el cliente: política de cancelación y reembolsos (POL-CAN-2025-02). - Cesión de un `paquete` a otra per"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › Cancelé en enero de 2025, ¿qué política se me aplica?",
+       "expected": true,
+       "score": 5.759,
+       "text": "La anterior (POL-CAN-2023-01), vigente hasta el 28/02/2025: penalizaciones algo mayores y reembolso en 14 días. Desde el 01/03/2025 se aplica la actual."
+      },
+      {
+       "passage": "pagos_facturacion.md · Pago a plazos",
+       "expected": false,
+       "score": 3.1647,
+       "text": "Los `paquete` de más de 600 € se pueden pagar en 3 plazos sin intereses: 40 % al reservar, 30 % a los 30 días y el 30 % restante, como tarde, 30 días antes de la salida. Si falta un pago, avisamos por"
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelación de un paquete",
+       "expected": false,
+       "score": 3.0009,
+       "text": "La penalización depende de los días que faltan para la salida cuando el cliente pide cancelar un `paquete`: | Antelación | Penalización | |---|---| | Más de 30 días | 0 % (sin coste) | | De 30 a 15 dí"
+      },
+      {
+       "passage": "condiciones_generales.md · Cambios y cancelaciones",
+       "expected": false,
+       "score": 1.9471,
+       "text": "- Cambios a petición del cliente: política de cambios de reserva (POL-CAM-01). - Cancelación por el cliente: política de cancelación y reembolsos (POL-CAN-2025-02). - Cesión de un `paquete` a otra per"
+      },
+      {
+       "passage": "condiciones_generales.md · Precio",
+       "expected": false,
+       "score": 0.814,
+       "text": "El precio incluye impuestos, tasas y gastos de gestión. En un `paquete`, el precio solo puede subir por cambios en el coste del combustible, en las tasas o en los tipos de cambio, se debe comunicar al"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelación de un paquete",
+       "expected": false,
+       "score": 0.9982,
+       "text": "La penalización depende de los días que faltan para la salida cuando el cliente pide cancelar un `paquete`: | Antelación | Penalización | |---|---| | Más de 30 días | 0 % (sin coste) | | De 30 a 15 dí"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › Cancelé en enero de 2025, ¿qué política se me aplica?",
+       "expected": true,
+       "score": 0.9899,
+       "text": "La anterior (POL-CAN-2023-01), vigente hasta el 28/02/2025: penalizaciones algo mayores y reembolso en 14 días. Desde el 01/03/2025 se aplica la actual."
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Nivel de fidelización oro",
+       "expected": false,
+       "score": 0.9887,
+       "text": "Los clientes de nivel `oro` pueden cancelar sin ninguna penalización hasta 24 horas antes de la salida, tanto en `paquete` como en `solo_vuelo`, y no pagan gastos de gestión. La agencia asume el coste"
+      },
+      {
+       "passage": "cancelacion_reembolsos_v1.md · Cancelación de un paquete",
+       "expected": true,
+       "score": 0.986,
+       "text": "| Antelación | Penalización | |---|---| | Más de 45 días | 30 € de gastos de gestión | | De 45 a 15 días | 35 % del precio | | De 14 a 3 días | 60 % del precio | | Menos de 72 horas o no presentarse |"
+      },
+      {
+       "passage": "pagos_facturacion.md · Pago a plazos",
+       "expected": false,
+       "score": 0.9824,
+       "text": "Los `paquete` de más de 600 € se pueden pagar en 3 plazos sin intereses: 40 % al reservar, 30 % a los 30 días y el 30 % restante, como tarde, 30 días antes de la salida. Si falta un pago, avisamos por"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 3,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelación de un paquete",
+       "expected": false,
+       "score": 0.9799,
+       "text": "La penalización depende de los días que faltan para la salida cuando el cliente pide cancelar un `paquete`: | Antelación | Penalización | |---|---| | Más de 30 días | 0 % (sin coste) | | De 30 a 15 dí"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.9549,
+       "text": "Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %."
+      },
+      {
+       "passage": "cancelacion_reembolsos_v1.md · Cancelación de un paquete",
+       "expected": true,
+       "score": 0.9515,
+       "text": "| Antelación | Penalización | |---|---| | Más de 45 días | 30 € de gastos de gestión | | De 45 a 15 días | 35 % del precio | | De 14 a 3 días | 60 % del precio | | Menos de 72 horas o no presentarse |"
+      },
+      {
+       "passage": "condiciones_generales.md · Cambios y cancelaciones",
+       "expected": false,
+       "score": 0.9514,
+       "text": "- Cambios a petición del cliente: política de cambios de reserva (POL-CAM-01). - Cancelación por el cliente: política de cancelación y reembolsos (POL-CAN-2025-02). - Cesión de un `paquete` a otra per"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › Cancelé en enero de 2025, ¿qué política se me aplica?",
+       "expected": true,
+       "score": 0.9512,
+       "text": "La anterior (POL-CAN-2023-01), vigente hasta el 28/02/2025: penalizaciones algo mayores y reembolso en 14 días. Desde el 01/03/2025 se aplica la actual."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "B35",
+   "category": "tabiji",
+   "question": "En Barcelona un desconocido me dice que me ha caído una caca de pájaro en la chaqueta, ¿es un timo?",
+   "sources": [
+    "tabiji_scams.parquet#Barcelona › Bird Poop Distraction Robbery"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 4,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › The Metro Crowding Pickpocket",
+       "expected": false,
+       "score": 0.0296,
+       "text": "The Metro Crowding Pickpocket You are standing on a packed L3 metro train heading to Passeig de Gràcia when the doors open and several people push in at once. During the crush, hands brush your jacket"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › La Rambla Pickpocket Gangs",
+       "expected": false,
+       "score": 0.0295,
+       "text": "La Rambla Pickpocket Gangs Barcelona has earned its reputation as the pickpocket capital of Europe, and La Rambla is ground zero. Pickpockets work in coordinated teams of three to eight people: one cr"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Restaurant Overcharging and Ghost Items",
+       "expected": false,
+       "score": 0.0292,
+       "text": "Restaurant Overcharging and Ghost Items A couple sat down at a restaurant near the Gothic Cathedral. There were no prices on the menu, or they were buried in tiny font at the back. They ordered what s"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Bird Poop Distraction Robbery",
+       "expected": true,
+       "score": 0.0292,
+       "text": "Bird Poop Distraction Robbery You are walking down a quiet side street when suddenly something wet and foul-smelling lands on your shoulder or back. A helpful-looking stranger immediately appears, poi"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Friendship Bracelet Hustle",
+       "expected": false,
+       "score": 0.0292,
+       "text": "Friendship Bracelet Hustle A friendly stranger approaches you on La Rambla with a big smile, says something about friendship or good luck, and before you can react, begins tying a woven bracelet aroun"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 3,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Madrid › Bird Poop Distraction Pickpocket",
+       "expected": false,
+       "score": 3.6463,
+       "text": "Bird Poop Distraction Pickpocket You are walking across Puerta del Sol when you feel something wet hit your shoulder — 'bird poop,' but suspiciously mustard-yellow or cream-coloured. A friendly bystan"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Friendship Bracelet Hustle",
+       "expected": false,
+       "score": 1.7511,
+       "text": "Friendship Bracelet Hustle A friendly stranger approaches you on La Rambla with a big smile, says something about friendship or good luck, and before you can react, begins tying a woven bracelet aroun"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Bird Poop Distraction Robbery",
+       "expected": true,
+       "score": 1.396,
+       "text": "Bird Poop Distraction Robbery You are walking down a quiet side street when suddenly something wet and foul-smelling lands on your shoulder or back. A helpful-looking stranger immediately appears, poi"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › La Rambla Pickpocket Gangs",
+       "expected": false,
+       "score": -0.3128,
+       "text": "La Rambla Pickpocket Gangs Barcelona has earned its reputation as the pickpocket capital of Europe, and La Rambla is ground zero. Pickpockets work in coordinated teams of three to eight people: one cr"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Fake Police Officer Wallet Check",
+       "expected": false,
+       "score": -0.337,
+       "text": "Fake Police Officer Wallet Check Two men approach you on a side street off La Rambla. They produce badges and identify themselves as undercover police officers. They explain that they are investigatin"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Bird Poop Distraction Robbery",
+       "expected": true,
+       "score": 0.0086,
+       "text": "Bird Poop Distraction Robbery You are walking down a quiet side street when suddenly something wet and foul-smelling lands on your shoulder or back. A helpful-looking stranger immediately appears, poi"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › The Metro Crowding Pickpocket",
+       "expected": false,
+       "score": 0.0063,
+       "text": "The Metro Crowding Pickpocket You are standing on a packed L3 metro train heading to Passeig de Gràcia when the doors open and several people push in at once. During the crush, hands brush your jacket"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Madrid › Bird Poop Distraction Pickpocket",
+       "expected": false,
+       "score": 0.0046,
+       "text": "Bird Poop Distraction Pickpocket You are walking across Puerta del Sol when you feel something wet hit your shoulder — 'bird poop,' but suspiciously mustard-yellow or cream-coloured. A friendly bystan"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › La Rambla Pickpocket Gangs",
+       "expected": false,
+       "score": 0.0042,
+       "text": "La Rambla Pickpocket Gangs Barcelona has earned its reputation as the pickpocket capital of Europe, and La Rambla is ground zero. Pickpockets work in coordinated teams of three to eight people: one cr"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Friendship Bracelet Hustle",
+       "expected": false,
+       "score": 0.0022,
+       "text": "Friendship Bracelet Hustle A friendly stranger approaches you on La Rambla with a big smile, says something about friendship or good luck, and before you can react, begins tying a woven bracelet aroun"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Bird Poop Distraction Robbery",
+       "expected": true,
+       "score": 0.1433,
+       "text": "Bird Poop Distraction Robbery You are walking down a quiet side street when suddenly something wet and foul-smelling lands on your shoulder or back. A helpful-looking stranger immediately appears, poi"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Madrid › Bird Poop Distraction Pickpocket",
+       "expected": false,
+       "score": 0.1034,
+       "text": "Bird Poop Distraction Pickpocket You are walking across Puerta del Sol when you feel something wet hit your shoulder — 'bird poop,' but suspiciously mustard-yellow or cream-coloured. A friendly bystan"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › La Rambla Pickpocket Gangs",
+       "expected": false,
+       "score": 0.0458,
+       "text": "La Rambla Pickpocket Gangs Barcelona has earned its reputation as the pickpocket capital of Europe, and La Rambla is ground zero. Pickpockets work in coordinated teams of three to eight people: one cr"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Restaurant Overcharging and Ghost Items",
+       "expected": false,
+       "score": 0.033,
+       "text": "Restaurant Overcharging and Ghost Items A couple sat down at a restaurant near the Gothic Cathedral. There were no prices on the menu, or they were buried in tiny font at the back. They ordered what s"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Friendship Bracelet Hustle",
+       "expected": false,
+       "score": 0.0294,
+       "text": "Friendship Bracelet Hustle A friendly stranger approaches you on La Rambla with a big smile, says something about friendship or good luck, and before you can react, begins tying a woven bracelet aroun"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

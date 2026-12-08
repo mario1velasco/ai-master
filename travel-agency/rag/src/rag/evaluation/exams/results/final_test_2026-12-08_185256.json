@@ -1,0 +1,2224 @@
+{
+ "date": "08/12/2026 18:52",
+ "exam": "final_test",
+ "index_fingerprint": "0c0a1813be873f30",
+ "chunking": {
+  "chunk_size": 1500,
+  "chunk_overlap": 200
+ },
+ "audience": "cliente",
+ "k": 5,
+ "stages": {
+  "hybrid": {
+   "label": "híbrido",
+   "hits_at_5": 11,
+   "total": 14,
+   "mrr": 0.729,
+   "hits_at_20": 13,
+   "ms_per_question": 86,
+   "failures": [
+    "F06",
+    "F07",
+    "F11"
+   ]
+  },
+  "hybrid_minilm": {
+   "label": "híbrido + mMiniLM",
+   "hits_at_5": 12,
+   "total": 14,
+   "mrr": 0.774,
+   "hits_at_20": 13,
+   "ms_per_question": 1783,
+   "failures": [
+    "F04",
+    "F06"
+   ]
+  },
+  "hybrid_hs": {
+   "label": "híbrido + hs-rerank-1",
+   "hits_at_5": 12,
+   "total": 14,
+   "mrr": 0.821,
+   "hits_at_20": 13,
+   "ms_per_question": 1788,
+   "failures": [
+    "F04",
+    "F06"
+   ]
+  },
+  "hybrid_horizon": {
+   "label": "híbrido + Horizon",
+   "hits_at_5": 13,
+   "total": 14,
+   "mrr": 0.81,
+   "hits_at_20": 13,
+   "ms_per_question": 4686,
+   "failures": [
+    "F06"
+   ]
+  }
+ },
+ "questions": [
+  {
+   "id": "F01",
+   "category": "empresa",
+   "question": "Soy cliente oro y quiero cancelar mi viaje, que sale pasado mañana, ¿me cobráis algo?",
+   "sources": [
+    "cancelacion_reembolsos.md#pueden cancelar sin ninguna penalización hasta 24 horas",
+    "fidelizacion.md#Cancelación sin penalización hasta 24 h",
+    "preguntas_frecuentes.md#Soy cliente oro, ¿cancelar me cuesta algo?"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": true,
+       "score": 0.0328,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": 0.0318,
+       "text": "### ¿Puedo cambiar de destino? Se trata como cancelar la reserva y hacer una nueva. ## Pagos ### ¿Cómo puedo pagar? Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al "
+      },
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": true,
+       "score": 0.0317,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelaciones sin penalización para cualquier cliente",
+       "expected": false,
+       "score": 0.0311,
+       "text": "## Cancelaciones sin penalización para cualquier cliente - Si la aerolínea cancela un vuelo de la reserva. - Si la agencia cancela el viaje. - Si hay circunstancias inevitables y extraordinarias en el"
+      },
+      {
+       "passage": "cambios_reserva.md",
+       "expected": false,
+       "score": 0.029,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": -0.0485,
+       "text": "### ¿Puedo cambiar de destino? Se trata como cancelar la reserva y hacer una nueva. ## Pagos ### ¿Cómo puedo pagar? Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al "
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": true,
+       "score": -0.0964,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": true,
+       "score": -1.641,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      },
+      {
+       "passage": "fidelizacion.md",
+       "expected": true,
+       "score": -2.646,
+       "text": "# Viajes Nimbo · Programa de fidelización Documento POL-FID-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Producto Ámbito: politicas · Público: cliente ## Niveles El programa tiene tres nivel"
+      },
+      {
+       "passage": "cambios_reserva.md",
+       "expected": false,
+       "score": -2.8246,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": true,
+       "score": 0.9758,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": 0.9148,
+       "text": "### ¿Puedo cambiar de destino? Se trata como cancelar la reserva y hacer una nueva. ## Pagos ### ¿Cómo puedo pagar? Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al "
+      },
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": true,
+       "score": 0.8979,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelaciones sin penalización para cualquier cliente",
+       "expected": false,
+       "score": 0.7997,
+       "text": "## Cancelaciones sin penalización para cualquier cliente - Si la aerolínea cancela un vuelo de la reserva. - Si la agencia cancela el viaje. - Si hay circunstancias inevitables y extraordinarias en el"
+      },
+      {
+       "passage": "informacion_precontractual.md · Derechos esenciales",
+       "expected": false,
+       "score": 0.7369,
+       "text": "## Derechos esenciales - Recibirá toda la información esencial del viaje antes de celebrar el contrato. - Siempre habrá al menos un proveedor responsable de la correcta ejecución de todos los servicio"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": true,
+       "score": 0.9849,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": 0.9568,
+       "text": "### ¿Puedo cambiar de destino? Se trata como cancelar la reserva y hacer una nueva. ## Pagos ### ¿Cómo puedo pagar? Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al "
+      },
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": true,
+       "score": 0.9371,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelaciones sin penalización para cualquier cliente",
+       "expected": false,
+       "score": 0.8954,
+       "text": "## Cancelaciones sin penalización para cualquier cliente - Si la aerolínea cancela un vuelo de la reserva. - Si la agencia cancela el viaje. - Si hay circunstancias inevitables y extraordinarias en el"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. 160 · pág. 87",
+       "expected": false,
+       "score": 0.89,
+       "text": "ninguna penalización. En este caso, el viajero tendrá derecho al reembolso completo de cualquier pago realizado, pero no a una compensación adicional. 3. El organizador podrá cancelar el contrato y re"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F02",
+   "category": "empresa",
+   "question": "¿En qué idiomas me podéis atender?",
+   "sources": [
+    "atencion_cliente.md#Atendemos en español, inglés, francés y alemán por todos los canales",
+    "quienes_somos.md#Atendemos en español, inglés, francés y alemán",
+    "preguntas_frecuentes.md#¿En qué idiomas atendéis?"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Atención al cliente › ¿Hay un teléfono de emergencias durante el viaje?",
+       "expected": true,
+       "score": 0.0328,
+       "text": "### ¿Hay un teléfono de emergencias durante el viaje? Sí, el +34 900 000 001 (ficticio), las 24 horas. ### ¿En qué idiomas atendéis? Español, inglés, francés y alemán. ### ¿Cómo presento una reclamaci"
+      },
+      {
+       "passage": "atencion_cliente.md",
+       "expected": true,
+       "score": 0.0302,
+       "text": "# Viajes Nimbo · Atención al cliente Documento ATE-CLI-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Canales y horarios | Canal | Ho"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Documentación y salud",
+       "expected": true,
+       "score": 0.0244,
+       "text": "## Documentación y salud ### ¿Puedo ir a Londres con el DNI? No. Necesita pasaporte y, desde el 2 de abril de 2025, la autorización electrónica de viaje (ETA) del Reino Unido. ### ¿Qué necesito para v"
+      },
+      {
+       "passage": "tabiji_safety.parquet · España › Emergencias",
+       "expected": false,
+       "score": 0.0161,
+       "text": "police: 091 ambulance: 112 fire: 112 universal: 112 general: Call 112 for all emergencies — it works across Spain including the Balearic and Canary Islands. Operators typically speak English and Spani"
+      },
+      {
+       "passage": "exteriores_estados_unidos.html · Estados Unidos › Seguridad",
+       "expected": false,
+       "score": 0.0161,
+       "text": "El resto. En todo caso, se recomienda estudiar detenidamente el destino antes de viajar, mantenerse alerta y seguir siempre los consejos de las autoridades locales. ### Sanidad Aunque las condiciones "
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 3,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_safety.parquet · Francia › Emergencias",
+       "expected": false,
+       "score": -0.7249,
+       "text": "police: 17 ambulance: 15 fire: 18 universal: 112 general: Call 112 (EU-wide) for any emergency, 15 (SAMU) for medical emergencies, 17 for police, or 18 for fire. The 112 line has multilingual operator"
+      },
+      {
+       "passage": "tabiji_safety.parquet · Alemania › Emergencias",
+       "expected": false,
+       "score": -1.1033,
+       "text": "police: 110 ambulance: 112 fire: 112 universal: 112 general: Call 112 for fire and medical emergencies, or 110 for police. Both numbers are free from any phone. Operators at 112 often speak English, e"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Atención al cliente › ¿Hay un teléfono de emergencias durante el viaje?",
+       "expected": true,
+       "score": -1.5892,
+       "text": "### ¿Hay un teléfono de emergencias durante el viaje? Sí, el +34 900 000 001 (ficticio), las 24 horas. ### ¿En qué idiomas atendéis? Español, inglés, francés y alemán. ### ¿Cómo presento una reclamaci"
+      },
+      {
+       "passage": "atencion_cliente.md",
+       "expected": true,
+       "score": -1.694,
+       "text": "# Viajes Nimbo · Atención al cliente Documento ATE-CLI-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Canales y horarios | Canal | Ho"
+      },
+      {
+       "passage": "quienes_somos.md",
+       "expected": true,
+       "score": -2.1239,
+       "text": "# Viajes Nimbo · Quiénes somos Documento CORP-QUI-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Dirección Ámbito: corporativo · Público: cliente ## Historia Viajes Nimbo nació en Madrid en 20"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Atención al cliente › ¿Hay un teléfono de emergencias durante el viaje?",
+       "expected": true,
+       "score": 0.9479,
+       "text": "### ¿Hay un teléfono de emergencias durante el viaje? Sí, el +34 900 000 001 (ficticio), las 24 horas. ### ¿En qué idiomas atendéis? Español, inglés, francés y alemán. ### ¿Cómo presento una reclamaci"
+      },
+      {
+       "passage": "atencion_cliente.md",
+       "expected": true,
+       "score": 0.9212,
+       "text": "# Viajes Nimbo · Atención al cliente Documento ATE-CLI-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Canales y horarios | Canal | Ho"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Documentación y salud",
+       "expected": true,
+       "score": 0.8556,
+       "text": "## Documentación y salud ### ¿Puedo ir a Londres con el DNI? No. Necesita pasaporte y, desde el 2 de abril de 2025, la autorización electrónica de viaje (ETA) del Reino Unido. ### ¿Qué necesito para v"
+      },
+      {
+       "passage": "tabiji_safety.parquet · Francia › Emergencias",
+       "expected": false,
+       "score": 0.4482,
+       "text": "police: 17 ambulance: 15 fire: 18 universal: 112 general: Call 112 (EU-wide) for any emergency, 15 (SAMU) for medical emergencies, 17 for police, or 18 for fire. The 112 line has multilingual operator"
+      },
+      {
+       "passage": "quienes_somos.md",
+       "expected": true,
+       "score": 0.4061,
+       "text": "# Viajes Nimbo · Quiénes somos Documento CORP-QUI-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Dirección Ámbito: corporativo · Público: cliente ## Historia Viajes Nimbo nació en Madrid en 20"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Atención al cliente › ¿Hay un teléfono de emergencias durante el viaje?",
+       "expected": true,
+       "score": 0.8661,
+       "text": "### ¿Hay un teléfono de emergencias durante el viaje? Sí, el +34 900 000 001 (ficticio), las 24 horas. ### ¿En qué idiomas atendéis? Español, inglés, francés y alemán. ### ¿Cómo presento una reclamaci"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Documentación y salud",
+       "expected": true,
+       "score": 0.5925,
+       "text": "## Documentación y salud ### ¿Puedo ir a Londres con el DNI? No. Necesita pasaporte y, desde el 2 de abril de 2025, la autorización electrónica de viaje (ETA) del Reino Unido. ### ¿Qué necesito para v"
+      },
+      {
+       "passage": "atencion_cliente.md",
+       "expected": true,
+       "score": 0.5586,
+       "text": "# Viajes Nimbo · Atención al cliente Documento ATE-CLI-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Canales y horarios | Canal | Ho"
+      },
+      {
+       "passage": "quienes_somos.md",
+       "expected": true,
+       "score": 0.2398,
+       "text": "# Viajes Nimbo · Quiénes somos Documento CORP-QUI-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Dirección Ámbito: corporativo · Público: cliente ## Historia Viajes Nimbo nació en Madrid en 20"
+      },
+      {
+       "passage": "tabiji_safety.parquet · Francia › Emergencias",
+       "expected": false,
+       "score": 0.2102,
+       "text": "police: 17 ambulance: 15 fire: 18 universal: 112 general: Call 112 (EU-wide) for any emergency, 15 (SAMU) for medical emergencies, 17 for police, or 18 for fire. The 112 line has multilingual operator"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F03",
+   "category": "empresa",
+   "question": "Si Viajes Nimbo quiebra y solo había comprado un vuelo, ¿me cubre la garantía?",
+   "sources": [
+    "garantia_insolvencia.md#no están cubiertas por esta garantía"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "garantia_insolvencia.md",
+       "expected": true,
+       "score": 0.0325,
+       "text": "# Viajes Nimbo · Garantía de insolvencia Documento LEG-INS-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Administración Ámbito: legal · Público: cliente ## Qué cubre La garantía protege a qui"
+      },
+      {
+       "passage": "preguntas_frecuentes.md",
+       "expected": false,
+       "score": 0.0317,
+       "text": "# Viajes Nimbo · Preguntas frecuentes Documento ATE-FAQ-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Reservas ### ¿Qué diferencia h"
+      },
+      {
+       "passage": "seguros_viaje.md",
+       "expected": false,
+       "score": 0.0315,
+       "text": "# Viajes Nimbo · Seguros de viaje Documento VIA-SEG-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Producto Ámbito: viajero · Público: cliente ## Seguros disponibles Ofrecemos dos seguros opci"
+      },
+      {
+       "passage": "catalogo_productos.md · Seguros",
+       "expected": false,
+       "score": 0.0312,
+       "text": "## Seguros Ofrecemos dos seguros de viaje opcionales, Nimbo Esencial y Nimbo Total. Sus coberturas están en el documento VIA-SEG-01. ## Servicios extra - Equipaje facturado adicional, si la tarifa no "
+      },
+      {
+       "passage": "catalogo_productos.md",
+       "expected": false,
+       "score": 0.0305,
+       "text": "# Viajes Nimbo · Catálogo de productos Documento CORP-CAT-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Producto Ámbito: corporativo · Público: cliente ## Tipos de reserva Vendemos dos tipos "
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "garantia_insolvencia.md",
+       "expected": true,
+       "score": 5.6963,
+       "text": "# Viajes Nimbo · Garantía de insolvencia Documento LEG-INS-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Administración Ámbito: legal · Público: cliente ## Qué cubre La garantía protege a qui"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 1.8679,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "cancelacion_reembolsos_v1.md",
+       "expected": false,
+       "score": 1.2513,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos (versión anterior) Documento POL-CAN-2023-01 · Versión 1 · Vigente desde 01/09/2023 Responsable: Atención al cliente Ámbito: politicas · Público: "
+      },
+      {
+       "passage": "preguntas_frecuentes.md",
+       "expected": false,
+       "score": 1.1095,
+       "text": "# Viajes Nimbo · Preguntas frecuentes Documento ATE-FAQ-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Reservas ### ¿Qué diferencia h"
+      },
+      {
+       "passage": "condiciones_generales.md · Pagos",
+       "expected": false,
+       "score": 0.9868,
+       "text": "## Pagos Los métodos de pago, el pago a plazos y la facturación están en la política de pagos (POL-PAG-01). ## Cambios y cancelaciones - Cambios a petición del cliente: política de cambios de reserva "
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "garantia_insolvencia.md",
+       "expected": true,
+       "score": 0.9987,
+       "text": "# Viajes Nimbo · Garantía de insolvencia Documento LEG-INS-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Administración Ámbito: legal · Público: cliente ## Qué cubre La garantía protege a qui"
+      },
+      {
+       "passage": "catalogo_productos.md · Seguros",
+       "expected": false,
+       "score": 0.9792,
+       "text": "## Seguros Ofrecemos dos seguros de viaje opcionales, Nimbo Esencial y Nimbo Total. Sus coberturas están en el documento VIA-SEG-01. ## Servicios extra - Equipaje facturado adicional, si la tarifa no "
+      },
+      {
+       "passage": "informacion_precontractual.md",
+       "expected": false,
+       "score": 0.9735,
+       "text": "# Viajes Nimbo · Información precontractual de viajes combinados Documento LEG-PRE-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Legal y cumplimiento Ámbito: legal · Público: cliente ## Formu"
+      },
+      {
+       "passage": "preguntas_frecuentes.md",
+       "expected": false,
+       "score": 0.9682,
+       "text": "# Viajes Nimbo · Preguntas frecuentes Documento ATE-FAQ-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Reservas ### ¿Qué diferencia h"
+      },
+      {
+       "passage": "codigo_etico.md",
+       "expected": false,
+       "score": 0.8436,
+       "text": "# Viajes Nimbo · Código ético y de conducta Documento CORP-ETI-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Dirección Ámbito: corporativo · Público: cliente ## Valores - Transparencia: el pr"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "garantia_insolvencia.md",
+       "expected": true,
+       "score": 0.9964,
+       "text": "# Viajes Nimbo · Garantía de insolvencia Documento LEG-INS-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Administración Ámbito: legal · Público: cliente ## Qué cubre La garantía protege a qui"
+      },
+      {
+       "passage": "informacion_precontractual.md",
+       "expected": false,
+       "score": 0.9235,
+       "text": "# Viajes Nimbo · Información precontractual de viajes combinados Documento LEG-PRE-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Legal y cumplimiento Ámbito: legal · Público: cliente ## Formu"
+      },
+      {
+       "passage": "preguntas_frecuentes.md",
+       "expected": false,
+       "score": 0.8897,
+       "text": "# Viajes Nimbo · Preguntas frecuentes Documento ATE-FAQ-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Reservas ### ¿Qué diferencia h"
+      },
+      {
+       "passage": "catalogo_productos.md · Seguros",
+       "expected": false,
+       "score": 0.878,
+       "text": "## Seguros Ofrecemos dos seguros de viaje opcionales, Nimbo Esencial y Nimbo Total. Sus coberturas están en el documento VIA-SEG-01. ## Servicios extra - Equipaje facturado adicional, si la tarifa no "
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+       "expected": false,
+       "score": 0.8347,
+       "text": "### Mi maleta llegó rota, ¿qué plazo tengo? 7 días para reclamar por escrito a la aerolínea. ### ¿Puedo llevar la batería externa en la maleta facturada? No. Las baterías de litio y los cigarrillos el"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F04",
+   "category": "versiones",
+   "question": "En noviembre de 2024 cancelé un paquete 10 días antes de salir, ¿cuánto perdí?",
+   "sources": [
+    "cancelacion_reembolsos_v1.md#De 14 a 3 días | 60 % del precio"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 5,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.0325,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": false,
+       "score": 0.032,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": 0.0318,
+       "text": "### ¿Puedo cambiar de destino? Se trata como cancelar la reserva y hacer una nueva. ## Pagos ### ¿Cómo puedo pagar? Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al "
+      },
+      {
+       "passage": "cambios_reserva.md",
+       "expected": false,
+       "score": 0.029,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      },
+      {
+       "passage": "cancelacion_reembolsos_v1.md",
+       "expected": true,
+       "score": 0.0286,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos (versión anterior) Documento POL-CAN-2023-01 · Versión 1 · Vigente desde 01/09/2023 Responsable: Atención al cliente Ámbito: politicas · Público: "
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": null,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 1.7356,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": 0.0275,
+       "text": "### ¿Puedo cambiar de destino? Se trata como cancelar la reserva y hacer una nueva. ## Pagos ### ¿Cómo puedo pagar? Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al "
+      },
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": false,
+       "score": -0.4831,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      },
+      {
+       "passage": "pagos_facturacion.md",
+       "expected": false,
+       "score": -1.5715,
+       "text": "# Viajes Nimbo · Pagos, precios y facturación Documento POL-PAG-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Administración Ámbito: politicas · Público: cliente ## Métodos de pago | Método |"
+      },
+      {
+       "passage": "cambios_reserva.md",
+       "expected": false,
+       "score": -2.095,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": null,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": false,
+       "score": 0.6451,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.6335,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": 0.6253,
+       "text": "### ¿Puedo cambiar de destino? Se trata como cancelar la reserva y hacer una nueva. ## Pagos ### ¿Cómo puedo pagar? Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al "
+      },
+      {
+       "passage": "salud_seguridad_destino.md · Seguridad",
+       "expected": false,
+       "score": 0.3489,
+       "text": "## Seguridad - Cuidado con los carteristas en zonas turísticas y transporte público. - No deje el pasaporte en la habitación sin caja fuerte; lleve una copia digital. - Desconfíe de desconocidos que o"
+      },
+      {
+       "passage": "preguntas_frecuentes.md",
+       "expected": false,
+       "score": 0.3161,
+       "text": "# Viajes Nimbo · Preguntas frecuentes Documento ATE-FAQ-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Reservas ### ¿Qué diferencia h"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 3,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.9314,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": false,
+       "score": 0.8378,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      },
+      {
+       "passage": "cancelacion_reembolsos_v1.md",
+       "expected": true,
+       "score": 0.7555,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos (versión anterior) Documento POL-CAN-2023-01 · Versión 1 · Vigente desde 01/09/2023 Responsable: Atención al cliente Ámbito: politicas · Público: "
+      },
+      {
+       "passage": "cambios_reserva.md",
+       "expected": false,
+       "score": 0.6445,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      },
+      {
+       "passage": "cancelacion_reembolsos.md · Cancelaciones sin penalización para cualquier cliente",
+       "expected": false,
+       "score": 0.6358,
+       "text": "## Cancelaciones sin penalización para cualquier cliente - Si la aerolínea cancela un vuelo de la reserva. - Si la agencia cancela el viaje. - Si hay circunstancias inevitables y extraordinarias en el"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F05",
+   "category": "codigos",
+   "question": "Según POL-CAM-01, ¿puedo cambiar el nombre del viajero en un paquete?",
+   "sources": [
+    "cambios_reserva.md#avisando con al menos 7 días de antelación"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "cambios_reserva.md",
+       "expected": true,
+       "score": 0.0323,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Puedo cambiar de destino?",
+       "expected": false,
+       "score": 0.032,
+       "text": "### ¿Puedo cambiar de destino? Se trata como cancelar la reserva y hacer una nueva. ## Pagos ### ¿Cómo puedo pagar? Con tarjeta, Bizum (hasta 1.000 €), PayPal o transferencia (solo `paquete` y con al "
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de clase",
+       "expected": false,
+       "score": 0.0315,
+       "text": "## Cambio de clase Se puede pasar de `turista` a `business` pagando la diferencia, si hay plazas. El cambio de `business` a `turista` sigue las condiciones de reembolso de la tarifa. ## Cambios por pa"
+      },
+      {
+       "passage": "condiciones_generales.md · Pagos",
+       "expected": false,
+       "score": 0.0303,
+       "text": "## Pagos Los métodos de pago, el pago a plazos y la facturación están en la política de pagos (POL-PAG-01). ## Cambios y cancelaciones - Cambios a petición del cliente: política de cambios de reserva "
+      },
+      {
+       "passage": "preguntas_frecuentes.md",
+       "expected": false,
+       "score": 0.0297,
+       "text": "# Viajes Nimbo · Preguntas frecuentes Documento ATE-FAQ-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Reservas ### ¿Qué diferencia h"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "cambios_reserva.md",
+       "expected": true,
+       "score": 6.065,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 4.6458,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de clase",
+       "expected": false,
+       "score": 3.8971,
+       "text": "## Cambio de clase Se puede pasar de `turista` a `business` pagando la diferencia, si hay plazas. El cambio de `business` a `turista` sigue las condiciones de reembolso de la tarifa. ## Cambios por pa"
+      },
+      {
+       "passage": "condiciones_generales.md · Pagos",
+       "expected": false,
+       "score": 2.6959,
+       "text": "## Pagos Los métodos de pago, el pago a plazos y la facturación están en la política de pagos (POL-PAG-01). ## Cambios y cancelaciones - Cambios a petición del cliente: política de cambios de reserva "
+      },
+      {
+       "passage": "cancelacion_reembolsos.md",
+       "expected": false,
+       "score": 0.8117,
+       "text": "# Viajes Nimbo · Política de cancelación y reembolsos Documento POL-CAN-2025-02 · Versión 2 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente Este docume"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "cambios_reserva.md",
+       "expected": true,
+       "score": 0.992,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.9813,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "cambios_reserva.md · Cambio de clase",
+       "expected": false,
+       "score": 0.9662,
+       "text": "## Cambio de clase Se puede pasar de `turista` a `business` pagando la diferencia, si hay plazas. El cambio de `business` a `turista` sigue las condiciones de reembolso de la tarifa. ## Cambios por pa"
+      },
+      {
+       "passage": "condiciones_generales.md · Pagos",
+       "expected": false,
+       "score": 0.6782,
+       "text": "## Pagos Los métodos de pago, el pago a plazos y la facturación están en la política de pagos (POL-PAG-01). ## Cambios y cancelaciones - Cambios a petición del cliente: política de cambios de reserva "
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · art. 11 · pág. 16",
+       "expected": false,
+       "score": 0.575,
+       "text": "b) un plazo razonable, en el que el viajero deberá informar al organizador de su decisión con arreglo al apartado 2; c) las consecuencias de que el viajero no responda dentro del plazo indicado en la "
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "cambios_reserva.md · Cambio de clase",
+       "expected": false,
+       "score": 0.9911,
+       "text": "## Cambio de clase Se puede pasar de `turista` a `business` pagando la diferencia, si hay plazas. El cambio de `business` a `turista` sigue las condiciones de reembolso de la tarifa. ## Cambios por pa"
+      },
+      {
+       "passage": "cambios_reserva.md",
+       "expected": true,
+       "score": 0.9835,
+       "text": "# Viajes Nimbo · Política de cambios de reserva Documento POL-CAM-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Cambio de fecha - `"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Cancelaciones y cambios › ¿Cuánto me cuesta cancelar un paquete?",
+       "expected": false,
+       "score": 0.9791,
+       "text": "### ¿Cuánto me cuesta cancelar un paquete? Depende de la antelación: más de 30 días antes, nada; de 30 a 15 días, el 25 %; de 14 a 3 días, el 50 %; con menos de 72 horas, el 100 %. ### ¿Y cancelar un "
+      },
+      {
+       "passage": "condiciones_generales.md · Pagos",
+       "expected": false,
+       "score": 0.7317,
+       "text": "## Pagos Los métodos de pago, el pago a plazos y la facturación están en la política de pagos (POL-PAG-01). ## Cambios y cancelaciones - Cambios a petición del cliente: política de cambios de reserva "
+      },
+      {
+       "passage": "documentacion_viaje.md · ETIAS",
+       "expected": false,
+       "score": 0.7026,
+       "text": "## ETIAS Es la autorización electrónica que pedirá la Unión Europea a los viajeros de fuera de la UE que no necesitan visado. No afecta a los ciudadanos españoles ni de otros países de la Unión. ## Me"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F06",
+   "category": "leyes",
+   "question": "Me han dejado en tierra por overbooking, ¿qué dice la ley?",
+   "sources": [
+    "reglamento_ce_261_2004.pdf#Denegación de embarque 1. Cuando un transportista aéreo"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": null,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · Anexo III · pág. 101",
+       "expected": false,
+       "score": 0.0187,
+       "text": "Más información sobre protección frente a la insolvencia (que se proporcionará mediante un hiperenlace). Siguiendo el hiperenlace el viajero recibirá la siguiente información: XY ha suscrito una garan"
+      },
+      {
+       "passage": "exteriores_estados_unidos.html · Estados Unidos › Documentación y visados",
+       "expected": false,
+       "score": 0.0164,
+       "text": "Puede consular la información en la [página web de la Embajada de los Estados Unidos en España.](https://es.usembassy.gov/es/) Importancia de cumplir la legislación migratoria estadounidense. Superar "
+      },
+      {
+       "passage": "exteriores_reino_unido.html · Reino Unido › Notas importantes",
+       "expected": false,
+       "score": 0.0164,
+       "text": "Se recomienda planificar cualquier viaje con antelación y consultar las páginas web de trenes, autobuses y metro. Todos los ciudadanos de la UE que deseen entrar en el Reino Unido (incluidos los ciuda"
+      },
+      {
+       "passage": "incidencias_emergencias.md · Viajeros atrapados en el destino",
+       "expected": false,
+       "score": 0.0161,
+       "text": "## Viajeros atrapados en el destino Si no puede volver por circunstancias inevitables y extraordinarias, en un `paquete` pagamos hasta 3 noches de alojamiento por viajero, como prevé la Directiva (UE)"
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · Considerandos · págs. 4–5",
+       "expected": false,
+       "score": 0.0161,
+       "text": "(23) La Directiva 90/314/CEE ha dejado a los Estados miembros discrecionalidad para determinar si los minoristas, los organizadores o los minoristas y organizadores conjuntamente responden por la corr"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": null,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Anexo · págs. 7–8",
+       "expected": false,
+       "score": -5.0736,
+       "text": "Destrucción, pérdida o daños del equipaje La compañía aérea es responsable en caso de destrucción, pérdida o daños del equipaje hasta la cantidad de 1 000 DEG (importe aproximado en divisa local). Con"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · Anexo III · pág. 101",
+       "expected": false,
+       "score": -5.4492,
+       "text": "Si, después de haber seleccionado y pagado un servicio de viaje, usted reserva servicios de viaje adicionales para su viaje o vacación a través de nuestra empresa, XY, NO gozará de los derechos que se"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · Anexo III · pág. 103",
+       "expected": false,
+       "score": -5.505,
+       "text": "y otras leyes complementarias, aprobado por Real Decreto Legislativo 1/2007, de 16 de noviembre. Por lo tanto, nuestra empresa, XY, no será responsable de la correcta ejecución de dichos servicios de "
+      },
+      {
+       "passage": "exteriores_estados_unidos.html · Estados Unidos › Documentación y visados",
+       "expected": false,
+       "score": -5.644,
+       "text": "Puede consular la información en la [página web de la Embajada de los Estados Unidos en España.](https://es.usembassy.gov/es/) Importancia de cumplir la legislación migratoria estadounidense. Superar "
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · Considerandos · págs. 4–5",
+       "expected": false,
+       "score": -5.6812,
+       "text": "(23) La Directiva 90/314/CEE ha dejado a los Estados miembros discrecionalidad para determinar si los minoristas, los organizadores o los minoristas y organizadores conjuntamente responden por la corr"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": null,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · Anexo III · pág. 101",
+       "expected": false,
+       "score": 0.1281,
+       "text": "Si, después de haber seleccionado y pagado un servicio de viaje, usted reserva servicios de viaje adicionales para su viaje o vacación a través de nuestra empresa, XY, NO gozará de los derechos que se"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · Anexo III · pág. 103",
+       "expected": false,
+       "score": 0.1081,
+       "text": "y otras leyes complementarias, aprobado por Real Decreto Legislativo 1/2007, de 16 de noviembre. Por lo tanto, nuestra empresa, XY, no será responsable de la correcta ejecución de dichos servicios de "
+      },
+      {
+       "passage": "exteriores_estados_unidos.html · Estados Unidos › Otros",
+       "expected": false,
+       "score": 0.0653,
+       "text": "* **Boston**. Se están dando casos de estafas a estudiantes que buscan alojamiento antes de su llegada a Boston. Estos adelantan un pago de transferencia a una cuenta por la reserva del alojamiento y,"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · Anexo III · pág. 101",
+       "expected": false,
+       "score": 0.0485,
+       "text": "Más información sobre protección frente a la insolvencia (que se proporcionará mediante un hiperenlace). Siguiendo el hiperenlace el viajero recibirá la siguiente información: XY ha suscrito una garan"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. único · pág. 10",
+       "expected": false,
+       "score": 0.0457,
+       "text": "Consumidores y Usuarios y otras leyes complementarias. Se aprueba el texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios y otras leyes complementarias, al que se incorpora"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": null,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · Anexo III · pág. 101",
+       "expected": false,
+       "score": 0.2725,
+       "text": "Si, después de haber seleccionado y pagado un servicio de viaje, usted reserva servicios de viaje adicionales para su viaje o vacación a través de nuestra empresa, XY, NO gozará de los derechos que se"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · Anexo III · pág. 103",
+       "expected": false,
+       "score": 0.2017,
+       "text": "y otras leyes complementarias, aprobado por Real Decreto Legislativo 1/2007, de 16 de noviembre. Por lo tanto, nuestra empresa, XY, no será responsable de la correcta ejecución de dichos servicios de "
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Anexo · págs. 7–8",
+       "expected": false,
+       "score": 0.1707,
+       "text": "Destrucción, pérdida o daños del equipaje La compañía aérea es responsable en caso de destrucción, pérdida o daños del equipaje hasta la cantidad de 1 000 DEG (importe aproximado en divisa local). Con"
+      },
+      {
+       "passage": "exteriores_estados_unidos.html · Estados Unidos › Documentación y visados",
+       "expected": false,
+       "score": 0.1299,
+       "text": "Puede consular la información en la [página web de la Embajada de los Estados Unidos en España.](https://es.usembassy.gov/es/) Importancia de cumplir la legislación migratoria estadounidense. Superar "
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. único · pág. 10",
+       "expected": false,
+       "score": 0.1098,
+       "text": "Consumidores y Usuarios y otras leyes complementarias. Se aprueba el texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios y otras leyes complementarias, al que se incorpora"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F07",
+   "category": "leyes",
+   "question": "¿Cuánto tiempo tengo para reclamar por un viaje combinado que salió mal?",
+   "sources": [
+    "rdl_1_2007_consolidado.pdf#El plazo de prescripción para presentar reclamaciones",
+    "reclamaciones.md#prescribe a los dos años"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 13,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+       "expected": false,
+       "score": 0.0307,
+       "text": "### Mi maleta llegó rota, ¿qué plazo tengo? 7 días para reclamar por escrito a la aerolínea. ### ¿Puedo llevar la batería externa en la maleta facturada? No. Las baterías de litio y los cigarrillos el"
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · Considerandos · pág. 6",
+       "expected": false,
+       "score": 0.0298,
+       "text": "Conviene establecer normas específicas en materia de vías de recurso en lo que respecta a la falta de conformidad en la ejecución del contrato de viaje combinado. El viajero debe tener derecho a que s"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. 160 · pág. 87",
+       "expected": false,
+       "score": 0.027,
+       "text": "Dichos reembolsos o devoluciones se realizarán al viajero sin demora indebida y, en cualquier caso, en un plazo no superior a catorce días naturales después de la terminación del contrato de viaje com"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. 155 · pág. 84",
+       "expected": false,
+       "score": 0.0259,
+       "text": "Artículo 155. Contenido del contrato de viaje combinado y documentos que se entregarán antes del inicio del viaje. 1. Los contratos de viaje combinado deberán estar redactados en un lenguaje claro y c"
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · art. 12 · pág. 17",
+       "expected": false,
+       "score": 0.0258,
+       "text": "i) veinte días antes del inicio del viaje combinado en el caso de los viajes de más de seis días de duración, ii) siete días antes del inicio del viaje combinado en el caso de los viajes de entre dos "
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "reclamaciones.md",
+       "expected": true,
+       "score": 0.4675,
+       "text": "# Viajes Nimbo · Reclamaciones Documento ATE-REC-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Legal y cumplimiento Ámbito: atencion · Público: cliente ## Cómo reclamar a Viajes Nimbo - Por e"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. 160 · pág. 87",
+       "expected": false,
+       "score": -0.133,
+       "text": "Dichos reembolsos o devoluciones se realizarán al viajero sin demora indebida y, en cualquier caso, en un plazo no superior a catorce días naturales después de la terminación del contrato de viaje com"
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · art. 12 · pág. 17",
+       "expected": false,
+       "score": -0.2197,
+       "text": "i) veinte días antes del inicio del viaje combinado en el caso de los viajes de más de seis días de duración, ii) siete días antes del inicio del viaje combinado en el caso de los viajes de entre dos "
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. 160 · pág. 87",
+       "expected": false,
+       "score": -1.2745,
+       "text": "ninguna penalización. En este caso, el viajero tendrá derecho al reembolso completo de cualquier pago realizado, pero no a una compensación adicional. 3. El organizador podrá cancelar el contrato y re"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+       "expected": false,
+       "score": -1.4139,
+       "text": "### Mi maleta llegó rota, ¿qué plazo tengo? 7 días para reclamar por escrito a la aerolínea. ### ¿Puedo llevar la batería externa en la maleta facturada? No. Las baterías de litio y los cigarrillos el"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "reclamaciones.md",
+       "expected": true,
+       "score": 0.9738,
+       "text": "# Viajes Nimbo · Reclamaciones Documento ATE-REC-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Legal y cumplimiento Ámbito: atencion · Público: cliente ## Cómo reclamar a Viajes Nimbo - Por e"
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. 160 · pág. 87",
+       "expected": false,
+       "score": 0.9719,
+       "text": "Dichos reembolsos o devoluciones se realizarán al viajero sin demora indebida y, en cualquier caso, en un plazo no superior a catorce días naturales después de la terminación del contrato de viaje com"
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · art. 12 · pág. 17",
+       "expected": false,
+       "score": 0.9688,
+       "text": "i) veinte días antes del inicio del viaje combinado en el caso de los viajes de más de seis días de duración, ii) siete días antes del inicio del viaje combinado en el caso de los viajes de entre dos "
+      },
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. 160 · pág. 87",
+       "expected": false,
+       "score": 0.9466,
+       "text": "ninguna penalización. En este caso, el viajero tendrá derecho al reembolso completo de cualquier pago realizado, pero no a una compensación adicional. 3. El organizador podrá cancelar el contrato y re"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+       "expected": false,
+       "score": 0.9331,
+       "text": "### Mi maleta llegó rota, ¿qué plazo tengo? 7 días para reclamar por escrito a la aerolínea. ### ¿Puedo llevar la batería externa en la maleta facturada? No. Las baterías de litio y los cigarrillos el"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "rdl_1_2007_consolidado.pdf · art. 160 · pág. 87",
+       "expected": false,
+       "score": 0.9864,
+       "text": "Dichos reembolsos o devoluciones se realizarán al viajero sin demora indebida y, en cualquier caso, en un plazo no superior a catorce días naturales después de la terminación del contrato de viaje com"
+      },
+      {
+       "passage": "reclamaciones.md",
+       "expected": true,
+       "score": 0.9461,
+       "text": "# Viajes Nimbo · Reclamaciones Documento ATE-REC-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Legal y cumplimiento Ámbito: atencion · Público: cliente ## Cómo reclamar a Viajes Nimbo - Por e"
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · art. 12 · pág. 17",
+       "expected": false,
+       "score": 0.922,
+       "text": "i) veinte días antes del inicio del viaje combinado en el caso de los viajes de más de seis días de duración, ii) siete días antes del inicio del viaje combinado en el caso de los viajes de entre dos "
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · art. 11 · pág. 16",
+       "expected": false,
+       "score": 0.919,
+       "text": "b) un plazo razonable, en el que el viajero deberá informar al organizador de su decisión con arreglo al apartado 2; c) las consecuencias de que el viajero no responda dentro del plazo indicado en la "
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+       "expected": false,
+       "score": 0.9175,
+       "text": "### Mi maleta llegó rota, ¿qué plazo tengo? 7 días para reclamar por escrito a la aerolínea. ### ¿Puedo llevar la batería externa en la maleta facturada? No. Las baterías de litio y los cigarrillos el"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F08",
+   "category": "leyes",
+   "question": "¿Qué anticipo da la aerolínea a la familia si un pasajero muere en un accidente?",
+   "sources": [
+    "reglamento_ce_2027_97_consolidado.pdf#16 000 DEG"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Anexo · pág. 7",
+       "expected": true,
+       "score": 0.0325,
+       "text": "Indemnización en caso de muerte o lesión No hay límite económico fijado para la responsabilidad en caso de lesiones o muerte del pasajero. Para los daños de hasta 100 000 DEG (cantidad aproximada en d"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Considerandos · pág. 3",
+       "expected": false,
+       "score": 0.0308,
+       "text": "(8) Considerando que, para impedir que las víctimas de accidentes queden sin cobertura, las compañías aéreas de la Comunidad no deben poder invocar, con respecto a las reclamaciones por muerte, herida"
+      },
+      {
+       "passage": "retrasos_cancelaciones_vuelos.md",
+       "expected": false,
+       "score": 0.0284,
+       "text": "# Viajes Nimbo · Retrasos y cancelaciones de vuelos Documento POL-RET-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Sus derechos El"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Anexo · págs. 7–8",
+       "expected": false,
+       "score": 0.028,
+       "text": "Destrucción, pérdida o daños del equipaje La compañía aérea es responsable en caso de destrucción, pérdida o daños del equipaje hasta la cantidad de 1 000 DEG (importe aproximado en divisa local). Con"
+      },
+      {
+       "passage": "retrasos_cancelaciones_vuelos.md · Cómo le ayuda Viajes Nimbo",
+       "expected": false,
+       "score": 0.0279,
+       "text": "## Cómo le ayuda Viajes Nimbo 1. Escríbanos con su número de reserva: abrimos una incidencia de tipo `retraso` o `cancelacion`. 2. Comprobamos con los datos del vuelo si tiene derecho y presentamos la"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Anexo · pág. 7",
+       "expected": true,
+       "score": 3.4558,
+       "text": "Indemnización en caso de muerte o lesión No hay límite económico fijado para la responsabilidad en caso de lesiones o muerte del pasajero. Para los daños de hasta 100 000 DEG (cantidad aproximada en d"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · art. 3 bis · págs. 4–5",
+       "expected": true,
+       "score": 0.3699,
+       "text": "Artículo 3 bis La suma suplementaria que, de conformidad con el apartado 2 del artículo 22 del Convenio de Montreal, puede solicitar una compañía aérea comunitaria cuando un pasajero haga una declarac"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Considerandos · pág. 3",
+       "expected": false,
+       "score": -1.3863,
+       "text": "(8) Considerando que, para impedir que las víctimas de accidentes queden sin cobertura, las compañías aéreas de la Comunidad no deben poder invocar, con respecto a las reclamaciones por muerte, herida"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · art. 6 · pág. 5",
+       "expected": false,
+       "score": -2.4617,
+       "text": "Reglamento ni las del Convenio de Montreal. 2. Además de los requisitos en materia de información establecidos en el apartado 1, con respecto a los servicios de transporte aéreo prestados o adquiridos"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Considerandos · págs. 3–4",
+       "expected": false,
+       "score": -2.8004,
+       "text": "(13) Considerando que las reglas sobre el carácter y la limitación de responsabilidad en caso de muerte, herida o cualquier otra lesión corporal de un pasajero forman parte de los pactos y condiciones"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Anexo · pág. 7",
+       "expected": true,
+       "score": 0.9841,
+       "text": "Indemnización en caso de muerte o lesión No hay límite económico fijado para la responsabilidad en caso de lesiones o muerte del pasajero. Para los daños de hasta 100 000 DEG (cantidad aproximada en d"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · art. 3 bis · págs. 4–5",
+       "expected": true,
+       "score": 0.7993,
+       "text": "Artículo 3 bis La suma suplementaria que, de conformidad con el apartado 2 del artículo 22 del Convenio de Montreal, puede solicitar una compañía aérea comunitaria cuando un pasajero haga una declarac"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Considerandos · pág. 3",
+       "expected": false,
+       "score": 0.7829,
+       "text": "(8) Considerando que, para impedir que las víctimas de accidentes queden sin cobertura, las compañías aéreas de la Comunidad no deben poder invocar, con respecto a las reclamaciones por muerte, herida"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · art. 6 · pág. 5",
+       "expected": false,
+       "score": 0.6367,
+       "text": "Reglamento ni las del Convenio de Montreal. 2. Además de los requisitos en materia de información establecidos en el apartado 1, con respecto a los servicios de transporte aéreo prestados o adquiridos"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Considerandos · págs. 3–4",
+       "expected": false,
+       "score": 0.4261,
+       "text": "(13) Considerando que las reglas sobre el carácter y la limitación de responsabilidad en caso de muerte, herida o cualquier otra lesión corporal de un pasajero forman parte de los pactos y condiciones"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Anexo · pág. 7",
+       "expected": true,
+       "score": 0.8969,
+       "text": "Indemnización en caso de muerte o lesión No hay límite económico fijado para la responsabilidad en caso de lesiones o muerte del pasajero. Para los daños de hasta 100 000 DEG (cantidad aproximada en d"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · art. 3 bis · págs. 4–5",
+       "expected": true,
+       "score": 0.7366,
+       "text": "Artículo 3 bis La suma suplementaria que, de conformidad con el apartado 2 del artículo 22 del Convenio de Montreal, puede solicitar una compañía aérea comunitaria cuando un pasajero haga una declarac"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · Considerandos · pág. 3",
+       "expected": false,
+       "score": 0.3103,
+       "text": "(8) Considerando que, para impedir que las víctimas de accidentes queden sin cobertura, las compañías aéreas de la Comunidad no deben poder invocar, con respecto a las reclamaciones por muerte, herida"
+      },
+      {
+       "passage": "reglamento_ce_2027_97_consolidado.pdf · art. 6 · pág. 5",
+       "expected": false,
+       "score": 0.2027,
+       "text": "Reglamento ni las del Convenio de Montreal. 2. Además de los requisitos en materia de información establecidos en el apartado 1, con respecto a los servicios de transporte aéreo prestados o adquiridos"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+       "expected": false,
+       "score": 0.1564,
+       "text": "### Mi maleta llegó rota, ¿qué plazo tengo? 7 días para reclamar por escrito a la aerolínea. ### ¿Puedo llevar la batería externa en la maleta facturada? No. Las baterías de litio y los cigarrillos el"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F09",
+   "category": "sanidad",
+   "question": "¿Qué tengo que llevar en el botiquín de viaje?",
+   "sources": [
+    "sanidad_la_salud_tambien_viaja_2025.pdf#pequeño botiquín que contenga material de cura"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Preparando el viaje · págs. 9–11",
+       "expected": true,
+       "score": 0.0323,
+       "text": "Puede ser útil contar con un pequeño botiquín que contenga material de cura y algunos medicamentos para síntomas menores tales como analgésicos, antihistamínicos, etc. En caso necesario deberás llevar"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html",
+       "expected": false,
+       "score": 0.0301,
+       "text": "<!-- imagen (/sites/default/files/Security_pasajeros.png) --> ¿Qué no puedo transportar como equipaje de mano? (Los documentos no están confeccionados) ¿Qué no puedo transportar como equipaje de bodeg"
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Preparando el viaje · págs. 8–9",
+       "expected": false,
+       "score": 0.0289,
+       "text": "## Preparando el viaje En caso de padecer alguna enfermedad es aconsejable una visita a tu médico para que te facilite un informe actualizado. Las personas sometidas a un tratamiento médico deben llev"
+      },
+      {
+       "passage": "exteriores_estados_unidos.html · Estados Unidos › Otros",
+       "expected": false,
+       "score": 0.0269,
+       "text": "* Existen controles muy estrictos en frontera para **evitar la entrada de productos agrícolas y ganaderos**(frutas, hortalizas, carnes, aves, etc.) y, muy especialmente, de drogas de todo tipo. * Se r"
+      },
+      {
+       "passage": "preguntas_frecuentes.md · Equipaje › Mi maleta llegó rota, ¿qué plazo tengo?",
+       "expected": false,
+       "score": 0.0266,
+       "text": "### Mi maleta llegó rota, ¿qué plazo tengo? 7 días para reclamar por escrito a la aerolínea. ### ¿Puedo llevar la batería externa en la maleta facturada? No. Las baterías de litio y los cigarrillos el"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Preparando el viaje · págs. 9–11",
+       "expected": true,
+       "score": 1.0382,
+       "text": "Puede ser útil contar con un pequeño botiquín que contenga material de cura y algunos medicamentos para síntomas menores tales como analgésicos, antihistamínicos, etc. En caso necesario deberás llevar"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html",
+       "expected": false,
+       "score": -0.8855,
+       "text": "<!-- imagen (/sites/default/files/Security_pasajeros.png) --> ¿Qué no puedo transportar como equipaje de mano? (Los documentos no están confeccionados) ¿Qué no puedo transportar como equipaje de bodeg"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano?",
+       "expected": false,
+       "score": -0.9468,
+       "text": "No obstante, las nuevas medidas no limitan la adquisición de estos líquidos o sustancias en las tiendas situadas más allá del punto de control donde usted muestra su tarjeta de embarque o a bordo de l"
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Insectos · págs. 40–41",
+       "expected": false,
+       "score": -2.0525,
+       "text": "La primera línea de defensa consiste en protegerse contra las picaduras adoptando las siguientes medidas de protección o barrera: En el exterior, al anochecer y al amanecer, se recomienda vestir ropa "
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Alimentos y bebidas. DECÁLOGO · págs. 37–39",
+       "expected": false,
+       "score": -2.2531,
+       "text": "7. Las comidas deben estar suficientemente cocinadas y servirse calientes. 8. Se debe tener cuidado con las salsas y preparados que contengan huevos crudos. 9. La fruta debe ser pelada personalmente y"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Preparando el viaje · págs. 9–11",
+       "expected": true,
+       "score": 0.9901,
+       "text": "Puede ser útil contar con un pequeño botiquín que contenga material de cura y algunos medicamentos para síntomas menores tales como analgésicos, antihistamínicos, etc. En caso necesario deberás llevar"
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Insectos · págs. 40–41",
+       "expected": false,
+       "score": 0.5596,
+       "text": "La primera línea de defensa consiste en protegerse contra las picaduras adoptando las siguientes medidas de protección o barrera: En el exterior, al anochecer y al amanecer, se recomienda vestir ropa "
+      },
+      {
+       "passage": "exteriores_estados_unidos.html · Estados Unidos › Otros",
+       "expected": false,
+       "score": 0.3064,
+       "text": "* Existen controles muy estrictos en frontera para **evitar la entrada de productos agrícolas y ganaderos**(frutas, hortalizas, carnes, aves, etc.) y, muy especialmente, de drogas de todo tipo. * Se r"
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Preparando el viaje · págs. 8–9",
+       "expected": false,
+       "score": 0.2918,
+       "text": "## Preparando el viaje En caso de padecer alguna enfermedad es aconsejable una visita a tu médico para que te facilite un informe actualizado. Las personas sometidas a un tratamiento médico deben llev"
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · La diarreas es la enfermedad más frecuente en los viajeros · págs. 39–40",
+       "expected": false,
+       "score": 0.2628,
+       "text": "Si tienes previsto traer en el equipaje de mano productos de origen animal (alimentos) de algún país no perteneciente a la Unión Europea, es aconsejable informarse previamente de los posibles requisit"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Preparando el viaje · págs. 9–11",
+       "expected": true,
+       "score": 0.983,
+       "text": "Puede ser útil contar con un pequeño botiquín que contenga material de cura y algunos medicamentos para síntomas menores tales como analgésicos, antihistamínicos, etc. En caso necesario deberás llevar"
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · La diarreas es la enfermedad más frecuente en los viajeros · págs. 39–40",
+       "expected": false,
+       "score": 0.9231,
+       "text": "Si tienes previsto traer en el equipaje de mano productos de origen animal (alimentos) de algún país no perteneciente a la Unión Europea, es aconsejable informarse previamente de los posibles requisit"
+      },
+      {
+       "passage": "exteriores_paises_bajos.html · Países Bajos › Otros",
+       "expected": false,
+       "score": 0.849,
+       "text": "No se pueden llevar libremente determinados artículos en su equipaje, tales como armas, dinero (a partir de 10.000 euros) o artículos de imitación. Tampoco obras de arte, antigüedades o productos de o"
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Insectos · págs. 40–41",
+       "expected": false,
+       "score": 0.8208,
+       "text": "La primera línea de defensa consiste en protegerse contra las picaduras adoptando las siguientes medidas de protección o barrera: En el exterior, al anochecer y al amanecer, se recomienda vestir ropa "
+      },
+      {
+       "passage": "sanidad_la_salud_tambien_viaja_2025.pdf · Preparando el viaje · págs. 8–9",
+       "expected": false,
+       "score": 0.8204,
+       "text": "## Preparando el viaje En caso de padecer alguna enfermedad es aconsejable una visita a tu médico para que te facilite un informe actualizado. Las personas sometidas a un tratamiento médico deben llev"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F10",
+   "category": "sanidad",
+   "question": "Si ya tengo la tarjeta sanitaria europea, ¿estoy obligado a tener seguro de viaje?",
+   "sources": [
+    "tueuropa_cobertura_medica_estancias_temporales_faq.html#No tienes obligación de tener un seguro de viaje"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html · Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje?",
+       "expected": true,
+       "score": 0.0328,
+       "text": "### Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje? **No**. No tienes obligación de tener un seguro de viaje si te mueves dentro de la UE. Ahora bien, la TSE no cub"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html",
+       "expected": false,
+       "score": 0.032,
+       "text": "# Preguntas frecuentes - Cobertura médica para estancias temporales ### ¿Hay alguna lista completa de los tipos de tratamiento y atención médica que cubre la tarjeta sanitaria europea? **No**. La tarj"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales.html · Solicitar la tarjeta sanitaria europea (TSE)",
+       "expected": false,
+       "score": 0.0313,
+       "text": "## Solicitar la tarjeta sanitaria europea (TSE) En algunos países, la [tarjeta sanitaria europea (TSE)](https://employment-social-affairs.ec.europa.eu/policies-and-activities/moving-working-europe/eu-"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales.html",
+       "expected": false,
+       "score": 0.0311,
+       "text": "# Cobertura médica para estancias temporales En esta página Como ciudadano de la UE, si te enfermas de repente durante una estancia temporal en otro país de la UE por vacaciones, trabajo o estudios, t"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html · Padezco una enfermedad crónica y tengo que ir al médico regularmente. ¿Puedo utilizar la tarjeta sanitaria europea para recibir este tipo de asistencia durante una estancia temporal en el extranjero?",
+       "expected": false,
+       "score": 0.0306,
+       "text": "### Padezco una enfermedad crónica y tengo que ir al médico regularmente. ¿Puedo utilizar la tarjeta sanitaria europea para recibir este tipo de asistencia durante una estancia temporal en el extranje"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html · Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje?",
+       "expected": true,
+       "score": 8.8204,
+       "text": "### Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje? **No**. No tienes obligación de tener un seguro de viaje si te mueves dentro de la UE. Ahora bien, la TSE no cub"
+      },
+      {
+       "passage": "exteriores_reino_unido.html · Reino Unido › Seguridad",
+       "expected": false,
+       "score": 3.1128,
+       "text": "**Zonas sin problemas** El resto. ### Sanidad Puede utilizar su Tarjeta Sanitaria Europea en Reino Unido. La Tarjeta Sanitaria Europea (TSE) no es válida cuando el desplazamiento tenga la finalidad de"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Sanidad",
+       "expected": false,
+       "score": 2.3122,
+       "text": "En caso de encontrarse ya en Italia sin la tarjeta, se puede solicitar un certificado provisional sustitutorio siguiendo las indicaciones del siguiente enlace: [Tarjeta sanitaria europea y certificado"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html",
+       "expected": false,
+       "score": 2.2043,
+       "text": "# Preguntas frecuentes - Cobertura médica para estancias temporales ### ¿Hay alguna lista completa de los tipos de tratamiento y atención médica que cubre la tarjeta sanitaria europea? **No**. La tarj"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales.html",
+       "expected": false,
+       "score": 2.1466,
+       "text": "# Cobertura médica para estancias temporales En esta página Como ciudadano de la UE, si te enfermas de repente durante una estancia temporal en otro país de la UE por vacaciones, trabajo o estudios, t"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html · Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje?",
+       "expected": true,
+       "score": 0.9988,
+       "text": "### Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje? **No**. No tienes obligación de tener un seguro de viaje si te mueves dentro de la UE. Ahora bien, la TSE no cub"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html",
+       "expected": false,
+       "score": 0.9972,
+       "text": "# Preguntas frecuentes - Cobertura médica para estancias temporales ### ¿Hay alguna lista completa de los tipos de tratamiento y atención médica que cubre la tarjeta sanitaria europea? **No**. La tarj"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Sanidad",
+       "expected": false,
+       "score": 0.9916,
+       "text": "En caso de encontrarse ya en Italia sin la tarjeta, se puede solicitar un certificado provisional sustitutorio siguiendo las indicaciones del siguiente enlace: [Tarjeta sanitaria europea y certificado"
+      },
+      {
+       "passage": "exteriores_reino_unido.html · Reino Unido › Seguridad",
+       "expected": false,
+       "score": 0.9856,
+       "text": "**Zonas sin problemas** El resto. ### Sanidad Puede utilizar su Tarjeta Sanitaria Europea en Reino Unido. La Tarjeta Sanitaria Europea (TSE) no es válida cuando el desplazamiento tenga la finalidad de"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales.html",
+       "expected": false,
+       "score": 0.981,
+       "text": "# Cobertura médica para estancias temporales En esta página Como ciudadano de la UE, si te enfermas de repente durante una estancia temporal en otro país de la UE por vacaciones, trabajo o estudios, t"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html · Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje?",
+       "expected": true,
+       "score": 0.9983,
+       "text": "### Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje? **No**. No tienes obligación de tener un seguro de viaje si te mueves dentro de la UE. Ahora bien, la TSE no cub"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Sanidad",
+       "expected": false,
+       "score": 0.9828,
+       "text": "En caso de encontrarse ya en Italia sin la tarjeta, se puede solicitar un certificado provisional sustitutorio siguiendo las indicaciones del siguiente enlace: [Tarjeta sanitaria europea y certificado"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html",
+       "expected": false,
+       "score": 0.961,
+       "text": "# Preguntas frecuentes - Cobertura médica para estancias temporales ### ¿Hay alguna lista completa de los tipos de tratamiento y atención médica que cubre la tarjeta sanitaria europea? **No**. La tarj"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales.html · Solicitar la tarjeta sanitaria europea (TSE)",
+       "expected": false,
+       "score": 0.9536,
+       "text": "Más información sobre la tarjeta sanitaria europea (TSE) en: ## Restricciones de utilización de la tarjeta sanitaria europea * Los **nacionales de países no pertenecientes a la Unión** no pueden utili"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales.html",
+       "expected": false,
+       "score": 0.9522,
+       "text": "# Cobertura médica para estancias temporales En esta página Como ciudadano de la UE, si te enfermas de repente durante una estancia temporal en otro país de la UE por vacaciones, trabajo o estudios, t"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F11",
+   "category": "seguridad",
+   "question": "¿Puedo usar la silla de coche del bebé dentro del avión?",
+   "sources": [
+    "easa_travelling_with_children.html#approved child seats on board"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 17,
+     "hit": false,
+     "answers": [
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano?",
+       "expected": false,
+       "score": 0.0308,
+       "text": "No obstante, las nuevas medidas no limitan la adquisición de estos líquidos o sustancias en las tiendas situadas más allá del punto de control donde usted muestra su tarjeta de embarque o a bordo de l"
+      },
+      {
+       "passage": "accesibilidad.md",
+       "expected": false,
+       "score": 0.0289,
+       "text": "# Viajes Nimbo · Accesibilidad y asistencia especial Documento POL-ACC-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Personas con m"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html",
+       "expected": false,
+       "score": 0.0282,
+       "text": "<!-- imagen (/sites/default/files/Security_pasajeros.png) --> ¿Qué no puedo transportar como equipaje de mano? (Los documentos no están confeccionados) ¿Qué no puedo transportar como equipaje de bodeg"
+      },
+      {
+       "passage": "tueuropa_cobertura_medica_estancias_temporales_faq.html · Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje?",
+       "expected": false,
+       "score": 0.0276,
+       "text": "### Además de la tarjeta sanitaria europea, ¿tengo obligación de tener seguro de viaje? **No**. No tienes obligación de tener un seguro de viaje si te mueves dentro de la UE. Ahora bien, la TSE no cub"
+      },
+      {
+       "passage": "preguntas_frecuentes.md",
+       "expected": false,
+       "score": 0.0272,
+       "text": "# Viajes Nimbo · Preguntas frecuentes Documento ATE-FAQ-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: atencion · Público: cliente ## Reservas ### ¿Qué diferencia h"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "easa_travelling_with_children.html",
+       "expected": true,
+       "score": 6.8151,
+       "text": "# Travelling with children * [Downloads](#group-easa-downloads) * [Related Content](#group-easa-related-content) EASA cares for the safety of the youngest air travellers and strongly recommends the us"
+      },
+      {
+       "passage": "easa_travelling_with_children.html · Downloads",
+       "expected": false,
+       "score": 1.2403,
+       "text": "### Downloads [pdf] #### [EASA Leaflet - Flying with children](/en/downloads/21207/en \"Flying-with-children.pdf\") ### Related Content [ICAO recommendations on the approval and use of child restraint s"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano?",
+       "expected": false,
+       "score": -4.7164,
+       "text": "**Los líquidos que se lleven en el equipaje de mano deben de presentarse en los controles de seguridad de la siguiente forma:** * Los envases inferiores a 100ml: Se llevarán como hasta ahora, en una b"
+      },
+      {
+       "passage": "exteriores_alemania.html · Alemania › Otros",
+       "expected": false,
+       "score": -5.2257,
+       "text": "Por lo que respecta a las personas LGTBI, la tolerancia en todo el país y la legislación en la materia son parecidas, en términos generales, a las de España. En cuanto a la seguridad vial, es aconseja"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html",
+       "expected": false,
+       "score": -5.4089,
+       "text": "<!-- imagen (/sites/default/files/Security_pasajeros.png) --> ¿Qué no puedo transportar como equipaje de mano? (Los documentos no están confeccionados) ¿Qué no puedo transportar como equipaje de bodeg"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 2,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "easa_travelling_with_children.html · Downloads",
+       "expected": false,
+       "score": 0.748,
+       "text": "### Downloads [pdf] #### [EASA Leaflet - Flying with children](/en/downloads/21207/en \"Flying-with-children.pdf\") ### Related Content [ICAO recommendations on the approval and use of child restraint s"
+      },
+      {
+       "passage": "easa_travelling_with_children.html",
+       "expected": true,
+       "score": 0.2418,
+       "text": "# Travelling with children * [Downloads](#group-easa-downloads) * [Related Content](#group-easa-related-content) EASA cares for the safety of the youngest air travellers and strongly recommends the us"
+      },
+      {
+       "passage": "accesibilidad.md",
+       "expected": false,
+       "score": 0.0333,
+       "text": "# Viajes Nimbo · Accesibilidad y asistencia especial Documento POL-ACC-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Personas con m"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano?",
+       "expected": false,
+       "score": 0.0318,
+       "text": "**Los líquidos que se lleven en el equipaje de mano deben de presentarse en los controles de seguridad de la siguiente forma:** * Los envases inferiores a 100ml: Se llevarán como hasta ahora, en una b"
+      },
+      {
+       "passage": "reglamento_ce_261_2004.pdf · art. 3 · págs. 3–4",
+       "expected": false,
+       "score": 0.0315,
+       "text": "3. El presente Reglamento no se aplicará a los pasajeros que viajen gratuitamente o con un billete de precio reducido que no esté directa o indirectamente a disposición del público. No obstante, se ap"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "easa_travelling_with_children.html",
+       "expected": true,
+       "score": 0.4839,
+       "text": "# Travelling with children * [Downloads](#group-easa-downloads) * [Related Content](#group-easa-related-content) EASA cares for the safety of the youngest air travellers and strongly recommends the us"
+      },
+      {
+       "passage": "easa_travelling_with_children.html · Downloads",
+       "expected": false,
+       "score": 0.2311,
+       "text": "### Downloads [pdf] #### [EASA Leaflet - Flying with children](/en/downloads/21207/en \"Flying-with-children.pdf\") ### Related Content [ICAO recommendations on the approval and use of child restraint s"
+      },
+      {
+       "passage": "accesibilidad.md",
+       "expected": false,
+       "score": 0.0804,
+       "text": "# Viajes Nimbo · Accesibilidad y asistencia especial Documento POL-ACC-01 · Versión 1 · Vigente desde 01/03/2025 Responsable: Atención al cliente Ámbito: politicas · Público: cliente ## Personas con m"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html",
+       "expected": false,
+       "score": 0.0313,
+       "text": "<!-- imagen (/sites/default/files/Security_pasajeros.png) --> ¿Qué no puedo transportar como equipaje de mano? (Los documentos no están confeccionados) ¿Qué no puedo transportar como equipaje de bodeg"
+      },
+      {
+       "passage": "aesa_seguridad_pasajeros_equipaje_liquidos.html · ¿Qué no puedo transportar como equipaje de mano?",
+       "expected": false,
+       "score": 0.0274,
+       "text": "**Los líquidos que se lleven en el equipaje de mano deben de presentarse en los controles de seguridad de la siguiente forma:** * Los envases inferiores a 100ml: Se llevarán como hasta ahora, en una b"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F12",
+   "category": "seguridad",
+   "question": "En Italia, ¿hay que validar el billete del autobús?",
+   "sources": [
+    "exteriores_italia.html#deben validarse"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "exteriores_italia.html · Italia › Otros",
+       "expected": true,
+       "score": 0.0328,
+       "text": "**Transporte público:** Cuando se haga uso del transporte público, hay que tener presente que los billetes de trenes y autobuses deben validarse. Esto significa que además de adquirir los billetes, ha"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Seguridad",
+       "expected": false,
+       "score": 0.031,
+       "text": "Como ocurre en otras ciudades turísticas en otros países, en estas situaciones de aglomeración en zonas de interés turístico o muy concurridas (como estaciones de metro, taxi, tranvía, autobús, ferroc"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Otros",
+       "expected": false,
+       "score": 0.0293,
+       "text": "**Siniestralidad nuevos medios de transporte:** Cabe destacar que los accidentes de patinetes eléctricos están aumentando. Por ejemplo, en 2022 hubo 2.929 accidentes, 2.787 heridos y 16 muertos. ### D"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Notas importantes",
+       "expected": false,
+       "score": 0.0291,
+       "text": "### Notas importantes **NO HAY RESTRICCIONES ESPECÍFICAS RELATIVAS A VIAJES A ESTE PAÍS.** Se sugiere leer con atención el resto de estas recomendaciones de viaje. **Italia tiene regiones con riesgo s"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Sanidad",
+       "expected": false,
+       "score": 0.0291,
+       "text": "Antes de iniciar el viaje se recomienda consultar a su centro de vacunación internacional, así como leer las recomendaciones sanitarias por países del Ministerio de Sanidad en su [página web](https://"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "exteriores_italia.html · Italia › Otros",
+       "expected": true,
+       "score": 7.9718,
+       "text": "**Transporte público:** Cuando se haga uso del transporte público, hay que tener presente que los billetes de trenes y autobuses deben validarse. Esto significa que además de adquirir los billetes, ha"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Sanidad",
+       "expected": false,
+       "score": -0.623,
+       "text": "La TSE puede cubrir cualquier viaje que hagamos por motivos de trabajo, estudios o turismo, pero no tendrá validez si el viaje se efectúa con la única intención de recibir asistencia sanitaria. Presen"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Seguridad",
+       "expected": false,
+       "score": -0.8103,
+       "text": "Como ocurre en otras ciudades turísticas en otros países, en estas situaciones de aglomeración en zonas de interés turístico o muy concurridas (como estaciones de metro, taxi, tranvía, autobús, ferroc"
+      },
+      {
+       "passage": "tabiji_safety.parquet · Italia › Costumbres",
+       "expected": false,
+       "score": -1.2087,
+       "text": "tipping: Not obligatory. Restaurants typically add a 'coperto' (cover charge, €1-3/person) — this is not a tip. Leave €1-3 per person for good restaurant service. Cafes: leave small coins. Taxis: roun"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Seguridad",
+       "expected": false,
+       "score": -1.2463,
+       "text": "A la hora de pagar con tarjetas de crédito se aconseja que siempre estén a la vista para evitar que sean duplicadas. **Atropellos y accidentes:** Ante el número de atropellos y accidentes de circulaci"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "exteriores_italia.html · Italia › Otros",
+       "expected": true,
+       "score": 0.9971,
+       "text": "**Transporte público:** Cuando se haga uso del transporte público, hay que tener presente que los billetes de trenes y autobuses deben validarse. Esto significa que además de adquirir los billetes, ha"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Seguridad",
+       "expected": false,
+       "score": 0.6108,
+       "text": "Como ocurre en otras ciudades turísticas en otros países, en estas situaciones de aglomeración en zonas de interés turístico o muy concurridas (como estaciones de metro, taxi, tranvía, autobús, ferroc"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Otros",
+       "expected": false,
+       "score": 0.3689,
+       "text": "**Animales de compañia:** Para aquellas personas que viajen con animales de compañia, resulta conveniente visitar las páginas de la [Unión Europea](https://europa.eu/youreurope/citizens/travel/carry/a"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Seguridad",
+       "expected": false,
+       "score": 0.2785,
+       "text": "A la hora de pagar con tarjetas de crédito se aconseja que siempre estén a la vista para evitar que sean duplicadas. **Atropellos y accidentes:** Ante el número de atropellos y accidentes de circulaci"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Otros",
+       "expected": false,
+       "score": 0.1885,
+       "text": "**Siniestralidad nuevos medios de transporte:** Cabe destacar que los accidentes de patinetes eléctricos están aumentando. Por ejemplo, en 2022 hubo 2.929 accidentes, 2.787 heridos y 16 muertos. ### D"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "exteriores_italia.html · Italia › Otros",
+       "expected": true,
+       "score": 0.9934,
+       "text": "**Transporte público:** Cuando se haga uso del transporte público, hay que tener presente que los billetes de trenes y autobuses deben validarse. Esto significa que además de adquirir los billetes, ha"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Sanidad",
+       "expected": false,
+       "score": 0.1943,
+       "text": "La TSE puede cubrir cualquier viaje que hagamos por motivos de trabajo, estudios o turismo, pero no tendrá validez si el viaje se efectúa con la única intención de recibir asistencia sanitaria. Presen"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Seguridad",
+       "expected": false,
+       "score": 0.1658,
+       "text": "Como ocurre en otras ciudades turísticas en otros países, en estas situaciones de aglomeración en zonas de interés turístico o muy concurridas (como estaciones de metro, taxi, tranvía, autobús, ferroc"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Sanidad",
+       "expected": false,
+       "score": 0.1444,
+       "text": "En caso de encontrarse ya en Italia sin la tarjeta, se puede solicitar un certificado provisional sustitutorio siguiendo las indicaciones del siguiente enlace: [Tarjeta sanitaria europea y certificado"
+      },
+      {
+       "passage": "exteriores_italia.html · Italia › Notas importantes",
+       "expected": false,
+       "score": 0.143,
+       "text": "### Notas importantes **NO HAY RESTRICCIONES ESPECÍFICAS RELATIVAS A VIAJES A ESTE PAÍS.** Se sugiere leer con atención el resto de estas recomendaciones de viaje. **Italia tiene regiones con riesgo s"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F13",
+   "category": "tabiji",
+   "question": "¿Cuánto cuesta de verdad la entrada a la librería Lello de Oporto?",
+   "sources": [
+    "tabiji_scams.parquet#The genuine ticket is €8 per person"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup",
+       "expected": true,
+       "score": 0.0328,
+       "text": "Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup Livraria Lello (founded 1906) is one of the world's most photographed bookstores — its Art Nouveau forked staircase and stained-glass c"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Fado Show Tickets & Street Commission Tout Scam",
+       "expected": false,
+       "score": 0.0265,
+       "text": "Porto Fado Show Tickets & Street Commission Tout Scam Porto's fado scene is smaller than Lisbon's but features both Lisbon-style fado (at venues targeting tourists) and occasionally Fado de Coimbra pe"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Restaurant Couvert & 'Surprise Bill' Tourist-Menu Inflation",
+       "expected": false,
+       "score": 0.0262,
+       "text": "Porto Restaurant Couvert & 'Surprise Bill' Tourist-Menu Inflation Porto's Ribeira and Baixa tourist-strip restaurants run the Portuguese national couvert + dual-menu pattern at higher volume than anyw"
+      },
+      {
+       "passage": "exteriores_portugal.html · Portugal › Direcciones y teléfonos de interés",
+       "expected": false,
+       "score": 0.0259,
+       "text": "**Consulado General de España en Oporto** Dirección: Rua D. Joäo IV, 341 - 4000-302 Oporto Tels.:(+351) 225.363.915 / 225.363.940 / 225.101.685 (abierto de 9.00 a 17:00) Teléfonos de emergencia consul"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Vila Nova de Gaia Port Wine Cellar 'Tour' Commission Upsell",
+       "expected": false,
+       "score": 0.0257,
+       "text": "Vila Nova de Gaia Port Wine Cellar 'Tour' Commission Upsell Porto's port-wine cellar district across the Douro in Vila Nova de Gaia hosts 20+ historic port houses (Sandeman, Taylor's, Graham's, Cálem,"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup",
+       "expected": true,
+       "score": 9.6859,
+       "text": "Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup Livraria Lello (founded 1906) is one of the world's most photographed bookstores — its Art Nouveau forked staircase and stained-glass c"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Restaurant Couvert & 'Surprise Bill' Tourist-Menu Inflation",
+       "expected": false,
+       "score": 3.5348,
+       "text": "Porto Restaurant Couvert & 'Surprise Bill' Tourist-Menu Inflation Porto's Ribeira and Baixa tourist-strip restaurants run the Portuguese national couvert + dual-menu pattern at higher volume than anyw"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Fado Show Tickets & Street Commission Tout Scam",
+       "expected": false,
+       "score": 2.3753,
+       "text": "Porto Fado Show Tickets & Street Commission Tout Scam Porto's fado scene is smaller than Lisbon's but features both Lisbon-style fado (at venues targeting tourists) and occasionally Fado de Coimbra pe"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Lisboa › Lisbon Fado House Commission Tout & 'Show + Dinner' Markup",
+       "expected": false,
+       "score": 1.707,
+       "text": "Lisbon Fado House Commission Tout & 'Show + Dinner' Markup Lisbon fado is a UNESCO-recognized cultural form — sung in the distinctive Lisbon tradition (both male and female voices, guitar + guitarra-p"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Lisboa › Lisbon Tuk-Tuk 'Full City Tour' Overcharge & Commission Bundling",
+       "expected": false,
+       "score": 0.5006,
+       "text": "Lisbon Tuk-Tuk 'Full City Tour' Overcharge & Commission Bundling Lisbon's tuk-tuk scene has exploded since 2018 into a saturated tout-commission ecosystem targeting cruise-day tourists, package-holida"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup",
+       "expected": true,
+       "score": 0.9898,
+       "text": "Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup Livraria Lello (founded 1906) is one of the world's most photographed bookstores — its Art Nouveau forked staircase and stained-glass c"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Douro Riverboat Cruise Hidden Extras & Ribeira Accommodation Fraud",
+       "expected": false,
+       "score": 0.0349,
+       "text": "Douro Riverboat Cruise Hidden Extras & Ribeira Accommodation Fraud The Douro river boat cruise is a quintessential Porto experience with two variants: (1) the '6 bridges' Douro-within-Porto cruise at "
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Vila Nova de Gaia Port Wine Cellar 'Tour' Commission Upsell",
+       "expected": false,
+       "score": 0.0303,
+       "text": "Vila Nova de Gaia Port Wine Cellar 'Tour' Commission Upsell Porto's port-wine cellar district across the Douro in Vila Nova de Gaia hosts 20+ historic port houses (Sandeman, Taylor's, Graham's, Cálem,"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Tuk-Tuk Tours with 'No Fixed Route' Overcharge",
+       "expected": false,
+       "score": 0.0218,
+       "text": "Porto Tuk-Tuk Tours with 'No Fixed Route' Overcharge Porto's tuk-tuk scene mirrors Lisbon's but with Porto-specific route ambiguity that inflates quoted prices even more aggressively. The Praça da Rib"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Restaurant Couvert & 'Surprise Bill' Tourist-Menu Inflation",
+       "expected": false,
+       "score": 0.0186,
+       "text": "Porto Restaurant Couvert & 'Surprise Bill' Tourist-Menu Inflation Porto's Ribeira and Baixa tourist-strip restaurants run the Portuguese national couvert + dual-menu pattern at higher volume than anyw"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup",
+       "expected": true,
+       "score": 0.9852,
+       "text": "Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup Livraria Lello (founded 1906) is one of the world's most photographed bookstores — its Art Nouveau forked staircase and stained-glass c"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Vila Nova de Gaia Port Wine Cellar 'Tour' Commission Upsell",
+       "expected": false,
+       "score": 0.1085,
+       "text": "Vila Nova de Gaia Port Wine Cellar 'Tour' Commission Upsell Porto's port-wine cellar district across the Douro in Vila Nova de Gaia hosts 20+ historic port houses (Sandeman, Taylor's, Graham's, Cálem,"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Restaurant Couvert & 'Surprise Bill' Tourist-Menu Inflation",
+       "expected": false,
+       "score": 0.0638,
+       "text": "Porto Restaurant Couvert & 'Surprise Bill' Tourist-Menu Inflation Porto's Ribeira and Baixa tourist-strip restaurants run the Portuguese national couvert + dual-menu pattern at higher volume than anyw"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Tuk-Tuk Tours with 'No Fixed Route' Overcharge",
+       "expected": false,
+       "score": 0.0516,
+       "text": "Porto Tuk-Tuk Tours with 'No Fixed Route' Overcharge Porto's tuk-tuk scene mirrors Lisbon's but with Porto-specific route ambiguity that inflates quoted prices even more aggressively. The Praça da Rib"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Porto Fado Show Tickets & Street Commission Tout Scam",
+       "expected": false,
+       "score": 0.0481,
+       "text": "Porto Fado Show Tickets & Street Commission Tout Scam Porto's fado scene is smaller than Lisbon's but features both Lisbon-style fado (at venues targeting tourists) and occasionally Fado de Coimbra pe"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "F14",
+   "category": "tabiji",
+   "question": "En Battery Park me quieren vender entradas para la Estatua de la Libertad, ¿me fío?",
+   "sources": [
+    "tabiji_scams.parquet#Fake Statue of Liberty Tickets"
+   ],
+   "by_stage": {
+    "hybrid": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Nueva York › Fake Statue of Liberty Tickets",
+       "expected": true,
+       "score": 0.0328,
+       "text": "Fake Statue of Liberty Tickets You've been planning to see the Statue of Liberty for months, so when someone in Battery Park wearing a vest tells you they have tickets for a 'special tour' that includ"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Nueva York › Pedicab Price Trap",
+       "expected": false,
+       "score": 0.0313,
+       "text": "Pedicab Price Trap It was a hot July afternoon and your feet were killing you after walking through Central Park. The pedicab driver at the 59th Street entrance offered you a 'quick ride' for what see"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Barcelona › Street Performer Photo Trap",
+       "expected": false,
+       "score": 0.0308,
+       "text": "Street Performer Photo Trap On La Rambla and in front of the Gothic Cathedral, people in elaborate costumes stand frozen as human statues or hold props like heart-shaped balloons and parakeets. They s"
+      },
+      {
+       "passage": "easa_dangerous_goods.html · Lithium batteries",
+       "expected": false,
+       "score": 0.0289,
+       "text": "Whether in your carry-on or checked baggage – the battery must not exceed a certain watt-hour (Wh), and should be bought from original retailers only and never from untrustworthy sources. Here you wil"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Tenerife › Teide National Park Permit & Tour Package Scams",
+       "expected": false,
+       "score": 0.0273,
+       "text": "Teide National Park Permit & Tour Package Scams Mount Teide is Tenerife's #1 natural attraction — Spain's highest peak at 3,718 m — and the summit-access permit system has generated a specific scam ec"
+      }
+     ]
+    },
+    "hybrid_minilm": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Nueva York › Fake Statue of Liberty Tickets",
+       "expected": true,
+       "score": 5.5815,
+       "text": "Fake Statue of Liberty Tickets You've been planning to see the Statue of Liberty for months, so when someone in Battery Park wearing a vest tells you they have tickets for a 'special tour' that includ"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Oporto › Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup",
+       "expected": false,
+       "score": -1.9589,
+       "text": "Livraria Lello 'Skip the Line' & Combined Ticket Reseller Markup Livraria Lello (founded 1906) is one of the world's most photographed bookstores — its Art Nouveau forked staircase and stained-glass c"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Tenerife › Teide National Park Permit & Tour Package Scams",
+       "expected": false,
+       "score": -2.3392,
+       "text": "Teide National Park Permit & Tour Package Scams Mount Teide is Tenerife's #1 natural attraction — Spain's highest peak at 3,718 m — and the summit-access permit system has generated a specific scam ec"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Valencia › Fake Parking Attendants at Malvarrosa Beach & Free Zones",
+       "expected": false,
+       "score": -3.2485,
+       "text": "Fake Parking Attendants at Malvarrosa Beach & Free Zones Valencia's fake-parking-attendant scam focuses on Malvarrosa Beach's adjacent streets, which are legitimately free during many peak times. One "
+      },
+      {
+       "passage": "tabiji_scams.parquet · Sevilla › The Fake Parking Collector in Free Zones",
+       "expected": false,
+       "score": -3.372,
+       "text": "The Fake Parking Collector in Free Zones You park your rental car on a street near the Cathedral on a Sunday evening. A man in a reflective vest approaches and tells you parking costs 3 euros — he wil"
+      }
+     ]
+    },
+    "hybrid_hs": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Nueva York › Fake Statue of Liberty Tickets",
+       "expected": true,
+       "score": 0.7091,
+       "text": "Fake Statue of Liberty Tickets You've been planning to see the Statue of Liberty for months, so when someone in Battery Park wearing a vest tells you they have tickets for a 'special tour' that includ"
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · Considerandos · pág. 4",
+       "expected": false,
+       "score": 0.0032,
+       "text": "Otros servicios turísticos que no están intrínsecamente incluidos en el transporte de viajeros, el alojamiento o el alquiler de vehículos de motor o de determinadas motocicletas son, por ejemplo, las "
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · Considerandos · pág. 7",
+       "expected": false,
+       "score": 0.0011,
+       "text": "(41) Dadas las diferencias entre los Derechos nacionales y entre las prácticas en cuanto a las partes en los contratos de viaje combinado y a la recepción de los pagos realizados por los viajeros o en"
+      },
+      {
+       "passage": "exteriores_francia.html · Francia › Otros",
+       "expected": false,
+       "score": 0.0002,
+       "text": "Las infracciones calificadas como “crímenes\" están penadas con privación de libertad de 10 años hasta la cadena perpetua, además de elevadas multas. Las infracciones calificadas como “delitos\" están p"
+      },
+      {
+       "passage": "exteriores_estados_unidos.html · Estados Unidos › Seguridad",
+       "expected": false,
+       "score": 0.0002,
+       "text": "En Chicago conviene mostrarse alerta y vigilante en la zona centro y en los alrededores de lugares turísticos como Michigan Avenue/Magnificent Mile, zona comercial de State Street, the Bean, Millenium"
+      }
+     ]
+    },
+    "hybrid_horizon": {
+     "position": 1,
+     "hit": true,
+     "answers": [
+      {
+       "passage": "tabiji_scams.parquet · Nueva York › Fake Statue of Liberty Tickets",
+       "expected": true,
+       "score": 0.925,
+       "text": "Fake Statue of Liberty Tickets You've been planning to see the Statue of Liberty for months, so when someone in Battery Park wearing a vest tells you they have tickets for a 'special tour' that includ"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Roma › The Colosseum Fake Gladiator Photo Shakedown",
+       "expected": false,
+       "score": 0.0166,
+       "text": "The Colosseum Fake Gladiator Photo Shakedown Men in plastic armor and red capes drape props on tourists, pose for 'free' photos, then demand €20–€50+ per person. The racket has been a Rome political s"
+      },
+      {
+       "passage": "tabiji_scams.parquet · Valencia › Fake Parking Attendants at Malvarrosa Beach & Free Zones",
+       "expected": false,
+       "score": 0.0154,
+       "text": "Fake Parking Attendants at Malvarrosa Beach & Free Zones Valencia's fake-parking-attendant scam focuses on Malvarrosa Beach's adjacent streets, which are legitimately free during many peak times. One "
+      },
+      {
+       "passage": "directiva_ue_2015_2302.pdf · Considerandos · pág. 4",
+       "expected": false,
+       "score": 0.011,
+       "text": "Otros servicios turísticos que no están intrínsecamente incluidos en el transporte de viajeros, el alojamiento o el alquiler de vehículos de motor o de determinadas motocicletas son, por ejemplo, las "
+      },
+      {
+       "passage": "tabiji_scams.parquet · Sevilla › The Fake Parking Collector in Free Zones",
+       "expected": false,
+       "score": 0.0094,
+       "text": "The Fake Parking Collector in Free Zones You park your rental car on a street near the Cathedral on a Sunday evening. A man in a reflective vest approaches and tells you parking costs 3 euros — he wil"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
