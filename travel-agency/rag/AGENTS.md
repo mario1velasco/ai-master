@@ -6,9 +6,10 @@
 > 2026-12-04. **Fase 8 en curso**: TRAVEL-017 y TRAVEL-018 hechos (2026-12-04), `python -m rag.chunking` trocea
 > `markdown/` y tabiji en `chunks/chunks.jsonl` (754 + 214 fragmentos). TRAVEL-019 hecho (2026-12-06):
 > `python -m rag.indexing` crea el índice en `index/` (bge-m3 en CPU + FAISS, 13 min) y `rag.search()` busca con BM25,
-> FAISS, RRF y reranker (mMiniLM, bge o ninguno), con filtro de público. TRAVEL-020, código hecho (2026-12-07):
-> `python -m rag.evaluation` mide Hit@5, MRR y Hit@20 por etapa; faltan la batería y el examen final, la medida real y
-> elegir el reranker. Después, TRAVEL-021 (la tool `search_documents`).
+> FAISS, RRF y reranker (mMiniLM, bge o ninguno), con filtro de público. TRAVEL-020 hecho (2026-12-08):
+> `python -m rag.evaluation` mide Hit@5, MRR y Hit@20 por etapa con la batería (37) y el examen final (14); línea base:
+> híbrido 44 de 51, + mMiniLM 44, + bge 43 (informes en `src/rag/evaluation/exams/results/`). Sigue TRAVEL-022 (troceo
+> 2000/300 y elegir reranker), y después TRAVEL-021 (la tool `search_documents`).
 
 ## Propósito
 
@@ -289,12 +290,16 @@ find rag/corpus -type f -size +10M | xargs -r git check-ignore -v            # c
   sustituida no cuenta como acierto de la vigente: son archivos distintos.
 - **La fuente se compara por el nombre del archivo** (`Path(source).name`): en clase la ficha solo guardaba el nombre.
   En el índice no hay dos documentos con el mismo nombre; si llegara a haberlos, habría que comparar la ruta.
-- **Desvíos** (en el ticket): Hit@20, `failures` con lo que salió en su lugar (`found`), «Fallan en varias etapas»
+- **Desvíos** (en el ticket): Hit@20, cada pregunta con lo que salió en cada etapa (`by_stage`: puesto, acierto y los
+  5 pasajes con su cita, si es esperado, su nota y 200 caracteres de texto), «Fallan en varias etapas»
   con su nota, desglose por categoría (`print_breakdown` del paquete `evaluation/`, por eso `rag` depende de
   `travel-evaluation`), una línea por pregunta mientras mide (pregunta a pregunta, no etapa a etapa) y los modelos
   cargados antes de cronometrar.
 - **El examen se comprueba antes de buscar**: un id repetido o una fuente que no está en el índice paran con
   `[ERROR] examen …`. Por eso `--view` también necesita el índice (lee sus fichas, no carga modelos).
+- **Línea base y examen** (2026-12-08): la batería (37) y el examen final (14) usan «archivo#texto» en todas las
+  fuentes, para medir cualquier troceo con el mismo examen. Los resultados y su informe van en `exams/results/`
+  (`resultados_<fecha>.md`, uno por medida, con lo que respondió cada etapa).
 - **Pendiente**: `--questions` con ids que no existen deja 0 preguntas y la medida divide entre cero (text2sql tiene
   el mismo hueco). Guardar el JSON con fecha (`results_path`) está igual que en el agente: si se repite una tercera
   vez, al paquete común `evaluation/`.

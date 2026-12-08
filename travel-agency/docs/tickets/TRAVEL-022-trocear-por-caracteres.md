@@ -203,7 +203,55 @@ Con 2000/300 medido, probar otros tamaños y solapes (p. ej. 1000/150, 1500/200,
   comparables: una frase no depende del troceo; una sección o una página, sí.
 - Orden: línea base (troceo actual, TRAVEL-020) → 2000/300 → barrido. Cada troceo es un reindexado de 13 min (lo lanza
   Mario).
-- Con las cifras, se eligen **juntos** el troceo y el reranker por defecto (`minilm`, `bge` o `none`).
+- Con las cifras, se eligen **juntos** el troceo y el reranker por defecto, entre las cinco etapas de la sección
+  siguiente.
+
+### Los rerankers que se prueban (decidido con Mario el 2026-12-08)
+
+La línea base de TRAVEL-020 (`rag/src/rag/evaluation/exams/results/resultados_2026-12-08_074800.md`) dejó tres
+cosas claras:
+
+- **Empatan**: híbrido 44, + mMiniLM 44 y + bge 43 de 51 preguntas (MRR 0,698, 0,704 y 0,703).
+- **Los rerankers fallan sobre todo porque leen solo el texto**, sin la cabecera: B35 (el texto del timo no dice
+  «Barcelona»), F04 y B10 (la tabla de la política antigua no dice «versión anterior»), F05 (el código POL-CAM-01 está
+  en la cabecera). Un modelo mejor no lo arregla: la información no está en lo que lee.
+- **bge tarda 23,5 s por pregunta en CPU** (la GPU la ocupa el Qwen). Ni con ONNX int8 (2-3× según sentence-transformers)
+  bajaría de ~8 s.
+
+BM25 y denso salen como etapas (decisión de Mario del 2026-12-08). Se miden estas cinco:
+
+| Etapa (`--stages`) | Modelo | Por qué |
+|---|---|---|
+| `hybrid` | — | Sin reranker: la referencia y los 20 candidatos de los demás |
+| `hybrid_minilm` | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | El de clase. **Corta a 512 tokens**: con 2000 caracteres más la cabecera puede quedarse sin leer el final del trozo |
+| `hybrid_bge` | `BAAI/bge-reranker-v2-m3` | Para comparar calidad. Para el agente está fuera por tiempo |
+| `hybrid_hs` | [`hindsight-ai/hs-rerank-1`](https://huggingface.co/hindsight-ai/hs-rerank-1) | Sobre mmBERT-small: 114M parámetros, pero solo ~15M calculan (el resto es la tabla de embeddings). Inglés, español y 6 más; 8192 tokens; MIT; trae ONNX; se carga con sentence-transformers |
+| `hybrid_horizon` | [`Horizon-Labs/multilingual-reranker-small`](https://huggingface.co/Horizon-Labs/multilingual-reranker-small) | También sobre mmBERT-small (~141M): 47 idiomas, 8192 tokens, Apache 2.0, ONNX int8. Según sus autores, en español supera a bge (0,861 frente a 0,846 en búsqueda de productos). En formato `transformers`: comprobar que carga con `CrossEncoder` |
+
+**Cómo se comparan:**
+
+- **Todos los rerankers leen la cabecera + el texto** (lo mismo que BM25 y el denso). Antes de cambiarlo, mirar qué les
+  dan clase y rag-tenerife (si solo el texto, es un desvío). Para saber cuánto aporta la cabecera, mMiniLM se mide una
+  vez con texto solo y otra con cabecera + texto.
+- **Antes de medir**, una prueba suelta de cada modelo nuevo (en el scratchpad, sin tocar el código): que carga y cuánto
+  tarda con 20 trozos de 2000 caracteres en el i7-9750H (AVX2, sin AVX-512: la variante ONNX es la `avx2`).
+- **Límite para el agente: ~2 s por búsqueda en CPU.** Lo que pase de ahí no se elige, aunque acierte más.
+- **Criterio**: gana el reranker que supere al híbrido en Hit@5 y en MRR dentro del límite. Si quedan a 1 pregunta, el
+  más simple y rápido (el híbrido solo). Desempate: que sus notas separen las preguntas fuera de tema (el umbral de
+  TRAVEL-021); las del híbrido son puntos RRF y no sirven para eso.
+- **hs-rerank-1 y Horizon no son de clase**: si se elige uno, es un desvío que aprueba Mario. Sus cifras de calidad las
+  publican sus autores; lo que decide es el examen.
+
+**Buscados y descartados (2026-12-08):**
+
+| Modelo | Por qué no |
+|---|---|
+| Ettin rerankers (Hugging Face, mayo de 2026, 17M–1B) | Solo inglés; el corpus es casi todo español |
+| Querit-Reranker (junio de 2026) | 0,4B activos o 4B: demasiado para la CPU |
+| Qwen3-Reranker-0.6B, jina-reranker-v3, mxbai-rerank-v2, llama-nemotron-rerank-1b | De 0,5B en adelante y casi todos tipo LLM: lentos en CPU (nemotron, además, con licencia de NVIDIA) |
+| gte-multilingual-reranker-base | 306M, la mitad que bge: seguiría tardando varios segundos |
+| jina-reranker-v2-base-multilingual | Obsoleto según Jina, licencia no comercial y flash attention (pensado para GPU) |
+| sinequa/passage-ranker-v1-XS-multilingual | De 2023, flojo en español (MIRACL es 0,416) y sin licencia en la ficha |
 
 ### Por qué 2000 caracteres y 300 de solape
 
@@ -262,7 +310,8 @@ contaba solo el texto de las secciones y daba cifras más optimistas (25 de 26 c
   empieza, con la ruta en las leyes) y el rango de páginas.
 - Reindexar (13 min, lo lanza Mario) y medir con la batería y el examen final de TRAVEL-020 frente a la línea base;
   después, el barrido de tamaños y solapes.
-- Decidir con Mario el troceo y el reranker por defecto (`minilm`, `bge` o `none`) con las cifras.
+- Medir las cinco etapas (`hybrid`, `hybrid_minilm`, `hybrid_bge`, `hybrid_hs`, `hybrid_horizon`), con los rerankers
+  leyendo la cabecera + el texto, y decidir con Mario el troceo y el reranker por defecto con las cifras.
 
 **Fuera**
 - Los Markdown de `rag/markdown/` (la conversión no se toca), tabiji y los modelos de embeddings.
@@ -275,8 +324,11 @@ contaba solo el texto de las secciones y daba cifras más optimistas (25 de 26 c
   algunos trozos toman ese título como sitio en vez del tema real. ¿Ignorar los títulos que se repiten página a
   página, o tomar el primero que no se repite?
 - **El reranker no lee la cabecera**: hoy recibe `text` ([search.py](../../rag/src/rag/retrieval/search.py), `rerank`),
-  no `indexed_text`. Mirar qué le dan clase y rag-tenerife antes de decidir si se le da la cabecera (sería un desvío
-  si no lo hacen) y medirlo.
+  no `indexed_text`. **Medido en TRAVEL-020**: es la causa de 4 de los 5 fallos que meten los rerankers (B35, F04, F05,
+  B10). Mirar qué le dan clase y rag-tenerife antes de cambiarlo (sería un desvío si no lo hacen).
+- **Dos rerankers nuevos** (`hs-rerank-1`, `Horizon-Labs/multilingual-reranker-small`): añadirlos a `MODELS` de
+  `rerank.py` y a las etapas de la evaluación. Si alguno no carga con `CrossEncoder`, se pregunta antes de escribir otro
+  cargador.
 - La etiqueta de las leyes (Libro · Título · Capítulo · Artículo) no está en clase ni en rag-tenerife: es un desvío,
   propuesto por Mario, que se lista en el ticket.
 - Qué tamaños y solapes entran en el barrido (cada uno es un reindexado de 13 min).

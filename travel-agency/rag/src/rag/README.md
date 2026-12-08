@@ -630,6 +630,9 @@ TRAVEL-019 está hecho (2026-12-06): los 15 criterios, el índice real (13 min),
 muestra revisada (en el ticket). La muestra encontró un caso que falla: «¿Cuánto me devuelven si cancelo el viaje 20
 días antes?» tiene la respuesta en los 20 candidatos, pero los dos rerankers la sacan del top-5. Va al examen de
 TRAVEL-020.
-- **TRAVEL-020** (código hecho, 2026-12-07): `python -m rag.evaluation` mide Hit@5, MRR y Hit@20 de las 5 etapas
-  ([`evaluation/README.md`](evaluation/README.md)). Faltan la batería, la medida real y elegir el reranker.
+- **TRAVEL-020** (hecho, 2026-12-08): `python -m rag.evaluation` mide Hit@5, MRR y Hit@20 por etapa
+  ([`evaluation/README.md`](evaluation/README.md)). Línea base con 51 preguntas: híbrido 44, + mMiniLM 44, + bge 43;
+  ningún reranker gana al híbrido (informes en `evaluation/exams/results/`).
+- **TRAVEL-022**: troceo 2000/300 con el título y el sitio donde empieza cada trozo, y elegir el reranker entre
+  mMiniLM, bge, hs-rerank-1 y Horizon, todos leyendo la cabecera.
 - **Después:** TRAVEL-021 conecta `search()` al agente.

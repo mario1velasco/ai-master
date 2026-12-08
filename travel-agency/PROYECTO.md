@@ -371,10 +371,29 @@ pregunta ─┬─► bge-m3 → vector denso → FAISS Flat (IndexFlatIP)   (ra
 | **Índice denso** | FAISS `IndexFlatIP` (búsqueda **exacta**) | ~30.000–50.000 chunks → ~200 MB y ~10 ms por consulta: no compensa aproximar (HNSW, IVF, IVF-PQ) |
 | **Rama léxica** | BM25 con `rank_bm25` (u otro) | Las leyes están llenas de identificadores exactos que los embeddings no captan bien |
 | **Fusión** | RRF (`1/(60+posición)`) | Combina listas sin normalizar scores de escalas distintas |
-| **Reranker** | Configurable (TRAVEL-019): `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` por defecto (el de clase, tema 5), [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (Apache 2.0) o ninguno | Cross-encoders multilingües. Con 20 candidatos en CPU, mMiniLM tarda 1,6 s (medido) y bge-reranker-v2-m3 15,7 s (medido): ver la tabla de tiempos. TRAVEL-020 decide con Hit@k |
+| **Reranker** | Configurable (TRAVEL-019): `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` por defecto (el de clase, tema 5), [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (Apache 2.0) o ninguno | Cross-encoders multilingües. Con 20 candidatos en CPU, mMiniLM tarda 1,6 s (medido) y bge-reranker-v2-m3 15,7 s (medido): ver la tabla de tiempos. En la línea base de TRAVEL-020 ninguno gana al híbrido (tabla de Hit@k, abajo); se elige en TRAVEL-022, con el troceo nuevo y probando también hs-rerank-1 y Horizon-Labs/multilingual-reranker-small |
 | **Filtros** | Prefiltro exacto por metadatos (`vigente_desde`, `publico`, `ambito`) con `IDSelector` de FAISS o índices separados | Con Flat el prefiltro es exacto; el post-filtro del wrapper de LangChain (`fetch_k`) puede dejar sin resultados |
 
 Presupuestos de partida (a ajustar con la evaluación): top-50 por rama → RRF → top-20 al reranker → top-5 al LLM.
+
+**Hit@k, línea base** (TRAVEL-020, 2026-12-08; troceo por secciones y páginas, 51 preguntas: batería 37 y examen final
+14; informes en `rag/src/rag/evaluation/exams/results/resultados_*.md`):
+
+| Etapa | Hit@5 | MRR | Hit@20 | s/pregunta (CPU) |
+|---|---|---|---|---|
+| BM25 (07-12) | 35/51 | 0,535 | 45/51 | 0,002 |
+| denso (07-12) | 45/51 | 0,739 | 47/51 | 0,1 |
+| híbrido | 44/51 | 0,698 | 48/51 | 0,09 |
+| híbrido + mMiniLM | 44/51 | 0,704 | 48/51 | 1,8 |
+| híbrido + bge | 43/51 | 0,703 | 48/51 | 23,5 |
+
+- **Ningún reranker gana al híbrido**: suben las preguntas que el híbrido deja abajo (documentos en inglés, artículos al
+  final de una página) y bajan otras tantas, sobre todo porque leen el texto del trozo sin su cabecera (el timo de
+  Barcelona que no dice «Barcelona», la tabla de la política antigua que no dice «versión anterior»).
+- **bge-reranker-v2-m3 queda fuera para el agente**: no acierta más y tarda 23,5 s por pregunta en CPU.
+- **Decisión** (con Mario, 2026-12-08): el reranker por defecto se elige en TRAVEL-022, con el troceo 2000/300 y los
+  rerankers leyendo la cabecera, entre híbrido, + mMiniLM, + bge, + hs-rerank-1 y + Horizon; límite ~2 s por búsqueda.
+  BM25 y denso salen como etapas. Hasta entonces sigue mMiniLM por defecto.
 
 **Tiempos** (i7-9750H en CPU; medidos con el índice real el 2026-12-05, salvo lo que dice «estimado»; detalle en TRAVEL-019):
 
@@ -483,7 +502,7 @@ Rendimiento esperado (a medir con `SystemMetrics`, sección 8): ~8–15 tokens/s
 | Problema | Alternativa |
 |---|---|
 | El 4B va lento | Qwen3-1.7B (Apache 2.0) para enrutar y el 4B solo para redactar (vuelven los cambios de modelo: medirlo) |
-| El reranker tarda demasiado en CPU | Menos candidatos (20 → 10) o [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) (Apache 2.0); comparar con la evaluación |
+| El reranker tarda demasiado en CPU | Menos candidatos (20 → 10) o un reranker pequeño sobre mmBERT-small ([hs-rerank-1](https://huggingface.co/hindsight-ai/hs-rerank-1), MIT, o [Horizon-Labs/multilingual-reranker-small](https://huggingface.co/Horizon-Labs/multilingual-reranker-small), Apache 2.0), que se miden en TRAVEL-022. Qwen3-Reranker-0.6B, descartado: es un LLM de 0,6B, lento en CPU |
 | Afinar | Siempre en Colab/Kaggle: 4 GB de VRAM no bastan para QLoRA de un 4B |
 | Más VRAM en el futuro (≥ 8–12 GB) | Probar Qwen2.5-Coder-7B para `text2sql/` cambiando solo `TEXT2SQL_MODEL` |
 

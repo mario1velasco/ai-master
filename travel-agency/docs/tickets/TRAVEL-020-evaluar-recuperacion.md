@@ -9,7 +9,7 @@
 |---|---|
 | Tipo | Story |
 | Carpeta del proyecto | `travel-agency/` (`rag/`) |
-| Estado | Código hecho; faltan el examen, la medida real y el reranker |
+| Estado | **Hecho** (2026-12-08): código, examen y línea base medida; el reranker se elige en TRAVEL-022 |
 | Creado | 2026-12-06 |
 | Etiquetas | rag, fase-8, evaluación, hit@k, reranker |
 
@@ -218,21 +218,48 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 - [x] Cada criterio cubierto por un test automático que pasa (con modelos falsos, como TRAVEL-019)
 - [x] La suite entera del proyecto en verde (`uv run pytest`)
 - [x] `uv run ruff check . && uv run ruff format --check . && uv run ty check` en verde
-- [ ] Batería (~24) y examen final (~10) redactados y **revisados por Mario**: cada pregunta con su categoría y su
-      fuente esperada, todas las categorías con al menos 2 preguntas en la batería, y el caso de la cancelación dentro
-- [ ] Medida real de la batería y del examen final con las 5 etapas (la lanza Mario), guardada en
-      `exams/results/`
+- [x] Batería (37) y examen final (14) redactados y **revisados por Mario**: cada pregunta con su categoría y su
+      fuente esperada «archivo#texto», las 7 categorías con al menos 4 preguntas en la batería, y el caso de la
+      cancelación dentro (B01). Tras la línea base, B21 con las fuentes ampliadas (2026-12-08)
+- [x] Medida real de la batería y del examen final (la lanza Mario), guardada en `exams/results/`: las 5 etapas el
+      2026-12-07 (`battery_2026-12-07_192526.json`, `final_test_2026-12-07_193113.json`, informe
+      `resultados_2026-12-07_193113.md`) y, con el examen definitivo, las tres del híbrido el 2026-12-08
+      (`battery_2026-12-08_074222.json`, `final_test_2026-12-08_074800.json`, informe `resultados_2026-12-08_074800.md`)
 - [ ] ~~Reranker por defecto decidido con Mario con las cifras~~ → pasa a TRAVEL-022, junto con el troceo (decidido
       con Mario el 2026-12-07)
-- [ ] `rag/AGENTS.md`, `rag/src/rag/README.md`, `PROYECTO.md` §4 (la tabla de Hit@k y la decisión) y §9 (`rag/eval/`
+- [x] `rag/AGENTS.md`, `rag/src/rag/README.md`, `PROYECTO.md` §4 (la tabla de Hit@k y la decisión) y §9 (`rag/eval/`
       → `rag/src/rag/evaluation/`), fila 8 y línea de estado de `AGENTS.md` y fila de `docs/AGENTS.md` actualizados
-      *(2026-12-07: todo hecho menos la tabla de Hit@k y la decisión de `PROYECTO.md` §4, que esperan a la medida real)*
+      (la tabla de Hit@k de `PROYECTO.md` §4, el 2026-12-08)
 
 **Estado del cierre (2026-12-07):** el código está hecho: 13 criterios con 17 tests (`rag/tests/test_rag_evaluation.py`),
 la suite entera en verde (586) y `simplify` aplicado (sin cambiar la salida). Faltan, con Mario: la batería y el examen
 final, la medida real y el reranker por defecto. Apuntado para después: `--questions` con ids que no existen deja 0
 preguntas y divide entre cero; `results_path` está igual que en el agente (al paquete común si se repite otra vez).
 - [x] Commits sin atribución a la IA
+
+**Cierre (2026-12-08):** el ticket queda hecho. La línea base, con el troceo actual (índice `2e049a47a96eeddb`):
+
+| Etapa | Batería (37) | Examen final (14) | Juntos (51) | MRR juntos | Hit@20 juntos | s/pregunta |
+|---|---|---|---|---|---|---|
+| BM25 (07-12) | 25 | 10 | 35 | 0,535 | 45 | 0,002 |
+| denso (07-12) | 33 | 12 | 45 | 0,739 | 47 | 0,1 |
+| híbrido | 32 | 12 | 44 | 0,698 | 48 | 0,09 |
+| híbrido + mMiniLM | 33 | 11 | 44 | 0,704 | 48 | 1,8 |
+| híbrido + bge | 31 | 12 | 43 | 0,703 | 48 | 23,5 |
+
+Las tres del híbrido son del 08-12, con B21 corregido; BM25 y denso, del 07-12 (con B21 fallando en las dos).
+Lo que se lleva TRAVEL-022:
+
+- **Los rerankers no ganan al híbrido** y fallan sobre todo porque leen el texto sin la cabecera (B35, F04, F05, B10).
+- **bge tarda 23,5 s por pregunta en CPU**: fuera para el agente. BM25 y denso salen como etapas (Mario, 2026-12-08).
+- **B15, B23 y F06 no salen en ninguna etapa**: artículos por número, el comienzo del artículo en otra página y
+  palabras distintas a las de la ley. Van a por ellos las etiquetas de 2000/300.
+- **Las notas de los rerankers no separan aciertos de fallos** en las preguntas del tema; F06, sin documento que la
+  responda, saca la más baja. El umbral de TRAVEL-021 necesita preguntas fuera de tema.
+- En TRAVEL-022 se prueban el híbrido, + mMiniLM, + bge, + hs-rerank-1 y + Horizon (decidido con Mario el 2026-12-08).
+
+Siguen apuntados para después: `--questions` con ids que no existen divide entre cero; `results_path` está igual que en
+el agente (al paquete común si se repite otra vez).
 
 ## Supuestos y preguntas abiertas
 
