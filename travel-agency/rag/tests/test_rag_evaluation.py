@@ -12,7 +12,14 @@ from retrieval_fixtures import CHUNKS_BY_ID, FakeEncoder, fragment, write_chunks
 from contracts.rag import RagHit
 from rag.evaluation.__main__ import main
 from rag.evaluation.evaluate import rank_of
-from rag.evaluation.measure import STAGES, StageRun, compute_metrics, print_repeated_failures, search_stage
+from rag.evaluation.measure import (
+    STAGES,
+    StageRun,
+    compute_metrics,
+    passage_answer,
+    print_repeated_failures,
+    search_stage,
+)
 from rag.indexing import build_index
 from rag.retrieval.search import to_hit
 
@@ -260,7 +267,8 @@ def test_breakdown_by_category(evaluation_dir: Path, capsys: pytest.CaptureFixtu
 def test_results_saved_without_overwriting(evaluation_dir: Path) -> None:
     """AC-5: cada medida deja un JSON nuevo en la carpeta de resultados (el `--guardar` de clase, con la fecha en el
     nombre como text2sql y el agente) y ninguno anterior cambia. Lleva el examen, la huella del índice, las métricas de
-    cada etapa con lo que salió en lugar de la fuente esperada en cada fallo, y el puesto de cada pregunta."""
+    cada etapa con los ids de sus fallos, y en cada pregunta, por etapa, el puesto de su fuente esperada, si acierta y
+    los 5 pasajes que salieron (cita, si es esperado, nota y texto)."""
     results_dir = evaluation_dir / "results"
     main([])
     [first_file] = list(results_dir.iterdir())
@@ -279,9 +287,8 @@ def test_results_saved_without_overwriting(evaluation_dir: Path) -> None:
         5,
     )
     assert re.fullmatch(r"\d{2}/\d{2}/\d{4} \d{2}:\d{2}", saved["date"])
-    stages = {stage["stage"]: stage for stage in saved["stages"]}
-    assert list(stages) == ["bm25", "dense", "hybrid", "hybrid_minilm", "hybrid_bge"]
-    dense = stages["dense"]
+    assert list(saved["stages"]) == ["bm25", "dense", "hybrid", "hybrid_minilm", "hybrid_bge"]
+    dense = saved["stages"]["dense"]
     assert (dense["label"], dense["hits_at_5"], dense["total"], dense["mrr"], dense["hits_at_20"]) == (
         "denso",
         2,
@@ -290,15 +297,32 @@ def test_results_saved_without_overwriting(evaluation_dir: Path) -> None:
         3,
     )
     assert isinstance(dense["ms_per_question"], int)
-    [failure] = dense["failures"]
-    assert failure["id"] == "R03"
-    assert len(failure["found"]) == 5
-    assert failure["found"][0] == "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 12"
-    assert not [citation for citation in failure["found"] if citation.startswith("documento_trampa.md")]
+    assert dense["failures"] == ["R03"]
     questions = {question["id"]: question for question in saved["questions"]}
-    assert questions["R03"] == EXAM[2] | {
-        "ranks": {"bm25": None, "dense": 6, "hybrid": 6, "hybrid_minilm": None, "hybrid_bge": None}
-    }
+    assert {name: value for name, value in questions["R03"].items() if name != "by_stage"} == EXAM[2]
+    assert list(questions["R03"]["by_stage"]) == list(saved["stages"])
+    missed = questions["R03"]["by_stage"]["dense"]
+    assert (missed["position"], missed["hit"], len(missed["answers"])) == (6, False, 5)
+    first_answer = missed["answers"][0]
+    assert first_answer["passage"] == "sanidad_la_salud_tambien_viaja_2025.pdf · pág. 12"
+    assert first_answer["text"] == CHUNKS_BY_ID[1]["text"]
+    assert isinstance(first_answer["score"], float)
+    assert not [answer for answer in missed["answers"] if answer["expected"]]
+    found = questions["R02"]["by_stage"]["dense"]
+    assert (found["position"], found["hit"]) == (4, True)
+    assert [answer["expected"] for answer in found["answers"]] == [False, False, False, True, False]
+    assert found["answers"][3]["passage"] == "reglamento_ce_261_2004.pdf · pág. 4"
+
+
+def test_answer_text_is_cut_at_200_characters() -> None:
+    """AC-5: el texto de cada pasaje guardado son sus primeros 200 caracteres, con los saltos de línea como espacios,
+    para leerlo en el JSON sin que ocupe el pasaje entero."""
+    long_passage = fragment(9, "leyes/reglamento_ce_261_2004.pdf", "Artículo 7", "Línea uno.\n" + "x" * 300)
+
+    answer = passage_answer(as_hit(long_passage), ["reglamento_ce_261_2004.pdf"])
+
+    assert answer["text"] == ("Línea uno. " + "x" * 300)[:200]
+    assert answer["expected"] is True
 
 
 def test_final_test_is_measured_apart(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -332,7 +356,7 @@ def test_questions_option_measures_only_those(evaluation_dir: Path, capsys: pyte
     assert "  R02  " not in out
     _, saved = read_only_result(evaluation_dir)
     assert [question["id"] for question in saved["questions"]] == ["R01", "R03"]
-    assert [(stage["stage"], stage["total"]) for stage in saved["stages"]] == [
+    assert [(stage_name, stage["total"]) for stage_name, stage in saved["stages"].items()] == [
         ("bm25", 2),
         ("dense", 2),
         ("hybrid", 2),
@@ -431,7 +455,10 @@ def test_text_sources_in_the_index_are_measured(evaluation_dir: Path) -> None:
     main([])
 
     _, result = read_only_result(evaluation_dir)
-    ranks = {question["id"]: question["ranks"] for question in result["questions"]}
+    ranks = {
+        question["id"]: {stage_name: stage["position"] for stage_name, stage in question["by_stage"].items()}
+        for question in result["questions"]
+    }
     assert ranks["R01"] == dict.fromkeys(["bm25", "dense", "hybrid", "hybrid_minilm", "hybrid_bge"], 1)
     assert ranks["R02"] == {"bm25": 1, "dense": 4, "hybrid": 1, "hybrid_minilm": 1, "hybrid_bge": 1}
 
@@ -460,9 +487,9 @@ def test_stages_option_measures_only_those(
     assert re.search(rf"^híbrido \+ bge\s+2/3\s+0\.667\s+{hits_at_20_text}\s+\d+\s+R03$", out, re.MULTILINE)
     assert not re.search(r"^(BM25|denso|híbrido \+ mMiniLM)\s", out, re.MULTILINE)
     _, saved = read_only_result(evaluation_dir)
-    assert [stage["stage"] for stage in saved["stages"]] == stages
-    assert saved["stages"][-1]["hits_at_20"] == hits_at_20
-    assert list(saved["questions"][0]["ranks"]) == stages
+    assert list(saved["stages"]) == stages
+    assert saved["stages"]["hybrid_bge"]["hits_at_20"] == hits_at_20
+    assert list(saved["questions"][0]["by_stage"]) == stages
 
 
 def test_measure_is_deterministic_and_uses_no_llm(evaluation_dir: Path, log_dir: Path) -> None:
@@ -477,7 +504,7 @@ def test_measure_is_deterministic_and_uses_no_llm(evaluation_dir: Path, log_dir:
     )
     assert first["questions"] == second["questions"]
     for saved in (first, second):
-        for stage in saved["stages"]:
+        for stage in saved["stages"].values():
             stage.pop("ms_per_question")
     assert first["stages"] == second["stages"]
     assert [folder.name for folder in log_dir.iterdir()] == ["rag"]

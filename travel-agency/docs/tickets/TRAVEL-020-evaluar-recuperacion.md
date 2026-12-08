@@ -76,9 +76,13 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
   troceo. Es la idea de los `hechos` de clase aplicada al pasaje.
 - **Sin preguntas «imposibles»**: la abstención se mide con el LLM en TRAVEL-021.
 - **Desglose por categoría** (`print_breakdown` del paquete `evaluation/`), como text2sql y el agente.
-- **Los fallos con lo que salió en su lugar**: en clase, `fallos` es una lista de ids; aquí cada fallo de una etapa
-  es `{id, found}`, con las citas de los 5 pasajes que salieron, para ver por qué falla sin repetir la búsqueda
-  (decidido con Mario el 2026-12-07). En la tabla de pantalla siguen saliendo solo los ids.
+- **Cada pregunta con todo lo que salió, junto** (decidido con Mario el 2026-12-08, tras la línea base; sustituye a
+  los `{id, found}` del 2026-12-07): en `stages`, una entrada por etapa con su nombre como clave, sus métricas y
+  `failures` con solo los ids, como los `fallos` de clase. En cada pregunta, `by_stage`: por etapa, `position` (el
+  puesto de la fuente esperada, las `posiciones` de clase), `hit` y `answers`, los 5 pasajes que salieron, cada uno
+  con `passage` (la cita), `expected` (si es de una fuente esperada), `score` (la nota con la que salió en esa etapa:
+  BM25, coseno, RRF o reranker; servirá para el umbral de TRAVEL-021) y `text` (los primeros 200 caracteres). Así se
+  juzga si una respuesta «equivocada» responde igual (como B21) sin volver a buscar.
 - **«Fallan en varias etapas» con su nota** (decidido con Mario el 2026-12-07): clase no lo tiene. Sale de los
   mismos puestos (sin buscar más) y separa los fallos de la búsqueda de los del reranker, para decidir el reranker.
 - **Organización del proyecto**: `python -m rag.evaluation` con `--exam`, `--view` y `--questions`, y los resultados en
@@ -148,8 +152,9 @@ muestra de 5 preguntas revisada a mano, que ya encontró un caso que falla (abaj
 - **Dado** una medida terminada
 - **Cuando** se guarda
 - **Entonces** queda un JSON nuevo en `rag/src/rag/evaluation/exams/results/` con la fecha, el examen, la huella del
-  índice, las métricas de cada etapa y el puesto de cada pregunta en cada etapa
-- **Y** en cada etapa, cada pregunta que falla lleva las citas de los 5 pasajes que salieron en su lugar
+  índice y, por etapa, sus métricas y los ids de las preguntas que fallan
+- **Y** cada pregunta lleva, en cada etapa, el puesto de su fuente esperada, si acierta y los 5 pasajes que salieron,
+  cada uno con su cita, si es de una fuente esperada, su nota y los primeros 200 caracteres de su texto
 - **Y** ningún JSON anterior cambia
 
 ### Casos límite

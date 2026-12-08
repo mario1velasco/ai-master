@@ -174,27 +174,29 @@ Cada medida se guarda en un JSON nuevo en `exams/results/`, con el examen y la f
  "index_fingerprint": "3f9a1c2e…",
  "audience": "cliente",
  "k": 5,
- "stages": [
-  {"stage": "bm25", "label": "BM25", "hits_at_5": 17, "total": 24, "mrr": 0.611, "hits_at_20": 21,
-   "ms_per_question": 12,
-   "failures": [
-     {"id": "R02", "found": ["…", "…", "…", "…", "…"]},
-     …
-   ]},
+ "stages": {
+  "bm25": {"label": "BM25", "hits_at_5": 25, "total": 37, "mrr": 0.495, "hits_at_20": 33, "ms_per_question": 2,
+           "failures": ["B01", "B07", "B15", "…"]},
+  "dense": {"label": "denso", "hits_at_5": 33, "total": 37, "mrr": 0.726, "hits_at_20": 34, "ms_per_question": 100,
+            "failures": ["B15", "B17", "B21", "B23"]},
   …
-  {"stage": "hybrid_minilm", "label": "híbrido + mMiniLM", "hits_at_5": 19, "total": 24, "mrr": 0.701,
-   "hits_at_20": 23, "ms_per_question": 1650,
-   "failures": [
-     {"id": "R05", "found": ["condiciones_generales.md · Cambio de fecha",
-                             "preguntas_frecuentes.md · ¿Puedo pagar a plazos?", "…", "…", "…"]},
-     …
-   ]},
-  …
- ],
+ },
  "questions": [
-  {"id": "R03", "category": "leyes", "question": "¿Qué compensación tengo si el vuelo llega 4 horas tarde?",
-   "sources": ["reglamento_ce_261_2004.pdf#5"],
-   "ranks": {"bm25": 7, "dense": 1, "hybrid": 2, "hybrid_minilm": null, "hybrid_bge": 3}}
+  {"id": "B35", "category": "tabiji",
+   "question": "En Barcelona un desconocido me dice que me ha caído una caca de pájaro en la chaqueta, ¿es un timo?",
+   "sources": ["tabiji_scams.parquet#Barcelona › Bird Poop Distraction Robbery"],
+   "by_stage": {
+    "dense": {"position": 1, "hit": true, "answers": [
+      {"passage": "tabiji_scams.parquet · Barcelona › Bird Poop Distraction Robbery", "expected": true,
+       "score": 0.7123, "text": "Bird Poop Distraction Robbery You are walking down a quiet side street when…"},
+      …4 más]},
+    "hybrid_minilm": {"position": null, "hit": false, "answers": [
+      {"passage": "tabiji_scams.parquet · Madrid › Bird Poop Distraction Pickpocket", "expected": false,
+       "score": 6.2041, "text": "Bird Poop Distraction Pickpocket You are walking across Puerta del Sol when…"},
+      …4 más]},
+    …
+   }},
+  …
  ]
 }
 ```
@@ -209,28 +211,36 @@ Cada medida se guarda en un JSON nuevo en `exams/results/`, con el examen y la f
 | `audience` | se busca solo entre lo que puede ver el cliente |
 | `k` | cuántos pasajes cuentan para acertar (5) |
 
-**Cada etapa (`stages`)**
+**Cada etapa (`stages`)**: el resumen. La clave es la etapa, como la llama el código (`bm25`, `dense`, `hybrid`,
+`hybrid_minilm`, `hybrid_bge`).
 
 | Propiedad | Qué es |
 |---|---|
-| `stage` | la etapa, como la llama el código (`bm25`, `dense`, `hybrid`, `hybrid_minilm`, `hybrid_bge`) |
 | `label` | su nombre en la tabla de pantalla |
 | `hits_at_5` | preguntas con la fuente esperada entre los 5 primeros |
 | `total` | preguntas del examen |
 | `mrr` | lo arriba que sale, de 0 a 1 |
 | `hits_at_20` | preguntas con la fuente esperada entre los 20 primeros |
 | `ms_per_question` | lo que tarda cada búsqueda, de media |
-| `failures` | las preguntas que fallan en esta etapa: su `id` y, en `found`, las citas de los 5 primeros pasajes que salieron en su lugar (menos si salieron menos: BM25 solo trae los que comparten alguna palabra con la pregunta) |
+| `failures` | los ids de las preguntas que fallan en esta etapa (la fuente esperada no sale entre los 5 primeros) |
 
-**Cada pregunta (`questions`)**
+**Cada pregunta (`questions`)**: el detalle, todo junto.
 
 | Propiedad | Qué es |
 |---|---|
 | `id`, `category`, `question`, `sources` | lo que dice el examen |
-| `ranks` | el puesto de la fuente esperada en cada etapa. Sin reranker se mira hasta el 20; con reranker solo salen 5. `null`: no salió |
+| `by_stage` | lo que pasó en cada etapa, con la etapa como clave |
+| `by_stage.<etapa>.position` | el puesto del primer pasaje de una fuente esperada. Sin reranker se mira hasta el 20; con reranker solo salen 5. `null`: no salió |
+| `by_stage.<etapa>.hit` | si acierta: `position` entre 1 y 5 |
+| `by_stage.<etapa>.answers` | los 5 primeros pasajes que dio la etapa (menos si salieron menos: BM25 solo trae los que comparten alguna palabra con la pregunta) |
+| `answers[].passage` | la cita del pasaje |
+| `answers[].expected` | si es de una fuente esperada |
+| `answers[].score` | la nota con la que salió. Cada etapa tiene su escala: BM25 sin tope, el denso de 0 a 1 (coseno), el híbrido puntos RRF (dependen solo del puesto), los rerankers su propia nota |
+| `answers[].text` | los primeros 200 caracteres del texto, para ver de qué habla |
 
-**Para entender un fallo:** en `stages`, `failures` dice qué preguntas fallan en cada etapa y qué salió en su lugar
-(`found`), sin tener que repetir la búsqueda; en `questions`, `ranks` dice dónde salió cada una en todas las etapas.
+**Para entender un fallo:** en `stages`, `failures` dice qué preguntas fallan en cada etapa. Busca la pregunta en
+`questions`: en `by_stage` ves en qué puesto salió en cada etapa y qué respondió cada una, con el texto, para juzgar si
+la respuesta «equivocada» tiene sentido (a veces responde igual y lo que hay que cambiar es el examen).
 
 ## Cómo se usa
 
@@ -323,11 +333,14 @@ cd /home/mario/ebis/travel-agency
 # Las medidas guardadas, la última al final
 ls -tr rag/src/rag/evaluation/exams/results/
 
-# Las preguntas que fallan en cada etapa, con lo que salió en su lugar (la última medida)
-jq '.stages[] | {stage, failures}' "$(ls -t rag/src/rag/evaluation/exams/results/*.json | head -1)"
+# Las preguntas que fallan en cada etapa (la última medida)
+jq '.stages | map_values(.failures)' "$(ls -t rag/src/rag/evaluation/exams/results/*.json | head -1)"
 
 # El puesto de una pregunta en cada etapa
-jq '.questions[] | select(.id == "R05") | .ranks' "$(ls -t rag/src/rag/evaluation/exams/results/*.json | head -1)"
+jq '.questions[] | select(.id == "B35") | .by_stage | map_values(.position)' "$(ls -t rag/src/rag/evaluation/exams/results/*.json | head -1)"
+
+# Todo lo que pasó con una pregunta en una etapa: puesto, si acierta y las 5 respuestas con su texto
+jq '.questions[] | select(.id == "B35") | .by_stage.hybrid_minilm' "$(ls -t rag/src/rag/evaluation/exams/results/*.json | head -1)"
 ```
 
 ### Si algo falla

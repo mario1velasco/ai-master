@@ -15,7 +15,7 @@ from typing import Any
 from contracts.rag import Mode, RagHit, Reranker
 from evaluation import print_breakdown
 from rag import embeddings
-from rag.evaluation.evaluate import rank_of
+from rag.evaluation.evaluate import matches, rank_of
 from rag.retrieval import rerank
 from rag.retrieval.rerank import CANDIDATES
 from rag.retrieval.search import TOP_K, search
@@ -42,6 +42,8 @@ STAGES = (
 STAGES_BY_NAME = {stage.name: stage for stage in STAGES}
 # Se busca solo entre lo que puede ver el cliente, como buscará el agente (desvío del ticket: clase no tiene público).
 AUDIENCE = "cliente"
+# Caracteres del texto de cada pasaje que se guardan en el JSON: bastan para ver de qué habla.
+ANSWER_TEXT_CHARS = 200
 # La etapa de la que salen los candidatos de los rerankers, y las etapas que los reordenan: su Hit@20 es el de ella.
 CANDIDATES_STAGE = "hybrid"
 RERANKED_STAGES = tuple(stage.name for stage in STAGES if stage.reranker != "none")
@@ -49,12 +51,13 @@ RERANKED_STAGES = tuple(stage.name for stage in STAGES if stage.reranker != "non
 
 @dataclass(slots=True)
 class StageRun:
-    """Lo que sale de buscar las preguntas en una etapa: el puesto de la fuente esperada en cada una y los ms."""
+    """Lo que sale de buscar las preguntas en una etapa: el puesto de la fuente esperada en cada una, los 5 pasajes
+    que salieron y los ms."""
 
     ranks: dict[str, int | None] = field(default_factory=dict)  # id de la pregunta → puesto (None: no salió)
     search_ms: float = 0.0  # la suma de lo que tardan sus búsquedas
-    # id de una pregunta que falla → las citas de los 5 pasajes que salieron en lugar de su fuente esperada
-    found: dict[str, list[str]] = field(default_factory=dict)
+    # id de la pregunta → los 5 pasajes que salieron, como los guarda el JSON (`passage_answer`)
+    answers: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
 
 
 def ranks_within(ranks: Iterable[int | None], top: int) -> list[int]:
@@ -124,6 +127,17 @@ def search_stage(question: str, stage: Stage, index_dir: Path) -> list[RagHit]:
     return result.hits
 
 
+def passage_answer(hit: RagHit, sources: list[str]) -> dict[str, Any]:
+    """Un pasaje que salió, como se guarda en el JSON: su cita, si es de alguna fuente esperada, la nota con la que
+    salió en la etapa y el principio de su texto (sin saltos de línea), para juzgarlo sin volver a buscar."""
+    return {
+        "passage": hit.citation,
+        "expected": any(matches(hit, source) for source in sources),
+        "score": None if hit.score is None else round(hit.score, 4),
+        "text": " ".join(hit.text.split())[:ANSWER_TEXT_CHARS],
+    }
+
+
 def rank_text(rank: int | None) -> str:
     """Un puesto en la pantalla: «3º», o «—» si no salió."""
     return "—" if rank is None else f"{rank}º"
@@ -146,8 +160,7 @@ def run_stages(
             stage_run.search_ms += (perf_counter() - started) * 1000
             rank = rank_of(hits, question["sources"])
             stage_run.ranks[question["id"]] = rank
-            if not is_hit(rank):
-                stage_run.found[question["id"]] = [hit.citation for hit in hits[:TOP_K]]
+            stage_run.answers[question["id"]] = [passage_answer(hit, question["sources"]) for hit in hits[:TOP_K]]
         ranks_text = " · ".join(
             f"{stage.label} {rank_text(runs[stage.name].ranks[question['id']])}" for stage in stages
         )
@@ -155,34 +168,35 @@ def run_stages(
     return runs
 
 
-def stage_rows(runs: dict[str, StageRun]) -> list[dict[str, Any]]:
-    """Una fila por etapa, como las `filas` de clase: su nombre, sus métricas, los ms por pregunta y las preguntas que
-    fallan (la fuente esperada no sale entre los 5 primeros), cada una con lo que salió en su lugar (desvío: en clase,
-    `fallos` es solo la lista de ids)."""
-    rows = []
+def stage_rows(runs: dict[str, StageRun]) -> dict[str, dict[str, Any]]:
+    """Una fila por etapa, con su nombre como clave, como las `filas` de clase: su etiqueta, sus métricas, los ms por
+    pregunta y los ids de las preguntas que fallan (la fuente esperada no sale entre los 5 primeros), como los `fallos`
+    de clase."""
+    rows = {}
     for metrics in compute_metrics({name: run.ranks for name, run in runs.items()}):
-        run = runs[metrics["stage"]]
-        rows.append(
-            {"stage": metrics["stage"], "label": STAGES_BY_NAME[metrics["stage"]].label}
+        stage_name = metrics.pop("stage")
+        run = runs[stage_name]
+        rows[stage_name] = (
+            {"label": STAGES_BY_NAME[stage_name].label}
             | metrics
             | {
                 "ms_per_question": round(run.search_ms / len(run.ranks)),
-                "failures": [{"id": question_id, "found": found} for question_id, found in run.found.items()],
+                "failures": [question_id for question_id, rank in run.ranks.items() if not is_hit(rank)],
             }
         )
     return rows
 
 
-def print_table(rows: list[dict[str, Any]], question_count: int) -> None:
+def print_table(rows: dict[str, dict[str, Any]], question_count: int) -> None:
     """La tabla de `main()` de `14_evaluar_rag.py`: una fila por etapa, con la columna Hit@20 (desvío del ticket)."""
     print(f"\n¿Está la fuente esperada entre los {TOP_K} primeros? ({question_count} preguntas)\n")
     print(f"{'etapa':20}{'aciertos':>10}{'MRR':>8}{'Hit@20':>8}{'ms':>8}  fallos")
-    for row in rows:
+    for row in rows.values():
         hits_at_5 = f"{row['hits_at_5']}/{row['total']}"
         hits_at_20 = "—" if row["hits_at_20"] is None else f"{row['hits_at_20']}/{row['total']}"
         print(
             f"{row['label']:20}{hits_at_5:>10}{row['mrr']:>8.3f}{hits_at_20:>8}{row['ms_per_question']:>8}  "
-            + " ".join(failure["id"] for failure in row["failures"])
+            + " ".join(row["failures"])
         )
 
 
@@ -233,8 +247,19 @@ def print_category_breakdown(runs: dict[str, StageRun], questions: list[dict[str
 
 
 def question_rows(questions: list[dict[str, Any]], runs: dict[str, StageRun]) -> list[dict[str, Any]]:
-    """Cada pregunta del examen con el puesto de su fuente esperada en cada etapa (las `posiciones` de clase)."""
+    """Cada pregunta del examen con, por etapa, el puesto de su fuente esperada (las `posiciones` de clase), si acierta
+    y los 5 pasajes que salieron: todo junto, para evaluar la pregunta de un vistazo."""
     return [
-        question | {"ranks": {stage_name: run.ranks[question["id"]] for stage_name, run in runs.items()}}
+        question
+        | {
+            "by_stage": {
+                stage_name: {
+                    "position": run.ranks[question["id"]],
+                    "hit": is_hit(run.ranks[question["id"]]),
+                    "answers": run.answers[question["id"]],
+                }
+                for stage_name, run in runs.items()
+            }
+        }
         for question in questions
     ]
