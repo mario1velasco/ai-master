@@ -9,6 +9,7 @@ propios; y «no describe lo vigente» en vez de «no describe lo que se aplicó�
 """
 
 import re
+from collections.abc import Callable
 
 from contracts.agent import Source, SourceType
 from contracts.rag import RagHit
@@ -29,13 +30,20 @@ def passage_header(number: int, hit: RagHit) -> str:
     return header
 
 
-def passages_for_model(hits: list[RagHit], first_number: int = 1) -> str:
+def passages_for_model(
+    hits: list[RagHit], first_number: int = 1, mark_untrusted: Callable[[str], str] | None = None
+) -> str:
     """Los pasajes numerados desde `[F{first_number}]`, cada uno con su cabecera y su texto (`contexto()` de clase).
+    Con `mark_untrusted` (los guardarraíles), el texto de los pasajes de terceros (`trusted: false`) llega marcado.
 
     Desvío: en clase hay una búsqueda por pregunta y siempre se empieza en `[F1]`; aquí el modelo puede buscar varias
     veces en el turno y cada cita tiene que señalar un solo pasaje, así que la numeración sigue.
     """
-    return "\n\n".join(f"{passage_header(number, hit)}\n{hit.text}" for number, hit in enumerate(hits, first_number))
+
+    def text(hit: RagHit) -> str:
+        return mark_untrusted(hit.text) if mark_untrusted is not None and not hit.trusted else hit.text
+
+    return "\n\n".join(f"{passage_header(number, hit)}\n{text(hit)}" for number, hit in enumerate(hits, first_number))
 
 
 def cited_passages(answer: str, numbered: dict[int, RagHit]) -> list[RagHit]:

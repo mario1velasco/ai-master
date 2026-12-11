@@ -195,7 +195,8 @@ def build_search_documents_tool(
         result = above_threshold(search(question, audience=CLIENT_AUDIENCE, index_dir=INDEX_DIR))
         latency_ms = round((perf_counter() - start) * 1000, 3)
         first_number = len(received) + 1
-        content = passages_for_model(result.hits, first_number=first_number) if result.hits else NO_DOCUMENTS
+        mark = guards.mark_untrusted if guards is not None else None  # sin guardarraíles, sin marca (como en clase)
+        content = passages_for_model(result.hits, first_number, mark) if result.hits else NO_DOCUMENTS
         received.extend(result.hits)
         return content, SearchRun(result=result, first_number=first_number, latency_ms=latency_ms)
 
