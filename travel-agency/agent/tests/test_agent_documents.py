@@ -156,3 +156,16 @@ def test_document_sources_from_citations(
             pages=[4, 5],
         ),
     ]
+
+
+def test_passages_count_as_data(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str]) -> None:
+    ollama.agent_answers = [
+        search_documents_answer(SCHEDULE_AND_COMPENSATION),
+        text_answer("Atendemos por teléfono de lunes a viernes."),  # sin citar: aun así, se apoya en los pasajes
+    ]
+
+    answer = respond(SCHEDULE_AND_COMPENSATION, con=con, session=C001)
+
+    assert answer.answered_without_data is False
+    assert answer.metrics is not None
+    assert answer.metrics.answered_without_data is False

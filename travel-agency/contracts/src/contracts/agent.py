@@ -90,7 +90,7 @@ class AgentAnswer(BaseModel):
     answer: str = Field(description="Texto de la respuesta que redactó el modelo.")
     status: AgentStatus = Field(description="Estado final del turno.")
     answered_without_data: bool = Field(
-        description="True si ninguna consulta a la base salió bien: la respuesta no se apoya en datos."
+        description="True si no hubo ni consulta a la base que saliera bien ni búsqueda con pasajes: sin datos."
     )
     sources: list[Source] = Field(
         default_factory=list,

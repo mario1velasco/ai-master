@@ -50,8 +50,14 @@ def _document_sources(answer_text: str, searches: list[SearchRun]) -> list[Sourc
     return [document_source(hit) for hit in cited_passages(answer_text, numbered)]
 
 
+def _without_data(sources: list[Source], searches: list[SearchRun]) -> bool:
+    """`answered_without_data`: ninguna consulta a la base salió bien y ninguna búsqueda devolvió pasajes. Con pasajes,
+    la respuesta se apoya en datos aunque no cite ninguno (TRAVEL-021)."""
+    return not sources and not any(run.result.hits for run in searches)
+
+
 def _metrics_fields(
-    messages: list[BaseMessage], tool_messages: list[ToolMessage], runs: list[QueryDbRun], sources: list[Source]
+    messages: list[BaseMessage], tool_messages: list[ToolMessage], runs: list[QueryDbRun], without_data: bool
 ) -> dict[str, Any]:
     """Los totales de `AgentMetrics`, sacados de los mensajes que deja el grafo (sin contadores propios).
 
@@ -68,7 +74,7 @@ def _metrics_fields(
         "output_tokens": sum(m.response_metadata.get("eval_count") or 0 for m in answers),
         "llm_ms": round(sum(m.response_metadata.get("total_duration") or 0 for m in answers) / 1_000_000, 3),
         "tools_ms": round(sum(run.latency_ms for run in runs), 3),
-        "answered_without_data": not sources,
+        "answered_without_data": without_data,
     }
 
 
@@ -256,7 +262,8 @@ def respond(
         answer_text = refusal if refusal is not None else _checked_answer(messages, guards, session)
         # Primero las de la base (como hasta ahora) y después los pasajes citados
         sources = _sources(runs) + _document_sources(answer_text, searches)
-        fields = _metrics_fields(messages, tool_messages, runs, sources)
+        without_data = _without_data(sources, searches)
+        fields = _metrics_fields(messages, tool_messages, runs, without_data)
         agent_span.output_text = answer_text
         agent_span.fields.update(fields | _block_counts(blocks))
 
@@ -265,7 +272,7 @@ def respond(
     return AgentAnswer(
         answer=answer_text,
         status=AgentStatus.ok,
-        answered_without_data=not sources,
+        answered_without_data=without_data,
         sources=sources,
         tools_used=fields["tools_used"],
         # Lo que leyó el modelo de cada herramienta ejecutada (`observaciones` de `comun/agente.py`, TRAVEL-012)

@@ -28,7 +28,8 @@ class AgentMetrics(BaseMetrics):
     llm_ms: float = Field(ge=0, description="Tiempo total en llamadas al LLM.")
     tools_ms: float = Field(ge=0, description="Tiempo total en herramientas.")
     answered_without_data: bool = Field(
-        default=False, description="True si ninguna consulta a la base salió bien: la respuesta no se apoya en datos."
+        default=False,
+        description="True si no hubo ni consulta a la base que saliera bien ni búsqueda con pasajes: sin datos.",
     )
 
     # Guardarraíles (TRAVEL-011): cuántas cosas bloquearon o modificaron en el turno, por punto de control. El detalle
