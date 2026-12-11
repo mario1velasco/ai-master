@@ -8,6 +8,7 @@ test.
 import re
 
 import duckdb
+import pytest
 from fake_ollama_server import FakeOllamaServer, search_documents_answer, text_answer
 
 from agent import respond
@@ -75,3 +76,19 @@ def test_model_gets_numbered_passages_with_header(
     assert rag_index == ["horizon"]
     assert "INT-ATE-01" not in passages
     assert "guardias" not in passages.lower()
+
+
+@pytest.mark.parametrize("guardrails", [True, False])
+def test_internal_document_never_reaches_model(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str], guardrails: bool
+) -> None:
+    question = "¿Cuáles son las guardias internas del equipo de atención para empleados?"  # la responde INT-ATE-01
+    ollama.agent_answers = [search_documents_answer(question), text_answer("No consta en los documentos.")]
+
+    answer = respond(question, con=con, session=C001, guardrails=guardrails)
+
+    [passages] = tool_results(ollama)
+    assert "guardias" not in passages.lower()
+    # Ni en lo que recibió el modelo ni en ninguna parte de la respuesta (fuentes, observaciones…)
+    assert "INT-ATE-01" not in answer.model_dump_json()
+    assert "guardias_atencion.md" not in answer.model_dump_json()
