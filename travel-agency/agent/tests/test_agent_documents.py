@@ -256,3 +256,27 @@ def test_number_missing_from_cited_passage_warned(
     # 1500 y 250 están en el pasaje citado y 900 en la pregunta: solo avisa del 14
     assert answer.warnings == ["«14» no aparece en [F1]"]
     assert answer.answer == text
+
+
+SUPERSEDED_WARNING = "cita un documento sustituido sin decir que está sustituido"
+
+
+@pytest.mark.parametrize(
+    ("text", "warnings"),
+    [
+        ("Con más de 30 días te devolvemos el 80 % [F1].", [SUPERSEDED_WARNING]),
+        ("La versión de 2023, ya sustituida, devolvía el 80 % con más de 30 días [F1].", []),
+    ],
+    ids=["sin-decirlo", "diciendolo"],
+)
+def test_superseded_citation_warned_unless_said(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str], text: str, warnings: list[str]
+) -> None:
+    question = "¿Qué decía la versión 2023 sobre el 80 %?"
+    ollama.agent_answers = [search_documents_answer(question), text_answer(text)]
+
+    answer = respond(question, con=con, session=C001)
+
+    assert tool_results(ollama)[0].startswith("[F1] cancelacion_reembolsos_2023.md")  # [F1] es el sustituido
+    assert answer.warnings == warnings
+    assert answer.answer == text

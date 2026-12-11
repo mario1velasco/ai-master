@@ -53,6 +53,8 @@ def cited_passages(answer: str, numbered: dict[int, RagHit]) -> list[RagHit]:
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚ¿¡«])")
 # Las frases que dicen que algo no consta no necesitan cita (en minúsculas y sin acentos, como `normalizar`)
 NOT_FOUND = ("no consta", "no se dispone", "faltaria", "falta", "no hay")
+# Las palabras con las que la respuesta dice que un documento ya no vale (las de `verificar()` de clase)
+SAYS_SUPERSEDED = ("borrador", "sustitu", "propuesta")
 # Una cifra, con sus separadores: `14`, `9:00`, `261/2004`, `1.500` (como en `verificar()` de clase)
 NUMBER = re.compile(r"\d+(?:[.,:/]\d+)*")
 
@@ -69,6 +71,8 @@ def verify(answer: str, numbered: dict[int, RagHit], question: str) -> list[str]
     - Una frase sin ninguna cita válida que no dice que algo no consta: «frase sin cita: «…»».
     - Una cifra de una frase que no está ni en los pasajes que cita (texto y título) ni en la pregunta:
       ««14» no aparece en [F2]».
+    - Cita un documento sustituido y la respuesta no lo dice: «cita un documento sustituido sin decir que está
+      sustituido».
     """
     warnings = [f"cita inexistente [F{n}]" for n in (int(n) for n in CITATION.findall(answer)) if n not in numbered]
     for sentence in sentences(answer):
@@ -82,6 +86,9 @@ def verify(answer: str, numbered: dict[int, RagHit], question: str) -> list[str]
         for number in NUMBER.findall(without_citations):
             if not all(digits in cited_text or digits in question for digits in re.findall(r"\d+", number)):
                 warnings.append(f"«{number}» no aparece en {', '.join(f'[F{n}]' for n in cited)}")
+    if any(hit.superseded_by for hit in cited_passages(answer, numbered)):
+        if not any(x in normalize(answer) for x in SAYS_SUPERSEDED):
+            warnings.append("cita un documento sustituido sin decir que está sustituido")
     return warnings
 
 
