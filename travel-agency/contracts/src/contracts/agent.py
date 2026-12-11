@@ -116,6 +116,13 @@ class AgentAnswer(BaseModel):
     blocks: list[Block] = Field(
         default_factory=list, description="Lo que bloquearon o modificaron los guardarraíles, en orden."
     )
+    warnings: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Avisos de la verificación de las citas de los pasajes (`verificar()` de `13_preguntar_documentos.py`, "
+            "TRAVEL-021): avisan, no cambian la respuesta."
+        ),
+    )
     versions: Versions = Field(default_factory=Versions, description="Versiones de lo que influyó en la respuesta.")
     trace_id: str = Field(min_length=1, description="Traza del turno: en los logs están el detalle de cada paso.")
     metrics: AgentMetrics | None = Field(

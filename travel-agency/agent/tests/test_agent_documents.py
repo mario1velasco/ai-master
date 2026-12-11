@@ -206,3 +206,16 @@ def test_instructions_include_citation_rules(con: duckdb.DuckDBPyConnection, oll
     assert answer.versions.prompt_version == "agent_prompt_v3"
     # La frase de abstención que piden las reglas no la tapa el guardarraíl de salida (FIX01 busca frases del prompt)
     assert answer.answer == "No consta en los documentos."
+
+
+def test_nonexistent_citation_warned(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str]
+) -> None:
+    text = "Atendemos de lunes a viernes [F1]. Por un vuelo corto te corresponden 250 euros [F7]."
+    ollama.agent_answers = [search_documents_answer(SCHEDULE_AND_COMPENSATION), text_answer(text)]
+
+    answer = respond("¿Cuándo atendéis y qué me dan por un vuelo?", con=con, session=C001)
+
+    assert len(re.findall(r"^\[F\d+\]", tool_results(ollama)[0], flags=re.MULTILINE)) == 5  # 5 pasajes: F7 no existe
+    assert "cita inexistente [F7]" in answer.warnings
+    assert answer.answer == text

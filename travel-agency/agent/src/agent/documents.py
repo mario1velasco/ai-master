@@ -48,6 +48,14 @@ def cited_passages(answer: str, numbered: dict[int, RagHit]) -> list[RagHit]:
     return cited
 
 
+def verify(answer: str, numbered: dict[int, RagHit]) -> list[str]:
+    """Los avisos de la respuesta (`verificar()` de clase): avisan, no cambian el texto.
+
+    Una cita a un número que el modelo no recibió en el turno: «cita inexistente [F7]».
+    """
+    return [f"cita inexistente [F{n}]" for n in (int(n) for n in CITATION.findall(answer)) if n not in numbered]
+
+
 def document_source(hit: RagHit) -> Source:
     """La fuente de un pasaje citado: su cita, su archivo y las páginas que abarca (la tabla «LAS FUENTES» de
     `13_preguntar_documentos.py`, que pone el código y no el modelo)."""
