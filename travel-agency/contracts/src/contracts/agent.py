@@ -19,6 +19,7 @@ class SourceType(StrEnum):
     """De dónde salen los datos de una fuente."""
 
     db = "db"
+    document = "document"  # un pasaje de los documentos que cita la respuesta (TRAVEL-021)
 
 
 class Session(BaseModel):
@@ -53,15 +54,31 @@ class Block(BaseModel):
 
 
 class Source(BaseModel):
-    """Una consulta a la base que respaldó la respuesta."""
+    """Lo que respaldó la respuesta: una consulta a la base (`db`) o un pasaje de los documentos que cita (`document`,
+    desde TRAVEL-021). Cada tipo rellena sus campos; los del otro quedan vacíos."""
 
     model_config = ConfigDict(extra="forbid")
 
-    type: SourceType = Field(description="Tipo de fuente (hoy solo la base de datos).")
-    views: list[str] = Field(description="Vistas que leyó la consulta.")
-    rows: int = Field(ge=0, description="Filas que devolvió la consulta (tras el recorte a 50).")
-    sql: str = Field(
-        min_length=1, description="El SQL que escribió text2sql, tal cual se ejecutó (los logs no lo guardan)."
+    type: SourceType = Field(description="Tipo de fuente: la base de datos o un documento.")
+    views: list[str] = Field(default_factory=list, description="Vistas que leyó la consulta (db).")
+    rows: int | None = Field(
+        default=None, ge=0, description="Filas que devolvió la consulta, tras el recorte a 50 (db)."
+    )
+    sql: str | None = Field(
+        default=None,
+        min_length=1,
+        description="El SQL que escribió text2sql, tal cual se ejecutó; los logs no lo guardan (db).",
+    )
+    citation: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Cita del pasaje, p. ej. «reglamento_ce_261_2004.pdf · pág. 4» (document).",
+    )
+    file: str | None = Field(
+        default=None, min_length=1, description="Ruta del documento dentro del corpus, p. ej. `leyes/….pdf` (document)."
+    )
+    pages: list[int] = Field(
+        default_factory=list, description="Páginas del PDF que abarca el pasaje; vacía fuera de los PDF (document)."
     )
 
 
@@ -75,7 +92,10 @@ class AgentAnswer(BaseModel):
     answered_without_data: bool = Field(
         description="True si ninguna consulta a la base salió bien: la respuesta no se apoya en datos."
     )
-    sources: list[Source] = Field(default_factory=list, description="Una por cada consulta que salió bien.")
+    sources: list[Source] = Field(
+        default_factory=list,
+        description="Una por consulta a la base que salió bien y, detrás, una por pasaje citado (TRAVEL-021).",
+    )
     tools_used: list[str] = Field(
         default_factory=list, description="Herramientas distintas que usó el agente, en orden de primer uso."
     )

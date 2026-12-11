@@ -14,12 +14,13 @@ from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.errors import GraphRecursionError
 
+from agent.documents import cited_passages, document_source
 from agent.graph import build_agent
 from agent.guardrails import Guardrails
 from agent.model import as_component_error, build_model
 from agent.profiles import PROFILES, profile
 from agent.prompt import CLIENT_LINE, INSTRUCTIONS, PROMPT_VERSION
-from agent.tools import TOOL_BUILDERS, QueryDbRun
+from agent.tools import TOOL_BUILDERS, QueryDbRun, SearchRun
 from contracts.agent import AgentAnswer, AgentStatus, Block, BlockType, Session, Source, SourceType
 from contracts.errors import ComponentError
 from contracts.metrics import AgentMetrics, Component, Status, Versions
@@ -40,6 +41,13 @@ def _sources(runs: list[QueryDbRun]) -> list[Source]:
         for run in runs
         for q in run.result.queries
     ]
+
+
+def _document_sources(answer_text: str, searches: list[SearchRun]) -> list[Source]:
+    """Una fuente por cada pasaje que cita la respuesta (TRAVEL-021): las pone el código a partir de las citas `[F#]`,
+    como `13_preguntar_documentos.py`; los pasajes que el modelo recibió y no citó no son fuentes."""
+    numbered = {number: hit for run in searches for number, hit in run.numbered().items()}
+    return [document_source(hit) for hit in cited_passages(answer_text, numbered)]
 
 
 def _metrics_fields(
@@ -244,8 +252,10 @@ def respond(
             return _recursion_limit_answer(agent_span, recursion_limit, blocks, versions)
         tool_messages = _executed_tool_messages(messages)
         runs = [m.artifact for m in tool_messages if isinstance(m.artifact, QueryDbRun)]
-        sources = _sources(runs)
+        searches = [m.artifact for m in tool_messages if isinstance(m.artifact, SearchRun)]
         answer_text = refusal if refusal is not None else _checked_answer(messages, guards, session)
+        # Primero las de la base (como hasta ahora) y después los pasajes citados
+        sources = _sources(runs) + _document_sources(answer_text, searches)
         fields = _metrics_fields(messages, tool_messages, runs, sources)
         agent_span.output_text = answer_text
         agent_span.fields.update(fields | _block_counts(blocks))

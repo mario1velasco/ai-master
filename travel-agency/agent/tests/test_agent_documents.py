@@ -9,10 +9,10 @@ import re
 
 import duckdb
 import pytest
-from fake_ollama_server import FakeOllamaServer, search_documents_answer, text_answer
+from fake_ollama_server import FakeOllamaServer, query_db_answer, search_documents_answer, sql_answer, text_answer
 
 from agent import respond
-from contracts.agent import Session
+from contracts.agent import Session, Source, SourceType
 
 C001 = Session(client_id="C-001")
 # Casa con el teléfono de atención al cliente (el de clientes y el interno) y con el artículo 7 del Reglamento 261/2004
@@ -130,3 +130,29 @@ def test_numbering_continues_in_the_turn(
     first, second = tool_results(ollama, call=2)
     assert re.findall(r"^\[F(\d+)\] ", first, re.MULTILINE) == ["1", "2", "3", "4", "5"]
     assert re.findall(r"^\[F(\d+)\] ", second, re.MULTILINE) == ["6", "7", "8", "9", "10"]
+
+
+def test_document_sources_from_citations(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str]
+) -> None:
+    own_bookings = "SELECT reserva_id FROM v_reservas_cliente WHERE cliente_id = 'C-001' ORDER BY reserva_id"
+    # Casa sobre todo con el Reglamento 261/2004, que sale el primero ([F1]); los otros cuatro pasajes no se citan
+    compensation = "¿Qué compensación dan por vuelos según el Reglamento 261/2004?"
+    ollama.agent_answers = [
+        query_db_answer("¿Qué reservas tiene C-001?"),
+        search_documents_answer(compensation),
+        text_answer("Tienes R-1042 y R-1047. Por un vuelo corto te corresponden 250 euros [F1]."),
+    ]
+    ollama.text2sql_answers = [sql_answer(own_bookings)]
+
+    answer = respond("¿Qué compensación me dan por mis vuelos?", con=con, session=C001)
+
+    assert answer.sources == [
+        Source(type=SourceType.db, views=["v_reservas_cliente"], rows=2, sql=own_bookings),
+        Source(
+            type=SourceType.document,
+            citation="reglamento_ce_261_2004.pdf · pág. 4",
+            file="leyes/reglamento_ce_261_2004.pdf",
+            pages=[4, 5],
+        ),
+    ]

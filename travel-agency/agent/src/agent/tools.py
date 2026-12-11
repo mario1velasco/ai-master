@@ -19,7 +19,7 @@ from langchain_core.tools import BaseTool, tool
 from agent.documents import passages_for_model
 from agent.guardrails import Guardrails
 from contracts.agent import Block, BlockType, Session
-from contracts.rag import RagHit
+from contracts.rag import RagHit, RagResult
 from contracts.sql import SqlResult, SqlStatus
 from rag import INDEX_DIR, search
 from text2sql import ask
@@ -105,6 +105,19 @@ def observed_rows(observation: str) -> list[dict[str, Any]]:
     return [row for query in queries if isinstance(query, dict) for row in query.get("rows", [])]
 
 
+@dataclass(frozen=True, slots=True)
+class SearchRun:
+    """El `artifact` de cada llamada a `search_documents` (como `QueryDbRun`): la búsqueda entera y el número `[F#]`
+    de su primer pasaje. Con él, el código sabe qué pasaje es cada cita de la respuesta."""
+
+    result: RagResult
+    first_number: int
+
+    def numbered(self) -> dict[int, RagHit]:
+        """Cada pasaje por su número `[F#]` en el turno."""
+        return dict(enumerate(self.result.hits, self.first_number))
+
+
 def _blocked(reason: str) -> tuple[str, Block]:
     """Lo que recibe el modelo cuando un guardarraíl bloquea `query_db` («Acción no permitida: …», como en clase).
 
@@ -159,12 +172,13 @@ def build_search_documents_tool(
 
     received: list[RagHit] = []  # los pasajes que ya recibió el modelo en este turno, en orden (la tool es del turno)
 
-    @tool(description=SEARCH_DOCUMENTS_DESCRIPTION)
-    def search_documents(question: str) -> str:
+    @tool(description=SEARCH_DOCUMENTS_DESCRIPTION, response_format="content_and_artifact")
+    def search_documents(question: str) -> tuple[str, SearchRun]:
         result = search(question, audience=CLIENT_AUDIENCE, index_dir=INDEX_DIR)
-        content = passages_for_model(result.hits, first_number=len(received) + 1)
+        first_number = len(received) + 1
+        content = passages_for_model(result.hits, first_number=first_number)
         received.extend(result.hits)
-        return content
+        return content, SearchRun(result=result, first_number=first_number)
 
     return search_documents
 

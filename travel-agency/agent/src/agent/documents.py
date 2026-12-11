@@ -8,7 +8,13 @@ Desvíos: un pasaje sin código (leyes, salud, tabiji) no lleva código, estado 
 propios; y «no describe lo vigente» en vez de «no describe lo que se aplicó» (aquí son políticas, no hechos).
 """
 
+import re
+
+from contracts.agent import Source, SourceType
 from contracts.rag import RagHit
+
+# Una cita de la respuesta: `[F2]` (el `\\[F(\\d+)\\]` de `verificar()` de clase)
+CITATION = re.compile(r"\[F(\d+)\]")
 
 
 def passage_header(number: int, hit: RagHit) -> str:
@@ -29,3 +35,21 @@ def passages_for_model(hits: list[RagHit], first_number: int = 1) -> str:
     veces en el turno y cada cita tiene que señalar un solo pasaje, así que la numeración sigue.
     """
     return "\n\n".join(f"{passage_header(number, hit)}\n{hit.text}" for number, hit in enumerate(hits, first_number))
+
+
+def cited_passages(answer: str, numbered: dict[int, RagHit]) -> list[RagHit]:
+    """Los pasajes que cita la respuesta, una vez cada uno y en el orden de su primera cita (`citados` de
+    `verificar()` de clase). Una cita a un número que no existe no es de ningún pasaje."""
+    cited: list[RagHit] = []
+    for number in (int(n) for n in CITATION.findall(answer)):
+        hit = numbered.get(number)
+        if hit is not None and hit not in cited:
+            cited.append(hit)
+    return cited
+
+
+def document_source(hit: RagHit) -> Source:
+    """La fuente de un pasaje citado: su cita, su archivo y las páginas que abarca (la tabla «LAS FUENTES» de
+    `13_preguntar_documentos.py`, que pone el código y no el modelo)."""
+    pages = list(range(hit.page, (hit.last_page or hit.page) + 1)) if hit.page else []
+    return Source(type=SourceType.document, citation=hit.citation, file=hit.source, pages=pages)

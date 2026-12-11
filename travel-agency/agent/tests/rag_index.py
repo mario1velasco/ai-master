@@ -107,6 +107,7 @@ CHUNKS = [
         "Derecho a compensación: los pasajeros recibirán 250 euros por vuelos de 1500 kilómetros o menos.",
         title="Reglamento (CE) 261/2004",
         page=4,
+        last_page=5,  # el pasaje sigue en la página 5 (TRAVEL-022: las páginas no cortan)
         citation="reglamento_ce_261_2004.pdf · pág. 4",
     ),
     fragment(
