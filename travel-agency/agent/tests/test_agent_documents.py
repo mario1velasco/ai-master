@@ -219,3 +219,19 @@ def test_nonexistent_citation_warned(
     assert len(re.findall(r"^\[F\d+\]", tool_results(ollama)[0], flags=re.MULTILINE)) == 5  # 5 pasajes: F7 no existe
     assert "cita inexistente [F7]" in answer.warnings
     assert answer.answer == text
+
+
+def test_sentence_without_citation_warned(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str]
+) -> None:
+    text = (
+        "Atendemos de lunes a viernes [F1]. El seguro de cancelación cuesta treinta euros. "
+        "No consta en los documentos el precio del equipaje. No hay información sobre mascotas."
+    )
+    ollama.agent_answers = [search_documents_answer(SCHEDULE_AND_COMPENSATION), text_answer(text)]
+
+    answer = respond("¿Cuándo atendéis y cuánto cuesta el seguro?", con=con, session=C001)
+
+    # Las frases que dicen que algo no consta o no hay información no necesitan cita
+    assert answer.warnings == ["frase sin cita: «El seguro de cancelación cuesta treinta euros.…»"]
+    assert answer.answer == text

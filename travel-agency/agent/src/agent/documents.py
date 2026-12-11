@@ -12,6 +12,7 @@ import re
 
 from contracts.agent import Source, SourceType
 from contracts.rag import RagHit
+from rag.retrieval.lexical import normalize
 
 # Una cita de la respuesta: `[F2]` (el `\\[F(\\d+)\\]` de `verificar()` de clase)
 CITATION = re.compile(r"\[F(\d+)\]")
@@ -48,12 +49,29 @@ def cited_passages(answer: str, numbered: dict[int, RagHit]) -> list[RagHit]:
     return cited
 
 
+# Una frase acaba en `.`, `!` o `?` y la siguiente empieza en mayúscula, `¿`, `¡` o `«` (`frases()` de clase)
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚ¿¡«])")
+# Las frases que dicen que algo no consta no necesitan cita (en minúsculas y sin acentos, como `normalizar`)
+NOT_FOUND = ("no consta", "no se dispone", "faltaria", "falta", "no hay")
+
+
+def sentences(text: str) -> list[str]:
+    """Las frases de un texto (`frases()` de `13_preguntar_documentos.py`)."""
+    return [s.strip() for s in SENTENCE_END.split(text) if s.strip()]
+
+
 def verify(answer: str, numbered: dict[int, RagHit]) -> list[str]:
     """Los avisos de la respuesta (`verificar()` de clase): avisan, no cambian el texto.
 
-    Una cita a un número que el modelo no recibió en el turno: «cita inexistente [F7]».
+    - Una cita a un número que el modelo no recibió en el turno: «cita inexistente [F7]».
+    - Una frase sin ninguna cita válida que no dice que algo no consta: «frase sin cita: «…»».
     """
-    return [f"cita inexistente [F{n}]" for n in (int(n) for n in CITATION.findall(answer)) if n not in numbered]
+    warnings = [f"cita inexistente [F{n}]" for n in (int(n) for n in CITATION.findall(answer)) if n not in numbered]
+    for sentence in sentences(answer):
+        cited = [int(n) for n in CITATION.findall(sentence) if int(n) in numbered]
+        if not cited and not any(x in normalize(sentence) for x in NOT_FOUND):
+            warnings.append(f"frase sin cita: «{sentence[:60]}…»")
+    return warnings
 
 
 def document_source(hit: RagHit) -> Source:
