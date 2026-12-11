@@ -69,5 +69,7 @@ def view(questions: list[dict[str, Any]], exam: str) -> None:
     """
     print(f"Examen «{exam}»: {len(questions)} preguntas con sus fuentes esperadas, sin buscar")
     for question in questions:
-        print(f"\n[{question['id']}] {question['category']} · fuentes {', '.join(question['sources'])}")
+        # Una fuera de tema (TRAVEL-021) no tiene fuentes: nada del corpus la responde
+        sources = f"fuentes {', '.join(question['sources'])}" if question["sources"] else "sin fuentes"
+        print(f"\n[{question['id']}] {question['category']} · {sources}")
         print(f"     {question['question']}")

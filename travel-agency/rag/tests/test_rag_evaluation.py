@@ -611,3 +611,13 @@ def test_off_topic_out_of_metrics_with_its_score(evaluation_dir: Path, capsys: p
     [off_topic] = [question for question in saved["questions"] if question["id"] == "X01"]
     assert off_topic["by_stage"]["hybrid_minilm"]["best_score"] == 2.0
     assert "hit" not in off_topic["by_stage"]["hybrid_minilm"]
+
+
+def test_view_says_off_topic_has_no_sources(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (evaluation_dir / "exams" / "battery.json").write_text(json.dumps([*EXAM, OFF_TOPIC], ensure_ascii=False), "utf-8")
+
+    main(["--view"])
+
+    out = capsys.readouterr().out
+    assert "[X01] fuera_de_tema · sin fuentes\n     ¿Cuánto vale un teclado de ordenador?" in out
+    assert "[R01] sanidad · fuentes sanidad_la_salud_tambien_viaja_2025.pdf" in out
