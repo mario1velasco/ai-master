@@ -23,12 +23,24 @@ from text2sql import ask
 # Lo que lee el modelo para decidir. Reparte el trabajo: el agente decide qué datos necesita y text2sql cómo sacarlos
 # (solo él ve el esquema). En una constante y no en el docstring, para que no le lleguen saltos de línea ni sangría.
 # Desde TRAVEL-011, la primera frase dice el alcance: solo los datos del cliente de la sesión (lo impone la capa 2).
+# Desde TRAVEL-021, «[Lectura]» delante, como las descripciones de `CATALOGO` de `09_evaluacion_fiabilidad_seguridad/
+# codigo_ejercicios/comun/herramientas.py`, y qué no hace: lo hace `search_documents`.
 QUERY_DB_DESCRIPTION = (
-    "Consulta la base de datos de Viajes Nimbo: solo consulta los datos del cliente identificado en esta sesión. "
-    "Pasa una pregunta en lenguaje natural que se entienda sola: no "
+    "[Lectura] Consulta la base de datos de Viajes Nimbo: solo consulta los datos del cliente identificado en esta "
+    "sesión (sus reservas, vuelos, pagos e incidencias). No sirve para políticas ni normas: para eso, "
+    "search_documents. Pasa una pregunta en lenguaje natural que se entienda sola: no "
     "conoce la conversación, así que incluye los identificadores (cliente, reserva, vuelo). Puedes pedir varios "
     "datos en la misma pregunta. Si un dato depende de otro (por ejemplo, el vuelo de la última reserva de un "
     "cliente), pide primero el que falta y usa su resultado en la siguiente pregunta."
+)
+
+# TRAVEL-021: qué hay en los documentos (las carpetas del corpus: empresa, leyes, salud, seguridad y tabiji) y que no
+# sirve para los datos del cliente, para que el modelo distinga cuándo usar cada tool. «[Lectura]», como en clase.
+SEARCH_DOCUMENTS_DESCRIPTION = (
+    "[Lectura] Busca en los documentos de Viajes Nimbo: las políticas y condiciones de Viajes Nimbo (cancelaciones, "
+    "reembolsos, equipaje, pagos), las leyes del viajero sobre vuelos y viajes combinados, salud, seguridad y "
+    "documentación por país, y timos por ciudad. No sirve para los datos del cliente (sus reservas, vuelos, pagos o "
+    "incidencias): para eso, query_db. Pasa una pregunta en lenguaje natural que se entienda sola."
 )
 
 # Desvío: si el modelo pide varias `query_db` en la misma respuesta, `ToolNode` las ejecuta en paralelo, y DuckDB no
@@ -127,9 +139,22 @@ def build_query_db_tool(con: duckdb.DuckDBPyConnection, guards: Guardrails | Non
     return query_db
 
 
+def build_search_documents_tool(
+    con: duckdb.DuckDBPyConnection, guards: Guardrails | None, session: Session | None
+) -> BaseTool:
+    """La tool que busca en los documentos (TRAVEL-021). Recibe lo mismo que las demás del catálogo."""
+
+    @tool(description=SEARCH_DOCUMENTS_DESCRIPTION)
+    def search_documents(question: str) -> str:
+        raise NotImplementedError("La búsqueda llega en el ciclo de AC-2 de TRAVEL-021.")
+
+    return search_documents
+
+
 # El catálogo de tools por nombre, como `CATALOGO` de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/comun/
 # herramientas.py`: los perfiles (`profiles.py`) eligen de aquí. Cada una se construye sobre la conexión del turno,
 # con sus guardarraíles y la sesión.
 TOOL_BUILDERS: dict[str, Callable[[duckdb.DuckDBPyConnection, Guardrails | None, Session | None], BaseTool]] = {
     "query_db": build_query_db_tool,
+    "search_documents": build_search_documents_tool,
 }

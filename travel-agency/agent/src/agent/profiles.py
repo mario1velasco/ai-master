@@ -5,15 +5,16 @@ Como `PERFILES` de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/sesion2
 una herramienta no está en el perfil, el modelo ni sabe que existe. El alcance (solo los datos del cliente) lo ponen
 los guardarraíles (`guardrails.py`).
 
-Hoy solo existe el perfil del cliente. Las fases 8 (`search_documents`) y 12 (`manage_cancellation`) añaden
-herramientas; el gerente que aprueba cancelaciones (fase 12) no tiene chat: decide en `/aprobaciones`.
+Hoy solo existe el perfil del cliente: sus datos y los documentos (`search_documents`, fase 8). La fase 12
+(`manage_cancellation`) añade otra herramienta; el gerente que aprueba cancelaciones no tiene chat: decide en
+`/aprobaciones`.
 """
 
 from contracts.agent import Session
 from contracts.errors import ComponentError
 
 PROFILES: dict[str, list[str]] = {
-    "client": ["query_db"],  # cliente identificado: solo consulta sus datos
+    "client": ["query_db", "search_documents"],  # cliente identificado: sus datos y los documentos para clientes
 }
 
 DEFAULT_ROLE = "client"  # sin sesión (guardarraíles apagados, como en TRAVEL-006)

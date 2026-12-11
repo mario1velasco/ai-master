@@ -88,9 +88,8 @@ def test_model_sees_rules_and_one_tool_never_schema(con: duckdb.DuckDBPyConnecti
     assert "v_reservas_cliente" not in system["content"]  # ni el esquema ni la guía: los tiene text2sql
     assert user == {"role": "user", "content": QUESTION}
 
-    [tool] = request["tools"]
+    [tool] = [t for t in request["tools"] if t["function"]["name"] == "query_db"]
     function = tool["function"]
-    assert function["name"] == "query_db"
     assert function["parameters"]["properties"] == {"question": {"type": "string"}}
     assert function["parameters"]["required"] == ["question"]
     description = function["description"].lower()

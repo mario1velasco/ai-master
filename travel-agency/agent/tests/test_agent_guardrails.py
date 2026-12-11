@@ -80,7 +80,7 @@ def test_model_knows_the_client_and_its_scope(con: duckdb.DuckDBPyConnection, ol
     assert "Solo ves los datos de este cliente" in system
     assert "por la empresa o por otros clientes" in system
     assert "en vez de dar una cifra" in system
-    [tool] = request["tools"]
+    [tool] = [t for t in request["tools"] if t["function"]["name"] == "query_db"]
     assert "solo consulta los datos del cliente identificado" in tool["function"]["description"].lower()
 
 
@@ -93,7 +93,7 @@ def test_client_profile_only_gets_its_tools(
     monkeypatch.setitem(PROFILES, "client", [])  # un perfil sin herramientas: el modelo no debe recibir ninguna
     respond("Hola", con=con, session=C001)
 
-    assert [t["function"]["name"] for t in ollama.agent_requests[0]["tools"]] == ["query_db"]
+    assert [t["function"]["name"] for t in ollama.agent_requests[0]["tools"]] == ["query_db", "search_documents"]
     assert not ollama.agent_requests[1].get("tools")
 
 
