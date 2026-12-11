@@ -235,3 +235,24 @@ def test_sentence_without_citation_warned(
     # Las frases que dicen que algo no consta o no hay información no necesitan cita
     assert answer.warnings == ["frase sin cita: «El seguro de cancelación cuesta treinta euros.…»"]
     assert answer.answer == text
+
+
+def test_number_missing_from_cited_passage_warned(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str]
+) -> None:
+    # [F1] es el artículo 7 del Reglamento 261/2004: «250 euros por vuelos de 1500 kilómetros o menos»
+    text = (
+        "Por vuelos de 1500 kilómetros o menos te corresponden 250 euros [F1]. "
+        "Tu vuelo de 900 kilómetros cuenta como corto [F1]. "
+        "Le devolvemos el dinero en 14 días [F1]."
+    )
+    ollama.agent_answers = [
+        search_documents_answer("¿Qué compensación dan por vuelos según el Reglamento 261/2004?"),
+        text_answer(text),
+    ]
+
+    answer = respond("¿Qué compensación me dan por mi vuelo de 900 kilómetros?", con=con, session=C001)
+
+    # 1500 y 250 están en el pasaje citado y 900 en la pregunta: solo avisa del 14
+    assert answer.warnings == ["«14» no aparece en [F1]"]
+    assert answer.answer == text

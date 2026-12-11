@@ -55,10 +55,10 @@ def _numbered(searches: list[SearchRun]) -> dict[int, RagHit]:
     return {number: hit for run in searches for number, hit in run.numbered().items()}
 
 
-def _warnings(answer_text: str, searches: list[SearchRun]) -> list[str]:
+def _warnings(answer_text: str, searches: list[SearchRun], question: str) -> list[str]:
     """Los avisos de la verificación de las citas (`verificar()` de clase), solo si el modelo buscó en los
     documentos: sin pasajes no hay citas que verificar."""
-    return verify(answer_text, _numbered(searches)) if searches else []
+    return verify(answer_text, _numbered(searches), question) if searches else []
 
 
 def _without_data(sources: list[Source], searches: list[SearchRun]) -> bool:
@@ -295,7 +295,7 @@ def respond(
         # Y lo que le pidió a cada una, en el mismo orden (`argumentos` de `Paso`, AC-27)
         tool_arguments=_tool_arguments(messages, tool_messages),
         blocks=blocks,
-        warnings=_warnings(answer_text, searches),
+        warnings=_warnings(answer_text, searches, question),
         versions=versions,
         trace_id=agent_span.trace_id,
         metrics=metrics,
