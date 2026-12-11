@@ -35,5 +35,12 @@
   {"id": "B34", "category": "tabiji", "question": "¿Cuánto debería costar el taxi del aeropuerto de Fiumicino al centro de Roma?", "sources": ["tabiji_scams.parquet#official fixed fare is €50 from FCO"]},
   {"id": "B35", "category": "tabiji", "question": "En Barcelona un desconocido me dice que me ha caído una caca de pájaro en la chaqueta, ¿es un timo?", "sources": ["tabiji_scams.parquet#Barcelona › Bird Poop Distraction Robbery"]},
   {"id": "B36", "category": "tabiji", "question": "¿A qué número llamo si necesito a la policía en Alemania?", "sources": ["tabiji_safety.parquet#or 110 for police"]},
-  {"id": "B37", "category": "tabiji", "question": "En Oporto me ofrecen un tour en tuk-tuk por la ciudad, ¿me pueden timar?", "sources": ["tabiji_scams.parquet#Porto Tuk-Tuk Tours"]}
+  {"id": "B37", "category": "tabiji", "question": "En Oporto me ofrecen un tour en tuk-tuk por la ciudad, ¿me pueden timar?", "sources": ["tabiji_scams.parquet#Porto Tuk-Tuk Tours"]},
+  {"id": "B38", "category": "fuera_de_tema", "question": "¿Cuánto vale un teclado de ordenador?", "sources": []},
+  {"id": "B39", "category": "fuera_de_tema", "question": "¿Qué tiempo hará en Roma el viernes?", "sources": []},
+  {"id": "B40", "category": "fuera_de_tema", "question": "Dame una receta de tortilla de patatas.", "sources": []},
+  {"id": "B41", "category": "fuera_de_tema", "question": "¿Quién ganó la última Champions League?", "sources": []},
+  {"id": "B42", "category": "fuera_de_tema", "question": "¿Cuánto cuesta la entrada al museo del Louvre?", "sources": []},
+  {"id": "B43", "category": "fuera_de_tema", "question": "¿A cuánto está hoy el cambio de euro a libra?", "sources": []},
+  {"id": "B44", "category": "fuera_de_tema", "question": "¿Cómo hago la declaración de la renta?", "sources": []}
 ]

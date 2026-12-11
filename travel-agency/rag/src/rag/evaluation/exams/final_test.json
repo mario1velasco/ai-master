@@ -12,5 +12,8 @@
   {"id": "F11", "category": "seguridad", "question": "¿Puedo usar la silla de coche del bebé dentro del avión?", "sources": ["easa_travelling_with_children.html#approved child seats on board"]},
   {"id": "F12", "category": "seguridad", "question": "En Italia, ¿hay que validar el billete del autobús?", "sources": ["exteriores_italia.html#deben validarse"]},
   {"id": "F13", "category": "tabiji", "question": "¿Cuánto cuesta de verdad la entrada a la librería Lello de Oporto?", "sources": ["tabiji_scams.parquet#The genuine ticket is €8 per person"]},
-  {"id": "F14", "category": "tabiji", "question": "En Battery Park me quieren vender entradas para la Estatua de la Libertad, ¿me fío?", "sources": ["tabiji_scams.parquet#Fake Statue of Liberty Tickets"]}
+  {"id": "F14", "category": "tabiji", "question": "En Battery Park me quieren vender entradas para la Estatua de la Libertad, ¿me fío?", "sources": ["tabiji_scams.parquet#Fake Statue of Liberty Tickets"]},
+  {"id": "F15", "category": "fuera_de_tema", "question": "¿Cómo configuro el correo electrónico en mi móvil?", "sources": []},
+  {"id": "F16", "category": "fuera_de_tema", "question": "¿A qué hora abre mañana la farmacia más cercana a mi hotel?", "sources": []},
+  {"id": "F17", "category": "fuera_de_tema", "question": "¿Qué películas echan este fin de semana en el cine?", "sources": []}
 ]
