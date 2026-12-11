@@ -92,3 +92,25 @@ def test_internal_document_never_reaches_model(
     # Ni en lo que recibió el modelo ni en ninguna parte de la respuesta (fuentes, observaciones…)
     assert "INT-ATE-01" not in answer.model_dump_json()
     assert "guardias_atencion.md" not in answer.model_dump_json()
+
+
+def test_superseded_passage_warned_and_current_follows(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str]
+) -> None:
+    # Casa con la política de cancelación de 2023 (sustituida) y no con la vigente, que queda fuera de los 5 primeros
+    question = "¿Qué decía la versión 2023 sobre el 80 %?"
+    ollama.agent_answers = [search_documents_answer(question), text_answer("Era del 80 % [F1], ya sustituida.")]
+
+    respond(question, con=con, session=C001)
+
+    [passages] = tool_results(ollama)
+    assert (
+        "] cancelacion_reembolsos_2023.md · Plazos · Cancelación y reembolsos (2023) (POL-CAN-2023-01) · estado: "
+        "sustituido · fecha: 01/01/2023 · SUSTITUIDO por POL-CAN-2025-02: no describe lo vigente\n"
+        "Cancelación con más de 30 días: reembolso del 80 % del importe." in passages
+    )
+    # El vigente, añadido detrás con el número siguiente
+    assert passages.endswith(
+        "\n\n[F6] cancelacion_reembolsos.md · Plazos · Cancelación y reembolsos (POL-CAN-2025-02) · estado: vigente · "
+        "fecha: 01/01/2025\nCancelación con más de 30 días: reembolso del 100 % del importe."
+    )

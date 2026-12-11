@@ -162,4 +162,35 @@ CHUNKS = [
         trusted=False,
         status="vigente",
     ),
+    # Tres más de público «cliente», para que una búsqueda pueda dejar fuera de los 5 primeros al documento vigente
+    # (AC-3: entonces se añade detrás)
+    company(
+        8,
+        "empresa/condiciones/equipaje.md",
+        "Franquicia",
+        "Cada pasajero puede llevar una maleta de 23 kg en la bodega y el equipaje de mano.",
+        title="Equipaje",
+        code="CON-EQU-01",
+        key="CON-EQU-01 v1",
+        status="vigente",
+        valid_from="01/01/2025",
+    ),
+    company(
+        9,
+        "empresa/condiciones/pagos.md",
+        "Formas de pago",
+        "Se acepta el pago con tarjeta o transferencia y la factura llega por correo.",
+        title="Pagos",
+        code="CON-PAG-01",
+        key="CON-PAG-01 v1",
+        status="vigente",
+        valid_from="01/01/2025",
+    ),
+    fragment(
+        10,
+        "seguridad/exteriores_francia.html",
+        "Seguridad ciudadana",
+        "En la ciudad, vigile el bolso en el metro.",
+        title="Recomendaciones de viaje: Francia",
+    ),
 ]
