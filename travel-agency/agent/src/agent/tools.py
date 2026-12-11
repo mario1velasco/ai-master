@@ -14,7 +14,10 @@ from time import perf_counter
 from typing import Any
 
 import duckdb
+from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool, tool
+from langgraph.prebuilt.tool_node import ToolCallRequest, ToolCallWrapper
+from langgraph.types import Command
 
 from agent.documents import passages_for_model
 from agent.guardrails import Guardrails
@@ -120,7 +123,7 @@ class SearchRun:
 
 
 def _blocked(reason: str) -> tuple[str, Block]:
-    """Lo que recibe el modelo cuando un guardarraíl bloquea `query_db` («Acción no permitida: …», como en clase).
+    """Lo que recibe el modelo cuando un guardarraíl bloquea una tool («Acción no permitida: …», como en clase).
 
     El artifact es el mismo bloqueo que queda en `AgentAnswer.blocks`: así la llamada no cuenta como herramienta usada
     ni como fuente, y un error de LangGraph (tool inventada, argumentos mal), que no lo trae, sí cuenta.
@@ -142,11 +145,7 @@ def build_query_db_tool(con: duckdb.DuckDBPyConnection, guards: Guardrails | Non
 
     @tool(description=QUERY_DB_DESCRIPTION, response_format="content_and_artifact")
     def query_db(question: str) -> tuple[str, QueryDbRun | Block]:
-        with _DB_LOCK:  # también las comprobaciones, que consultan la misma conexión
-            # Capa 1, antes de ejecutar (`revisar_herramienta` de clase)
-            if guards is not None and session is not None:
-                if (reason := guards.check_tool("query_db", {"question": question}, session)) is not None:
-                    return _blocked(reason)
+        with _DB_LOCK:  # también la comprobación de después, que consulta la misma conexión
             run = _timed_ask(question, con)
             # Capa 3, antes de que el modelo vea las filas: si alguna es de otro cliente, no ve ninguna
             if guards is not None and session is not None:
@@ -201,6 +200,28 @@ def build_search_documents_tool(
         return content, SearchRun(result=result, first_number=first_number, latency_ms=latency_ms)
 
     return search_documents
+
+
+def guarded_tool_calls(guards: Guardrails, session: Session) -> ToolCallWrapper:
+    """El envoltorio común de todas las tools del catálogo (TRAVEL-021): la capa 1 antes de ejecutar cada una.
+
+    Como el bucle de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/comun/agente.py`: `revisar_herramienta`
+    con el nombre y los argumentos; si da un motivo, la tool no se ejecuta y el modelo recibe «Acción no permitida:
+    <motivo>». Desvío: el bucle es el `ToolNode` de LangGraph, así que la comprobación va en su `wrap_tool_call`.
+    """
+
+    def wrap(
+        request: ToolCallRequest, execute: Callable[[ToolCallRequest], ToolMessage | Command]
+    ) -> ToolMessage | Command:
+        call = request.tool_call
+        with _DB_LOCK:  # la comprobación consulta la conexión del turno, como `query_db`
+            reason = guards.check_tool(call["name"], call["args"], session)
+        if reason is None:
+            return execute(request)
+        content, block = _blocked(reason)
+        return ToolMessage(content=content, artifact=block, tool_call_id=call["id"], name=call["name"])
+
+    return wrap
 
 
 # El catálogo de tools por nombre, como `CATALOGO` de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/comun/

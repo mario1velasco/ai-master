@@ -16,6 +16,7 @@ from langchain_ollama import ChatOllama
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
+from langgraph.prebuilt.tool_node import ToolCallWrapper
 
 from agent.model import llm_call_fields
 from contracts.metrics import Component, LlmCallMetrics, Versions
@@ -23,9 +24,14 @@ from telemetry import span
 
 
 def build_agent(
-    model: ChatOllama, tools: Sequence[BaseTool], instructions: str, versions: Versions
+    model: ChatOllama,
+    tools: Sequence[BaseTool],
+    instructions: str,
+    versions: Versions,
+    wrap_tool_call: ToolCallWrapper | None = None,
 ) -> CompiledStateGraph:
-    """Compila el grafo: el modelo con las tools, las instrucciones delante del historial y `ToolNode`."""
+    """Compila el grafo: el modelo con las tools, las instrucciones delante del historial y `ToolNode`. Con
+    `wrap_tool_call` (los guardarraíles), cada llamada a una tool pasa antes por él."""
     model_with_tools = model.bind_tools(tools)
 
     def agent(state: MessagesState) -> dict[str, list]:
@@ -44,7 +50,7 @@ def build_agent(
     # ty todavía no ve que un TypedDict cumple `StateLike` de LangGraph: falso positivo
     graph = StateGraph(MessagesState)  # ty: ignore[invalid-argument-type]
     graph.add_node("agent", agent)
-    graph.add_node("tools", ToolNode(tools))
+    graph.add_node("tools", ToolNode(tools, wrap_tool_call=wrap_tool_call))
     graph.add_edge(START, "agent")
     graph.add_conditional_edges("agent", route, ["tools", END])
     graph.add_edge("tools", "agent")

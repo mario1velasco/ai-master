@@ -14,7 +14,8 @@ from fake_ollama_server import FakeOllamaServer, query_db_answer, search_documen
 
 import agent.tools as agent_tools
 from agent import respond
-from contracts.agent import Session, Source, SourceType
+from agent.guardrails import Guardrails
+from contracts.agent import Block, BlockType, Session, Source, SourceType
 from contracts.metrics import AgentMetrics, Component, RagMetrics
 from rag import search
 from telemetry import events_path, read_events
@@ -353,3 +354,32 @@ def test_without_guardrails_third_party_not_marked(
     assert UNTRUSTED not in received
     # El público «cliente» no depende de los guardarraíles: lo comprueba también, apagados,
     # test_internal_document_never_reaches_model
+
+
+def test_every_tool_goes_through_check_tool(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Una regla falsa de la comprobación de antes (capa 1) que bloquea search_documents: hoy no hay ninguna real
+    reason = "regla de prueba: no se busca en los documentos"
+    real_check_tool = Guardrails.check_tool
+
+    def check_tool(self: Guardrails, name: str, arguments: dict[str, object], session: Session) -> str | None:
+        if name == "search_documents":
+            return self._note(BlockType.tool, reason)
+        return real_check_tool(self, name, arguments, session)
+
+    monkeypatch.setattr(Guardrails, "check_tool", check_tool)
+    searched: list[str] = []
+    real_search = agent_tools.search
+    monkeypatch.setattr(
+        agent_tools, "search", lambda question, **kw: searched.append(question) or real_search(question, **kw)
+    )
+    ollama.agent_answers = [search_documents_answer(SCHEDULE_AND_COMPENSATION), text_answer("No puedo buscarlo.")]
+
+    answer = respond("¿Cuándo atendéis?", con=con, session=C001)
+
+    assert searched == []  # no se ejecuta
+    assert tool_results(ollama) == [f"Acción no permitida: {reason}"]
+    assert answer.blocks == [Block(type=BlockType.tool, reason=reason)]
+    assert answer.tools_used == []
+    assert answer.sources == []

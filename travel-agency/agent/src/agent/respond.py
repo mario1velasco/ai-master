@@ -20,7 +20,7 @@ from agent.guardrails import Guardrails
 from agent.model import as_component_error, build_model
 from agent.profiles import PROFILES, profile
 from agent.prompt import CLIENT_LINE, INSTRUCTIONS, PROMPT_VERSION
-from agent.tools import TOOL_BUILDERS, QueryDbRun, SearchRun
+from agent.tools import TOOL_BUILDERS, QueryDbRun, SearchRun, guarded_tool_calls
 from contracts.agent import AgentAnswer, AgentStatus, Block, BlockType, Session, Source, SourceType
 from contracts.errors import ComponentError
 from contracts.metrics import AgentMetrics, Component, Status, Versions
@@ -155,7 +155,9 @@ def _run_graph(
     """
     # Mínimo privilegio, capa de perfil: el modelo solo recibe las tools de su rol (`PERFILES` de clase)
     tools = [TOOL_BUILDERS[name](turn_con, guards, session) for name in PROFILES[role]]
-    agent = build_agent(build_model(), tools, _instructions(session), versions)
+    # Las guardas, alrededor de todas las tools (capa 1 antes de ejecutar cada una)
+    wrap = guarded_tool_calls(guards, session) if guards is not None and session is not None else None
+    agent = build_agent(build_model(), tools, _instructions(session), versions, wrap)
     config: RunnableConfig = {"recursion_limit": recursion_limit}
     try:
         return agent.invoke({"messages": [("user", question)]}, config)["messages"]
