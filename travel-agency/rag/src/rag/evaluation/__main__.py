@@ -21,7 +21,9 @@ from rag.evaluation.measure import (
     DEFAULT_STAGES,
     STAGES,
     STAGES_BY_NAME,
+    is_off_topic,
     print_category_breakdown,
+    print_off_topic_scores,
     print_repeated_failures,
     print_table,
     question_rows,
@@ -91,9 +93,11 @@ def main(argv: list[str] | None = None) -> None:
     print(f"🧪 Examen «{exam}»: {len(questions)} preguntas × {len(stages)} etapas")
     runs = run_stages(questions, INDEX_DIR, stages)
     rows = stage_rows(runs)
-    print_table(rows, len(questions))
+    off_topic_count = sum(is_off_topic(question) for question in questions)
+    print_table(rows, len(questions) - off_topic_count, off_topic_count)
     print_repeated_failures(runs)
     print_category_breakdown(runs, questions)
+    print_off_topic_scores(rows)
 
     now = datetime.now()
     saved = {

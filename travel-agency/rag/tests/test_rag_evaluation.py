@@ -573,3 +573,41 @@ def test_page_source_inside_a_passage_is_in_the_index(tmp_path: Path) -> None:
     chunks = [fragment(0, "leyes/rdl.pdf", "", "Artículo 161.", page=87, last_page=88)]
 
     assert [question["id"] for question in load_exam(exam_file, chunks)] == ["R01"]
+
+
+# TRAVEL-021, AC-20: una pregunta fuera de tema, sin fuentes (como las `sin_respuesta` de rag-tenerife). Con el
+# reranker falso (palabras en común), su mejor pasaje saca 2; el acierto con la nota más baja es R02, también 2 (R01, 5)
+OFF_TOPIC = {
+    "id": "X01",
+    "category": "fuera_de_tema",
+    "question": "¿Cuánto vale un teclado de ordenador?",
+    "sources": [],
+}
+
+
+def test_off_topic_out_of_metrics_with_its_score(evaluation_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (evaluation_dir / "exams" / "battery.json").write_text(json.dumps([*EXAM, OFF_TOPIC], ensure_ascii=False), "utf-8")
+
+    main(["--stages", "hybrid", "hybrid_minilm"])
+
+    out = capsys.readouterr().out
+    # No cuenta en los aciertos, el MRR, el Hit@20 ni los fallos: las mismas cifras que sin ella
+    assert "¿Está la fuente esperada entre los 5 primeros? (3 preguntas; 1 fuera de tema, aparte)" in out
+    for label in ["híbrido", "híbrido + mMiniLM"]:
+        row = rf"^{re.escape(label)}\s+2/3\s+0.667\s+3/3\s+\d+\s+R03$"
+        assert re.search(row, out, re.MULTILINE), f"falta la fila de {label}"
+    repeated = out.split("Fallan en varias etapas:")[1].split("\n\n")[0]
+    assert "R03" in repeated and "X01" not in repeated
+    assert "fuera_de_tema" not in out
+    # En cada etapa con reranker, su mejor nota junto a la del acierto más bajo
+    assert (
+        "Nota del primer pasaje en las preguntas fuera de tema (para el umbral):\n"
+        "  híbrido + mMiniLM  acierto más bajo 2.000 (R02) · X01 2.000\n"
+    ) in out
+    _, saved = read_only_result(evaluation_dir)
+    assert "off_topic_scores" not in saved["stages"]["hybrid"]
+    assert saved["stages"]["hybrid_minilm"]["off_topic_scores"] == {"X01": 2.0}
+    assert saved["stages"]["hybrid_minilm"]["lowest_hit_score"] == {"question": "R02", "score": 2.0}
+    [off_topic] = [question for question in saved["questions"] if question["id"] == "X01"]
+    assert off_topic["by_stage"]["hybrid_minilm"]["best_score"] == 2.0
+    assert "hit" not in off_topic["by_stage"]["hybrid_minilm"]
