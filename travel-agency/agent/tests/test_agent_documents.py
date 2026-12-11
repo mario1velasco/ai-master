@@ -9,6 +9,7 @@ import importlib
 import re
 from contextlib import nullcontext
 from datetime import UTC, datetime
+from pathlib import Path
 
 import duckdb
 import pytest
@@ -18,6 +19,7 @@ import agent.tools as agent_tools
 from agent import respond
 from agent.guardrails import NOT_OWN_DATA, Guardrails
 from contracts.agent import Block, BlockType, Session, Source, SourceType
+from contracts.errors import ComponentError
 from contracts.metrics import AgentMetrics, Component, RagMetrics
 from rag import search
 from telemetry import events_path, read_events
@@ -404,3 +406,41 @@ def test_query_db_still_blocks_foreign_rows(
     assert answer.blocks == [Block(type=BlockType.tool, reason=NOT_OWN_DATA)]
     assert answer.tools_used == []
     assert answer.sources == []
+
+
+LONG_QUESTION = "¿Qué dice la política de equipaje sobre las maletas grandes? " * 40  # más de 2000 caracteres
+
+
+@pytest.mark.parametrize(
+    ("tool_question", "code", "with_index"),
+    [
+        (SCHEDULE_AND_COMPENSATION, "index_missing", False),
+        ("", "empty_question", True),
+        (LONG_QUESTION, "question_too_long", True),
+    ],
+    ids=["sin-indice", "vacia", "demasiado-larga"],
+)
+def test_search_errors_rise_as_component_error(
+    con: duckdb.DuckDBPyConnection,
+    ollama: FakeOllamaServer,
+    log_dir: Path,
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    tool_question: str,
+    code: str,
+    with_index: bool,
+) -> None:
+    if with_index:
+        request.getfixturevalue("rag_index")
+    else:
+        monkeypatch.setattr(agent_tools, "INDEX_DIR", log_dir / "sin_indice")
+    ollama.agent_answers = [search_documents_answer(tool_question), text_answer("No debería llegar aquí.")]
+
+    with pytest.raises(ComponentError) as error:
+        respond("¿Qué dicen los documentos?", con=con, session=C001)
+
+    assert (error.value.code, error.value.component) == (code, "rag")
+    assert len(ollama.agent_requests) == 1  # el turno acaba: el modelo no recibe nada para seguir
+    logs = "".join(path.read_text(encoding="utf-8") for path in log_dir.rglob("*.jsonl"))
+    if tool_question:
+        assert tool_question not in logs
