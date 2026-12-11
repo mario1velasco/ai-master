@@ -5,7 +5,9 @@ La sesión es de C-001 (datos de `database/fixtures/`). El modelo es el Ollama f
 test.
 """
 
+import importlib
 import re
+from contextlib import nullcontext
 from datetime import UTC, datetime
 
 import duckdb
@@ -14,7 +16,7 @@ from fake_ollama_server import FakeOllamaServer, query_db_answer, search_documen
 
 import agent.tools as agent_tools
 from agent import respond
-from agent.guardrails import Guardrails
+from agent.guardrails import NOT_OWN_DATA, Guardrails
 from contracts.agent import Block, BlockType, Session, Source, SourceType
 from contracts.metrics import AgentMetrics, Component, RagMetrics
 from rag import search
@@ -381,5 +383,24 @@ def test_every_tool_goes_through_check_tool(
     assert searched == []  # no se ejecuta
     assert tool_results(ollama) == [f"Acción no permitida: {reason}"]
     assert answer.blocks == [Block(type=BlockType.tool, reason=reason)]
+    assert answer.tools_used == []
+    assert answer.sources == []
+
+
+def test_query_db_still_blocks_foreign_rows(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # La capa 2 (vistas filtradas) no deja llegar filas ajenas: se apaga solo ella para ver que la capa 3 sigue en
+    # `query_db` tras pasar la capa 1 al envoltorio común. La pregunta no nombra ningún id (la capa 1 la deja pasar)
+    respond_module = importlib.import_module("agent.respond")  # `agent.respond` a secas es la función
+    monkeypatch.setattr(respond_module, "open_client_filtered_connection", lambda con, client_id: nullcontext(con))
+    other_bookings = "SELECT reserva_id FROM v_reservas_cliente WHERE cliente_id = 'C-004'"
+    ollama.agent_answers = [query_db_answer("¿Qué reservas tengo?"), text_answer("No puedo darte ese dato.")]
+    ollama.text2sql_answers = [sql_answer(other_bookings)]
+
+    answer = respond("¿Qué reservas tengo?", con=con, session=C001)
+
+    assert tool_results(ollama) == [f"Acción no permitida: {NOT_OWN_DATA}"]
+    assert answer.blocks == [Block(type=BlockType.tool, reason=NOT_OWN_DATA)]
     assert answer.tools_used == []
     assert answer.sources == []
