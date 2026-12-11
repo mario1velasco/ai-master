@@ -21,6 +21,12 @@ def query_db_answer(*questions: str) -> dict[str, Any]:
     return {"role": "assistant", "content": "", "tool_calls": calls}
 
 
+def search_documents_answer(*questions: str) -> dict[str, Any]:
+    """Respuesta en la que el modelo del agente pide `search_documents`, una vez por pregunta (TRAVEL-021)."""
+    calls = [{"function": {"name": "search_documents", "arguments": {"question": q}}} for q in questions]
+    return {"role": "assistant", "content": "", "tool_calls": calls}
+
+
 def sql_answer(*queries: str) -> dict[str, Any]:
     """Respuesta en la que el modelo de `text2sql` pide `run_sql`, una vez por consulta."""
     calls = [{"function": {"name": "run_sql", "arguments": {"query": q}}} for q in queries]

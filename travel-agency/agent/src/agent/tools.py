@@ -1,4 +1,5 @@
-"""La tool `query_db`: el agente pide datos en lenguaje natural y `text2sql.ask()` los saca de la base.
+"""Las tools del agente: `query_db` (el agente pide datos en lenguaje natural y `text2sql.ask()` los saca de la base)
+y, desde TRAVEL-021, `search_documents` (`rag.search()` busca los pasajes en los documentos para clientes).
 
 Como las tools de `08_ia_agentica_automatiz_agentes/tema8-agentes/comun/herramientas_lc.py` (`@tool`, el docstring es
 la descripción que lee el modelo). Desvío: `response_format="content_and_artifact"`, para que el modelo reciba el
@@ -15,9 +16,11 @@ from typing import Any
 import duckdb
 from langchain_core.tools import BaseTool, tool
 
+from agent.documents import passages_for_model
 from agent.guardrails import Guardrails
 from contracts.agent import Block, BlockType, Session
 from contracts.sql import SqlResult, SqlStatus
+from rag import INDEX_DIR, search
 from text2sql import ask
 
 # Lo que lee el modelo para decidir. Reparte el trabajo: el agente decide qué datos necesita y text2sql cómo sacarlos
@@ -139,14 +142,24 @@ def build_query_db_tool(con: duckdb.DuckDBPyConnection, guards: Guardrails | Non
     return query_db
 
 
+# El público de los documentos que puede leer el cliente (el «Público:» de la cabecera de `empresa/`).
+CLIENT_AUDIENCE = "cliente"
+
+
 def build_search_documents_tool(
     con: duckdb.DuckDBPyConnection, guards: Guardrails | None, session: Session | None
 ) -> BaseTool:
-    """La tool que busca en los documentos (TRAVEL-021). Recibe lo mismo que las demás del catálogo."""
+    """La tool que busca en los documentos (TRAVEL-021). Recibe lo mismo que las demás del catálogo.
+
+    Como `preguntar()` de `13_preguntar_documentos.py` del tema 7 S2: la búsqueda por defecto (híbrida con Horizon) y
+    los pasajes numerados con su cabecera. Siempre solo entre los documentos de público «cliente»: es el alcance de la
+    tool, como el perfil, y no depende de los guardarraíles.
+    """
 
     @tool(description=SEARCH_DOCUMENTS_DESCRIPTION)
     def search_documents(question: str) -> str:
-        raise NotImplementedError("La búsqueda llega en el ciclo de AC-2 de TRAVEL-021.")
+        result = search(question, audience=CLIENT_AUDIENCE, index_dir=INDEX_DIR)
+        return passages_for_model(result.hits)
 
     return search_documents
 

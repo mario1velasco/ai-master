@@ -1,3 +1,4 @@
+import json
 from collections.abc import Generator, Iterator
 from pathlib import Path
 
@@ -5,9 +6,11 @@ import duckdb
 import httpx
 import pytest
 from fake_ollama_server import FakeOllamaServer
+from rag_index import CHUNKS, FakeCrossEncoder, FakeEncoder
 
 from database.seed import FIXTURES_DIR
 from database.semantic_layer import open_db
+from rag.indexing import build_index
 from telemetry import close_log_files, configure, get_config
 
 
@@ -50,3 +53,26 @@ def ollama(monkeypatch: pytest.MonkeyPatch) -> FakeOllamaServer:
     monkeypatch.setenv("OLLAMA_NUM_CTX", "8192")
     monkeypatch.setenv("OLLAMA_KEEP_ALIVE", "30m")
     return fake
+
+
+@pytest.fixture
+def rag_index(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """El índice pequeño de `rag_index.py` en una carpeta temporal, con bge-m3 y el reranker falsos (TRAVEL-021).
+
+    `search_documents` lo busca en `agent.tools.INDEX_DIR`, como los tests de `rag.evaluation` cambian el suyo.
+    Devuelve los rerankers que se pidieron cargar, en orden: así se ve con cuál buscó el agente.
+    """
+    monkeypatch.setattr("rag.embeddings.load_model", FakeEncoder)
+    loaded: list[str] = []
+
+    def load_reranker(name: str) -> FakeCrossEncoder:
+        loaded.append(name)
+        return FakeCrossEncoder()
+
+    monkeypatch.setattr("rag.retrieval.rerank.load_model", load_reranker)
+    chunks_file = tmp_path / "chunks.jsonl"
+    chunks_file.write_text("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in CHUNKS), encoding="utf-8")
+    index_dir = tmp_path / "index"
+    build_index(chunks_file, index_dir)
+    monkeypatch.setattr("agent.tools.INDEX_DIR", index_dir)
+    return loaded
