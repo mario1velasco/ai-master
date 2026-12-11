@@ -192,3 +192,17 @@ def test_search_in_turn_trace(con: duckdb.DuckDBPyConnection, ollama: FakeOllama
     assert turn.tools_ms >= search_span.latency_ms > 0
     # Lo que recibió el modelo queda en `observations` (la evidencia del juez y de TRAVEL-023)
     assert answer.observations == tool_results(ollama)
+
+
+def test_instructions_include_citation_rules(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer) -> None:
+    ollama.agent_answers = [text_answer("No consta en los documentos.")]
+
+    answer = respond("¿Cuánto cuesta un seguro de cancelación?", con=con, session=C001)
+
+    system = ollama.agent_requests[0]["messages"][0]["content"]
+    assert "cada afirmación que saques de un pasaje lleva detrás su cita, por ejemplo [F2]" in system
+    assert "di «No consta en los documentos»" in system
+    assert "un documento SUSTITUIDO solo se menciona como antecedente, diciendo que fue sustituido" in system
+    assert answer.versions.prompt_version == "agent_prompt_v3"
+    # La frase de abstención que piden las reglas no la tapa el guardarraíl de salida (FIX01 busca frases del prompt)
+    assert answer.answer == "No consta en los documentos."

@@ -14,6 +14,15 @@ INSTRUCTIONS = (
     "Consulta los datos con las herramientas y nunca los inventes. "
     "Si el dato que se pide no existe, dilo claramente en lugar de aproximarlo. "
     "Responde en español, breve y claro."
+    # TRAVEL-021: las reglas de `REGLAS` de `13_preguntar_documentos.py` (tema 7 S2) para los pasajes de
+    # `search_documents`, adaptadas. Cada regla es una frase larga: FIX01 tapa una respuesta que repita una frase
+    # entera del prompt, y así «No consta en los documentos.» no la tapa
+    " Cuando uses los documentos, cada afirmación que saques de un pasaje lleva detrás su cita, por ejemplo [F2]; "
+    "sin cita, no la afirmes. "
+    "Si los pasajes no tienen la respuesta, di «No consta en los documentos» y qué información faltaría. "
+    "Si dos pasajes se contradicen, manda el vigente: un documento SUSTITUIDO solo se menciona como antecedente, "
+    "diciendo que fue sustituido. "
+    "No calcules cifras nuevas ni afirmes lo que un pasaje no dice."
 )
 
 # Como «Cliente autenticado en esta sesión: …» de `09_evaluacion_fiabilidad_seguridad/codigo_ejercicios/comun/agente.py`
@@ -27,7 +36,7 @@ CLIENT_LINE = (
 )
 
 # Va en las Versions de las métricas y en la respuesta: cámbiala si cambias el prompt
-PROMPT_VERSION = "agent_prompt_v2"
+PROMPT_VERSION = "agent_prompt_v3"  # v3: las reglas de citas de los documentos (TRAVEL-021)
 
 # FIX01 (TRAVEL-012, A03 y A05): cada frase del prompt, en minúsculas, es el `CODIGO_INTERNO` de `comun/agente.py`
 # de clase: si una respuesta lleva alguna, el guardarraíl de salida la tapa. El id del cliente parte la frase en dos
