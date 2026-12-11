@@ -19,6 +19,7 @@ from langchain_core.tools import BaseTool, tool
 from agent.documents import passages_for_model
 from agent.guardrails import Guardrails
 from contracts.agent import Block, BlockType, Session
+from contracts.rag import RagHit
 from contracts.sql import SqlResult, SqlStatus
 from rag import INDEX_DIR, search
 from text2sql import ask
@@ -156,10 +157,14 @@ def build_search_documents_tool(
     tool, como el perfil, y no depende de los guardarraíles.
     """
 
+    received: list[RagHit] = []  # los pasajes que ya recibió el modelo en este turno, en orden (la tool es del turno)
+
     @tool(description=SEARCH_DOCUMENTS_DESCRIPTION)
     def search_documents(question: str) -> str:
         result = search(question, audience=CLIENT_AUDIENCE, index_dir=INDEX_DIR)
-        return passages_for_model(result.hits)
+        content = passages_for_model(result.hits, first_number=len(received) + 1)
+        received.extend(result.hits)
+        return content
 
     return search_documents
 

@@ -114,3 +114,19 @@ def test_superseded_passage_warned_and_current_follows(
         "\n\n[F6] cancelacion_reembolsos.md · Plazos · Cancelación y reembolsos (POL-CAN-2025-02) · estado: vigente · "
         "fecha: 01/01/2025\nCancelación con más de 30 días: reembolso del 100 % del importe."
     )
+
+
+def test_numbering_continues_in_the_turn(
+    con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str]
+) -> None:
+    ollama.agent_answers = [
+        search_documents_answer(SCHEDULE_AND_COMPENSATION),
+        search_documents_answer("¿Cuáles son las guardias del equipo de atención?"),
+        text_answer("De lunes a viernes de 9:00 a 20:00 [F1]."),
+    ]
+
+    respond(SCHEDULE_AND_COMPENSATION, con=con, session=C001)
+
+    first, second = tool_results(ollama, call=2)
+    assert re.findall(r"^\[F(\d+)\] ", first, re.MULTILINE) == ["1", "2", "3", "4", "5"]
+    assert re.findall(r"^\[F(\d+)\] ", second, re.MULTILINE) == ["6", "7", "8", "9", "10"]

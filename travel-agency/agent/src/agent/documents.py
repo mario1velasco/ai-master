@@ -22,6 +22,10 @@ def passage_header(number: int, hit: RagHit) -> str:
     return header
 
 
-def passages_for_model(hits: list[RagHit]) -> str:
-    """Los pasajes numerados desde `[F1]`, cada uno con su cabecera y su texto (`contexto()` de clase)."""
-    return "\n\n".join(f"{passage_header(number, hit)}\n{hit.text}" for number, hit in enumerate(hits, 1))
+def passages_for_model(hits: list[RagHit], first_number: int = 1) -> str:
+    """Los pasajes numerados desde `[F{first_number}]`, cada uno con su cabecera y su texto (`contexto()` de clase).
+
+    Desvío: en clase hay una búsqueda por pregunta y siempre se empieza en `[F1]`; aquí el modelo puede buscar varias
+    veces en el turno y cada cita tiene que señalar un solo pasaje, así que la numeración sigue.
+    """
+    return "\n\n".join(f"{passage_header(number, hit)}\n{hit.text}" for number, hit in enumerate(hits, first_number))
