@@ -57,12 +57,16 @@ def _without_data(sources: list[Source], searches: list[SearchRun]) -> bool:
 
 
 def _metrics_fields(
-    messages: list[BaseMessage], tool_messages: list[ToolMessage], runs: list[QueryDbRun], without_data: bool
+    messages: list[BaseMessage],
+    tool_messages: list[ToolMessage],
+    runs: list[QueryDbRun | SearchRun],
+    without_data: bool,
 ) -> dict[str, Any]:
     """Los totales de `AgentMetrics`, sacados de los mensajes que deja el grafo (sin contadores propios).
 
     `iterations` = llamadas al modelo del agente, como el «paso» de `agente_minimo.py`. Los tokens y `llm_ms` salen de
-    la respuesta de Ollama de cada llamada (`response_metadata`); `tools_ms`, de lo que midió cada `query_db`.
+    la respuesta de Ollama de cada llamada (`response_metadata`); `tools_ms`, de lo que midió cada `query_db` y cada
+    `search_documents`.
     """
     answers = [m for m in messages if isinstance(m, AIMessage)]
     return {
@@ -263,7 +267,7 @@ def respond(
         # Primero las de la base (como hasta ahora) y después los pasajes citados
         sources = _sources(runs) + _document_sources(answer_text, searches)
         without_data = _without_data(sources, searches)
-        fields = _metrics_fields(messages, tool_messages, runs, without_data)
+        fields = _metrics_fields(messages, tool_messages, [*runs, *searches], without_data)
         agent_span.output_text = answer_text
         agent_span.fields.update(fields | _block_counts(blocks))
 

@@ -112,6 +112,7 @@ class SearchRun:
 
     result: RagResult
     first_number: int
+    latency_ms: float  # lo que tardó `rag.search()`, para `AgentMetrics.tools_ms` (como `QueryDbRun`)
 
     def numbered(self) -> dict[int, RagHit]:
         """Cada pasaje por su número `[F#]` en el turno."""
@@ -174,11 +175,13 @@ def build_search_documents_tool(
 
     @tool(description=SEARCH_DOCUMENTS_DESCRIPTION, response_format="content_and_artifact")
     def search_documents(question: str) -> tuple[str, SearchRun]:
+        start = perf_counter()
         result = search(question, audience=CLIENT_AUDIENCE, index_dir=INDEX_DIR)
+        latency_ms = round((perf_counter() - start) * 1000, 3)
         first_number = len(received) + 1
         content = passages_for_model(result.hits, first_number=first_number)
         received.extend(result.hits)
-        return content, SearchRun(result=result, first_number=first_number)
+        return content, SearchRun(result=result, first_number=first_number, latency_ms=latency_ms)
 
     return search_documents
 

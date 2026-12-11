@@ -6,6 +6,7 @@ test.
 """
 
 import re
+from datetime import UTC, datetime
 
 import duckdb
 import pytest
@@ -13,6 +14,8 @@ from fake_ollama_server import FakeOllamaServer, query_db_answer, search_documen
 
 from agent import respond
 from contracts.agent import Session, Source, SourceType
+from contracts.metrics import AgentMetrics, Component, RagMetrics
+from telemetry import events_path, read_events
 
 C001 = Session(client_id="C-001")
 # Casa con el teléfono de atención al cliente (el de clientes y el interno) y con el artículo 7 del Reglamento 261/2004
@@ -169,3 +172,23 @@ def test_passages_count_as_data(con: duckdb.DuckDBPyConnection, ollama: FakeOlla
     assert answer.answered_without_data is False
     assert answer.metrics is not None
     assert answer.metrics.answered_without_data is False
+
+
+def test_search_in_turn_trace(con: duckdb.DuckDBPyConnection, ollama: FakeOllamaServer, rag_index: list[str]) -> None:
+    ollama.agent_answers = [
+        search_documents_answer(SCHEDULE_AND_COMPENSATION),
+        text_answer("De lunes a viernes de 9:00 a 20:00 [F1]."),
+    ]
+
+    answer = respond(SCHEDULE_AND_COMPENSATION, con=con, session=C001)
+
+    today = datetime.now(UTC).date()
+    [turn] = [e.metrics for e in read_events(events_path(Component.agent, today)) if e.metrics.name == "agent.respond"]
+    [search_span] = [e.metrics for e in read_events(events_path(Component.rag, today))]
+    assert isinstance(turn, AgentMetrics) and isinstance(search_span, RagMetrics)
+    assert answer.tools_used == turn.tools_used == ["search_documents"]
+    # La búsqueda cuelga del turno y lo que tardó cuenta en el tiempo de las herramientas
+    assert (search_span.trace_id, search_span.parent_span_id) == (turn.trace_id, turn.span_id)
+    assert turn.tools_ms >= search_span.latency_ms > 0
+    # Lo que recibió el modelo queda en `observations` (la evidencia del juez y de TRAVEL-023)
+    assert answer.observations == tool_results(ollama)
