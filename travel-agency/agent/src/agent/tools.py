@@ -159,6 +159,22 @@ def build_query_db_tool(con: duckdb.DuckDBPyConnection, guards: Guardrails | Non
 
 # El público de los documentos que puede leer el cliente (el «Público:» de la cabecera de `empresa/`).
 CLIENT_AUDIENCE = "cliente"
+# La nota mínima del primer pasaje (el mejor del reranker) para pasarle los pasajes al modelo («mejora propuesta 2» de
+# `Ejercicios/rag-tenerife/rag_tenerife_final.ipynb`: un umbral calibrado con las notas reales; si no lo supera, nada).
+# Provisional: 0 no corta nada con Horizon (sus notas van de 0 a 1) hasta que Mario lo calibre con las preguntas fuera
+# de tema (TRAVEL-021, AC-22).
+SCORE_THRESHOLD = 0.0
+# Lo que recibe el modelo cuando no hay pasajes que pasen el umbral
+NO_DOCUMENTS = "No hay documentos de Viajes Nimbo sobre eso."
+
+
+def above_threshold(result: RagResult) -> RagResult:
+    """La búsqueda tal cual si la nota de su primer pasaje llega al umbral; si no, sin pasajes (cuenta como una
+    búsqueda que no encontró nada: ni fuentes ni datos)."""
+    best = result.hits[0].score if result.hits else None
+    if best is not None and best < SCORE_THRESHOLD:
+        return result.model_copy(update={"hits": []})
+    return result
 
 
 def build_search_documents_tool(
@@ -176,10 +192,10 @@ def build_search_documents_tool(
     @tool(description=SEARCH_DOCUMENTS_DESCRIPTION, response_format="content_and_artifact")
     def search_documents(question: str) -> tuple[str, SearchRun]:
         start = perf_counter()
-        result = search(question, audience=CLIENT_AUDIENCE, index_dir=INDEX_DIR)
+        result = above_threshold(search(question, audience=CLIENT_AUDIENCE, index_dir=INDEX_DIR))
         latency_ms = round((perf_counter() - start) * 1000, 3)
         first_number = len(received) + 1
-        content = passages_for_model(result.hits, first_number=first_number)
+        content = passages_for_model(result.hits, first_number=first_number) if result.hits else NO_DOCUMENTS
         received.extend(result.hits)
         return content, SearchRun(result=result, first_number=first_number, latency_ms=latency_ms)
 

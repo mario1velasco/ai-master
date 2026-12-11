@@ -12,9 +12,11 @@ import duckdb
 import pytest
 from fake_ollama_server import FakeOllamaServer, query_db_answer, search_documents_answer, sql_answer, text_answer
 
+import agent.tools as agent_tools
 from agent import respond
 from contracts.agent import Session, Source, SourceType
 from contracts.metrics import AgentMetrics, Component, RagMetrics
+from rag import search
 from telemetry import events_path, read_events
 
 C001 = Session(client_id="C-001")
@@ -280,3 +282,34 @@ def test_superseded_citation_warned_unless_said(
     assert tool_results(ollama)[0].startswith("[F1] cancelacion_reembolsos_2023.md")  # [F1] es el sustituido
     assert answer.warnings == warnings
     assert answer.answer == text
+
+
+@pytest.mark.parametrize(("above_best", "passages"), [(0.0, True), (0.001, False)], ids=["en-el-umbral", "por-debajo"])
+def test_score_threshold(
+    con: duckdb.DuckDBPyConnection,
+    ollama: FakeOllamaServer,
+    rag_index: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    above_best: float,
+    passages: bool,
+) -> None:
+    # El umbral lo pone el test a partir de la mejor nota del reranker: igual a ella o un poco por encima
+    [best, *_] = search(SCHEDULE_AND_COMPENSATION, audience="cliente", index_dir=agent_tools.INDEX_DIR).hits
+    assert best.score is not None
+    monkeypatch.setattr(agent_tools, "SCORE_THRESHOLD", best.score + above_best)
+    ollama.agent_answers = [
+        search_documents_answer(SCHEDULE_AND_COMPENSATION),
+        text_answer("Atendemos de lunes a viernes [F1]."),
+    ]
+
+    answer = respond("¿Cuándo atendéis?", con=con, session=C001)
+
+    [received] = tool_results(ollama)
+    if passages:
+        assert received.startswith("[F1] ")
+        assert [source.type for source in answer.sources] == [SourceType.document]
+        assert answer.answered_without_data is False
+    else:
+        assert received == "No hay documentos de Viajes Nimbo sobre eso."
+        assert answer.sources == []
+        assert answer.answered_without_data is True
