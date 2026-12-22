@@ -1,0 +1,504 @@
+{
+  "name": "Ejercicio 1 · Facturas con IA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ejercicio-facturas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c977d85b-50e9-4fce-b8a4-5518f82a40f4",
+      "name": "Recibir factura",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        304
+      ],
+      "webhookId": "bdd0534f-7275-4483-93f5-8a85477ed843"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.body.texto }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "numero",
+              "description": "Número de la factura",
+              "required": true
+            },
+            {
+              "name": "proveedor",
+              "description": "Nombre o razón social del proveedor",
+              "required": true
+            },
+            {
+              "name": "cif",
+              "description": "CIF/NIF del proveedor",
+              "required": true
+            },
+            {
+              "name": "fecha",
+              "description": "Fecha de emisión (dd/mm/aaaa)",
+              "required": true
+            },
+            {
+              "name": "base",
+              "type": "number",
+              "description": "Base imponible en euros",
+              "required": true
+            },
+            {
+              "name": "iva",
+              "type": "number",
+              "description": "Cuota de IVA en euros",
+              "required": true
+            },
+            {
+              "name": "total",
+              "type": "number",
+              "description": "Importe total en euros",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "66e9b835-3aee-433b-ae18-9b884f1d94ee",
+      "name": "Extraer datos (IA)",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "90bee78c-c76a-456e-bbdd-4e993bb85e78",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        528
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1dcfadfb-6189-4526-a4fe-8a4ede13259c",
+              "leftValue": "={{ $json.output.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "f8791c32-c218-4fe4-b327-87d5a1435a33",
+              "leftValue": "={{ $json.output.cif }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d4ab5cef-27eb-41f8-836d-066d3b9ebdd8",
+      "name": "Validar",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://api:8000/proveedores/{{ $json.output.cif }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "afb64a94-4cbb-4203-acc9-2f025409f47c",
+      "name": "Consultar proveedor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        176
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EBIS API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9b7953ac-3ec5-428d-aef0-e2476f9636f9",
+                    "leftValue": "={{ $('Extraer datos (IA)').item.json.output.total }}",
+                    "rightValue": 1000,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  },
+                  {
+                    "id": "1dcdf945-6a93-47e9-a916-c87f661f24c4",
+                    "leftValue": "={{ $json.homologado }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "OK"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "revisar"
+        }
+      },
+      "id": "110d60e3-a56e-4fbb-83b7-7d080ebd6f3d",
+      "name": "Clasificar",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1040,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f7c28a8-87fc-4441-a336-539fe37193ed",
+              "name": "estado",
+              "value": "OK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "708aaef3-14b3-45cb-88e6-8ca2b6273806",
+      "name": "Estado: OK",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f9b1b0de-4054-42c3-ad61-27b6c1fa6a24",
+              "name": "estado",
+              "value": "revisar",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4a723d40-c9c4-4c96-8f19-2e78f853f654",
+      "name": "Estado: revisar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6e151ffc-fa84-4794-9fdb-957a66f2c7fe",
+              "name": "estado",
+              "value": "rechazar",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b6c618b2-9e5c-4616-a93d-49cfa8cda42c",
+      "name": "Estado: rechazar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/facturas",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ...$('Extraer datos (IA)').item.json.output, estado: $json.estado }) }}",
+        "options": {}
+      },
+      "id": "550a385f-a3e4-4464-9be1-93ee93ba75b6",
+      "name": "Registrar en la API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1520,
+        256
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EBIS API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "facturas@ebis.example",
+        "toEmail": "contabilidad@ebis.example",
+        "subject": "=Factura {{ $json.numero }} de {{ $json.proveedor }}: {{ $json.estado }}",
+        "html": "=<p>Hola equipo,</p>\n<p>Se ha registrado la factura <b>{{ $json.numero }}</b> de <b>{{ $json.proveedor }}</b> (CIF {{ $json.cif || '—' }}).</p>\n<ul>\n<li>Fecha: {{ $json.fecha }}</li>\n<li>Base: {{ $json.base }} €</li>\n<li>IVA: {{ $json.iva }} €</li>\n<li>Total: <b>{{ $json.total }} €</b></li>\n</ul>\n<p>Estado: <b>{{ $json.estado }}</b></p>\n<p>— EBIS Facturas (n8n)</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "231504e8-5886-42bc-9754-e62e15274298",
+      "name": "Notificar",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1760,
+        256
+      ],
+      "webhookId": "3e13bb2d-23e5-491e-9427-fb826b9d47c8",
+      "credentials": {
+        "smtp": {
+          "name": "SMTP Mailpit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true, \"numero\": $('Registrar en la API').item.json.numero, \"estado\": $('Registrar en la API').item.json.estado } }}",
+        "options": {}
+      },
+      "id": "e88d5d97-93a5-4111-b710-ab1785035098",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2000,
+        256
+      ]
+    }
+  ],
+  "connections": {
+    "Recibir factura": {
+      "main": [
+        [
+          {
+            "node": "Extraer datos (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extraer datos (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer datos (IA)": {
+      "main": [
+        [
+          {
+            "node": "Validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar": {
+      "main": [
+        [
+          {
+            "node": "Consultar proveedor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Estado: rechazar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar proveedor": {
+      "main": [
+        [
+          {
+            "node": "Clasificar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar": {
+      "main": [
+        [
+          {
+            "node": "Estado: OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Estado: revisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estado: OK": {
+      "main": [
+        [
+          {
+            "node": "Registrar en la API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estado: revisar": {
+      "main": [
+        [
+          {
+            "node": "Registrar en la API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estado: rechazar": {
+      "main": [
+        [
+          {
+            "node": "Registrar en la API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar en la API": {
+      "main": [
+        [
+          {
+            "node": "Notificar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
