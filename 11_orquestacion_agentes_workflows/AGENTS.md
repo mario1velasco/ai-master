@@ -26,6 +26,7 @@ La sesión 2 pasa del lienzo al código con el mismo caso, ahora en **lote noctu
   - `practicas/`: los enunciados `2_pipeline_prefect.pdf` (Ejercicio 2: desplegar Prefect y completar `mi_lote.py` y `mi_deployment.py`) y `3_colas_celery.pdf` (Ejercicio 3: escalar workers, matar uno con ack temprano y tardío, y un chord; no se escribe código), y el entorno `ebis-pipelines/` + `ebis-facturas/` (ver «El entorno de código (sesión 2)»). Los enunciados no tienen `.md`.
   - `explicacion.md`: explicación didáctica de la sesión y de los ejercicios 2 y 3.
   - `comandos-ejercicio-2.md`: chuleta con todos los comandos del Ejercicio 2, en orden, y en cada parte hecha el código escrito, qué hace y lo que salió «en mi máquina». Incluye cómo arrancar Docker Desktop en la máquina de Mario (solo hay Docker Desktop, sin servicio `docker` del sistema) y el arreglo si no arranca por falta de *watches* de inotify (VS Code los agota).
+  - `comandos-ejercicio-3.md`: chuleta del Ejercicio 3 (Celery), con bloques listos para pegar (cada uno con su `cd`), y en cada parte hecha qué hace y lo que salió «en mi máquina» (escalar 1→3 workers, ack temprano/tardío, chord). Incluye un comando para medir el último lote con el resumen del tablero (`localhost:8090/estado`) y el aviso de que el tablero pinta en rojo «perdida» también las casillas que con ack tardío solo están esperando.
 - `clase_03_orquestar_agentes_claude_agent_sdk/`: material de la sesión 3 (PDF de teoría, `Practica_4/` y `Practica_5/`), aún sin documentar aquí.
 
 ## El entorno de código (sesión 1)
