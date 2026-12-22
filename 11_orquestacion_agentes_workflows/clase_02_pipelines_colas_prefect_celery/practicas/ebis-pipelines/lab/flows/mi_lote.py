@@ -92,14 +92,25 @@ def mi_lote(n: int = 10, reintentos: int = 0, cache: bool = False, cambiar: int 
     coste_inicial = llm.coste_usd()
     extraer = extraer_factura
 
-    # Parte 3 · Reintentos: escribe aquí extraer = extraer.with_options(...)
+    # Parte 3 · Reintentos: copia de la task con otras opciones, sin tocar su código
+    extraer = extraer.with_options(
+        retries=reintentos,
+        retry_delay_seconds=exponential_backoff(backoff_factor=1),   # 1, 2, 4, 8 s
+    )
 
+    # Parte 4 · Caché: clave = argumentos + código de la task
+    if cache:
+        extraer = extraer.with_options(
+            cache_policy=INPUTS + TASK_SOURCE,
+            cache_expiration=timedelta(days=1),
+        )
 
-    # Parte 4 · Caché: escribe aquí if cache: ...
-
-
-    # Parte 2 · El pipeline: escribe aquí las cinco líneas y borra la siguiente
-    resumen = {}
+    # Parte 2 · El pipeline
+    textos = leer_lote(n, cambiar)
+    facturas = extraer.map(textos)          # fan-out: una task run por factura
+    validadas = validar.map(facturas)
+    altas = registrar.map(validadas)
+    resumen = informe(validadas.result(), altas.result(), llm.coste_usd() - coste_inicial)
 
     print(f"Lote terminado: {resumen} · coste LLM {llm.coste_usd() - coste_inicial:.4f} $")
     return resumen
