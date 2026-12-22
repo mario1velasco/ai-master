@@ -1,0 +1,99 @@
+# Tema 11 · Sesión 2 · Pipelines de datos (Prefect) y colas (Celery)
+# La clave de OpenAI se lee del fichero .env (copiar .env.example como .env)
+name: ebis-s2
+
+services:
+  prefect-server:                       # API + interfaz web de Prefect
+    image: prefecthq/prefect:3.9.6-python3.12
+    command: prefect server start --host 0.0.0.0
+    ports: ["4200:4200"]
+    environment:
+      PREFECT_UI_API_URL: http://localhost:4200/api
+      PREFECT_SERVER_UI_V2_ENABLED: "true"
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+    volumes:
+      - prefect_data:/root/.prefect
+
+  redis:                                # broker y resultados de Celery, contadores del LLM
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  api:                                  # EBIS Facturas API (la de la sesión 1, en ../ebis-facturas)
+    image: ebis-facturas-api
+    build: ../ebis-facturas
+    ports: ["8000:8000"]
+    environment:
+      EBIS_API_KEY: ebis-demo-2026
+
+  lab:                                  # donde ejecutamos los flows y los scripts
+    image: ebis-s2-lab
+    build: ./lab
+    working_dir: /lab
+    command: sleep infinity
+    volumes:
+      - ./lab:/lab
+      - lab_home:/root/.prefect         # aquí vive la caché de resultados de Prefect
+    environment:
+      PREFECT_API_URL: http://prefect-server:4200/api
+      REDIS_URL: redis://redis:6379
+      API_URL: http://api:8000
+      EBIS_API_KEY: ebis-demo-2026
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
+      PRECIO_ENTRADA_USD: ${PRECIO_ENTRADA_USD:-0.75}
+      PRECIO_SALIDA_USD: ${PRECIO_SALIDA_USD:-4.50}
+      TZ: Europe/Madrid
+      PYTHONUNBUFFERED: "1"
+    depends_on: [prefect-server, redis, api]
+
+  worker:                               # workers de Celery (escalar con --scale worker=N)
+    image: ebis-s2-lab
+    build: ./lab
+    working_dir: /lab/cola
+    command: celery -A tareas worker -l INFO -c ${WORKER_C:-1} -E
+    volumes:
+      - ./lab:/lab
+    environment:
+      REDIS_URL: redis://redis:6379
+      API_URL: http://api:8000
+      EBIS_API_KEY: ebis-demo-2026
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
+      PRECIO_ENTRADA_USD: ${PRECIO_ENTRADA_USD:-0.75}
+      PRECIO_SALIDA_USD: ${PRECIO_SALIDA_USD:-4.50}
+      ACKS_LATE: ${ACKS_LATE:-0}
+      TZ: Europe/Madrid
+      PYTHONUNBUFFERED: "1"
+    depends_on: [redis]
+
+  flower:                               # monitor web de Celery
+    image: ebis-s2-lab
+    build: ./lab
+    working_dir: /lab/cola
+    command: celery -A tareas flower --port=5555 --purge_offline_workers=10
+    ports: ["5555:5555"]
+    volumes:
+      - ./lab:/lab
+    environment:
+      REDIS_URL: redis://redis:6379
+      TZ: Europe/Madrid
+    depends_on: [redis]
+
+  tablero:                              # tablero visual de la cola (casillas por worker)
+    image: ebis-s2-lab
+    build: ./lab
+    command: python /lab/tablero/servidor.py
+    ports: ["8090:8090"]
+    volumes:
+      - ./lab:/lab
+    environment:
+      REDIS_URL: redis://redis:6379
+      TZ: Europe/Madrid
+      PYTHONUNBUFFERED: "1"
+    depends_on: [redis]
+
+volumes:
+  prefect_data: {}
+  lab_home: {}

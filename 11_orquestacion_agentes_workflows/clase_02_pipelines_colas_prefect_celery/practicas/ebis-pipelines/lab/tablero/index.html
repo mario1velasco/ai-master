@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Tablero de tareas · Celery</title>
+<style>
+  :root{--marino:#01415B;--turq:#3298B3;--gris:#EDF3F5;--borde:#C3CDD2}
+  body{margin:0;font-family:Roboto,"Segoe UI",Arial,sans-serif;background:#F7FAFB;color:var(--marino)}
+  header{background:var(--marino);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:18px}
+  header h1{font-size:22px;margin:0;font-weight:600} header span{opacity:.75;font-size:14px}
+  main{display:grid;grid-template-columns:1fr 300px;gap:24px;padding:22px 28px}
+  .kpis{display:flex;gap:12px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:10px 16px;min-width:110px}
+  .kpi b{display:block;font-size:30px} .kpi small{color:#6B7B85;font-size:13px}
+  .kpi.rojo b{color:#C0504D} .kpi.ambar b{color:#D98E04}
+  #rejilla{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+  .c{aspect-ratio:1.5;border-radius:8px;background:var(--gris);border:2px solid var(--borde);position:relative;
+     display:flex;align-items:center;justify-content:center;font-size:13px;color:#6B7B85;transition:background .25s}
+  .c.hecha{color:#fff;border-color:transparent;font-weight:600}
+  .c.proceso{border-style:dashed;animation:lat .8s infinite alternate}
+  .c.perdida{background:repeating-linear-gradient(45deg,#FBECEA,#FBECEA 6px,#F3D3D0 6px,#F3D3D0 12px);border-color:#C0504D;color:#C0504D;font-weight:700}
+  .c .x2{position:absolute;top:-8px;right:-8px;background:#D98E04;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;font-weight:700}
+  @keyframes lat{from{opacity:1}to{opacity:.45}}
+  aside .caja{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  aside h3{margin:0 0 10px;font-size:15px}
+  .w{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+  .w i{width:16px;height:16px;border-radius:4px;display:inline-block}
+  #informe{border-left:5px solid #2E9E6B;background:#E7F5EE} #informe td{padding:3px 6px;font-size:14px}
+  .vacio{color:#6B7B85;font-size:14px}
+</style></head>
+<body>
+<header><h1>Tablero de tareas · Celery</h1><span>una casilla = una tarea · color = worker que la procesó</span></header>
+<main>
+ <section>
+  <div class="kpis">
+   <div class="kpi"><b id="t">0,0 s</b><small>tiempo</small></div>
+   <div class="kpi"><b id="h">0/0</b><small>hechas</small></div>
+   <div class="kpi"><b id="q">0</b><small>en cola</small></div>
+   <div class="kpi rojo"><b id="p">0</b><small>perdidas</small></div>
+   <div class="kpi ambar"><b id="r">0</b><small>ejecutadas ×2</small></div>
+  </div>
+  <div id="rejilla"></div>
+ </section>
+ <aside>
+  <div class="caja"><h3>Workers</h3><div id="workers" class="vacio">Sin actividad</div></div>
+  <div class="caja" id="informe"><h3>Informe (chord)</h3><div id="inf" class="vacio">Se genera cuando terminan todas las tareas</div></div>
+ </aside>
+</main>
+<script>
+const COL=["#3298B3","#2E9E6B","#D98E04","#8E6BBF","#C0504D","#01415B","#5B8C2A","#B5487A"];
+const fmt=x=>x.toLocaleString("es-ES",{minimumFractionDigits:1,maximumFractionDigits:1});
+async function tick(){
+  let s; try{s=await (await fetch("/estado")).json()}catch(e){return}
+  const g=document.getElementById("rejilla");
+  if(!s.n){g.innerHTML='<p class="vacio">Lanza un lote: python scripts/lanzar.py 60</p>';return}
+  const color=w=>COL[s.workers.indexOf(w)%COL.length];
+  g.innerHTML=s.casillas.map((c,i)=>{
+    const st=c.estado==="hecha"?`background:${color(c.worker)}`:(c.estado==="proceso"?`border-color:${color(c.worker)}`:"");
+    const txt=c.estado==="perdida"?"perdida":(i+1);
+    return `<div class="c ${c.estado}" style="${st}">${txt}${c.ej>1?'<span class="x2">×'+c.ej+'</span>':''}</div>`}).join("");
+  document.getElementById("t").textContent=fmt(s.segundos)+" s";
+  document.getElementById("h").textContent=s.hechas+"/"+s.n;
+  document.getElementById("q").textContent=s.en_cola;
+  document.getElementById("p").textContent=s.perdidas;
+  document.getElementById("r").textContent=s.repetidas;
+  document.getElementById("workers").innerHTML=s.workers.length?s.workers.map((w,k)=>{
+    const n=s.casillas.filter(c=>c.worker===w&&c.estado==="hecha").length;
+    return `<div class="w"><i style="background:${COL[k%COL.length]}"></i>Worker ${k+1} <span class="vacio">(${w.slice(0,12)})</span> · <b>${n}</b></div>`}).join(""):"Sin actividad";
+  const inf=s.informe;
+  document.getElementById("inf").innerHTML=inf&&inf.facturas?`<table>
+   <tr><td>Facturas</td><td><b>${inf.facturas}</b></td></tr>
+   <tr><td>Importe total</td><td><b>${Number(inf.importe_total).toLocaleString("es-ES",{minimumFractionDigits:2})} €</b></td></tr>
+   <tr><td>OK / revisar</td><td><b>${inf.ok} / ${inf.revisar}</b></td></tr>
+   <tr><td>Generado a las</td><td>${inf.hora}</td></tr></table>`:'Se genera cuando terminan todas las tareas';
+}
+setInterval(tick,400);tick();
+</script></body></html>
