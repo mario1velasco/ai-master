@@ -43,3 +43,9 @@ Fallos que ya han ocurrido al usar esta skill, su causa y cómo se evitan. Añad
 - **Causa:** `MIN_PAGE_CHARS = 25`: una página con menos caracteres se trata como escaneada. Las portadillas de sección de una presentación pueden quedar por debajo.
 - **Solución:** no se cambió el umbral (protege de páginas escaneadas con solo el número de página); se transcribió la página con img-to-text y se insertó con su bloque, como manda el flujo. Cuesta un minuto.
 - **Prevención:** si la vista de página muestra que el texto ya está en `bruto.md`, transcríbela igualmente (es corta) y quita del texto de alrededor la copia de `bruto.md`, que saldrá como QUITADO.
+
+## «<palabra>» de un PDF desaparecía de bruto.md y daba FALLO por palabra añadida (2026-12-22)
+- **Síntoma:** al pasar a Markdown las diapositivas del tema 11 sesión 2, `check_markdown.py` daba `FALLO: 1 palabra(s) añadidas: cola` en un bloque de código que copiaba literalmente `"<ruta.del.módulo>.<función>": {"queue": "<cola>"}`.
+- **Causa:** markitdown deja el texto del PDF sin escapar; en `bruto.md`, `<cola>` tiene forma de etiqueta HTML y markdown-it lo convierte en `html_inline`, que `inline_text` (en `scripts/_md.py`) cambiaba por un espacio. La palabra se perdía en la referencia, y la copia fiel en `final.md` (dentro de un bloque de código) parecía añadida. `<función>` no fallaba porque con tilde no es un nombre de etiqueta válido.
+- **Solución:** `scripts/_md.py`: `inline_text` solo descarta las etiquetas HTML reales (`HTML_TAGS`: `br`, `b`, `span`…) y los comentarios; cualquier otra `<palabra>` cuenta como texto (`FAKE_TAG`).
+- **Prevención:** si un FALLO de palabra añadida señala algo entre `<` y `>`, mira si en `bruto.md` estaba sin escapar; no lo quites de `final.md` si está en el original.

@@ -48,8 +48,23 @@ def inline_text(token, soft: str = " ") -> str:
         elif c.type == "image":
             out.append(c.content)
         elif c.type == "html_inline":
-            out.append(" ")  # <br>, comentarios…: separan palabras pero no aportan texto
+            m = FAKE_TAG.fullmatch(c.content.strip())
+            if m and m.group(1).lower() not in HTML_TAGS:
+                out.append(c.content)  # «<cola>» copiado de un PDF: es texto, no una etiqueta HTML
+            else:
+                out.append(" ")  # <br>, comentarios…: separan palabras pero no aportan texto
     return "".join(out)
+
+
+# Etiquetas HTML reales que pueden aparecer en un .md; cualquier otra «<palabra>» viene del texto del original
+# (marcadores de plantilla como "<cola>" en código copiado de un PDF) y sus palabras cuentan.
+HTML_TAGS = {
+    "a", "abbr", "b", "big", "blockquote", "br", "center", "code", "dd", "del", "details", "div", "dl", "dt", "em",
+    "font", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "ins", "kbd", "li", "mark", "ol", "p", "pre", "q",
+    "s", "small", "span", "strike", "strong", "sub", "summary", "sup", "table", "tbody", "td", "th", "thead", "tr",
+    "tt", "u", "ul", "var", "wbr",
+}
+FAKE_TAG = re.compile(r"</?\s*([A-Za-z][A-Za-z0-9-]*)\s*/?>")
 
 
 def visible_blocks(md_text: str, list_numbers: bool = True) -> List[str]:
