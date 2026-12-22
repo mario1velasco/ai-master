@@ -1,0 +1,15 @@
+[project]
+name = "ebis-agentes"
+version = "0.1.0"
+description = "EBIS · Tema 11 · Sesión 3 · Orquestar agentes con Claude Code y el Claude Agent SDK"
+requires-python = ">=3.12"
+dependencies = [
+    "claude-agent-sdk==0.2.190",
+    "rich==15.0.0",
+    "pytest==9.2.0",
+    "fastapi==0.168.0",
+    "uvicorn==0.56.0",
+]
+
+[tool.uv]
+package = false

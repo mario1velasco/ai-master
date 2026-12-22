@@ -1,0 +1,47 @@
+{
+  "tarea": "Informe de facturación por proveedor: GET /informes/proveedores",
+  "resumen": "La agregación y el maestro de proveedores son independientes y se hacen a la vez; el README sale del contrato. El endpoint los une cuando existen.",
+  "verificacion_final": "uv run pytest -q",
+  "subtareas": [
+    {
+      "id": "S1",
+      "titulo": "Agregación por proveedor",
+      "modelo": "haiku",
+      "depende_de": [],
+      "objetivo": "Crea src/ebis_facturas_api/agregados.py con def totales_por_proveedor(facturas: list[Factura]) -> list[dict]. Agrupa por cif. Cada dict tiene cif (str), proveedor (str: el nombre de la primera factura de ese cif en la lista), num_facturas (int) e importe_total (Decimal, suma de total). Orden: importe_total descendente y, a igualdad, cif ascendente. Lista vacía: []. Función pura: no importa db ni main. Crea tests/test_agregados.py con al menos 4 tests (vacía, un proveedor con dos facturas, orden por importe, empate por cif).",
+      "ficheros_permitidos": ["src/ebis_facturas_api/agregados.py", "tests/test_agregados.py"],
+      "contexto_minimo": ["src/ebis_facturas_api/models.py"],
+      "criterio_hecho": "uv run pytest -q tests/test_agregados.py"
+    },
+    {
+      "id": "S2",
+      "titulo": "Maestro de proveedores completo",
+      "modelo": "haiku",
+      "depende_de": [],
+      "objetivo": "Añade a src/ebis_facturas_api/db.py la función def proveedores() -> dict[str, Proveedor]: todo el maestro, indexado por CIF, con homologado como bool (igual que la función proveedor existente). No cambies ninguna otra función. Crea tests/test_db_proveedores.py con al menos 3 tests usando una base temporal con la variable de entorno EBIS_DB y db.inicializar() (cuatro proveedores iniciales, B99887766 no homologado, valores bool).",
+      "ficheros_permitidos": ["src/ebis_facturas_api/db.py", "tests/test_db_proveedores.py"],
+      "contexto_minimo": ["src/ebis_facturas_api/db.py"],
+      "criterio_hecho": "uv run pytest -q tests/test_db_proveedores.py tests/test_api.py"
+    },
+    {
+      "id": "S3",
+      "titulo": "Endpoint GET /informes/proveedores",
+      "modelo": "haiku",
+      "depende_de": ["S1", "S2"],
+      "objetivo": "En models.py añade class TotalProveedor(BaseModel) con cif: str, proveedor: str, num_facturas: int, importe_total: Importe y homologado: bool | None. En main.py añade GET /informes/proveedores con parámetro opcional estado: Estado | None, protegido como el resto (dependencies=protegido) y con tags=[\"informes\"], que devuelve list[TotalProveedor]: llama a db.listar(estado), a totales_por_proveedor (de .agregados) y a db.proveedores(). Si el cif está en el maestro, proveedor es el nombre del maestro y homologado su valor; si no, homologado es None. Crea tests/test_informe_proveedores.py (copia el fixture client y CLAVE de tests/test_api.py) con: 401 sin clave, lista vacía, dos proveedores ordenados por importe, proveedor fuera del maestro con homologado null, filtro por estado.",
+      "ficheros_permitidos": ["src/ebis_facturas_api/models.py", "src/ebis_facturas_api/main.py", "tests/test_informe_proveedores.py"],
+      "contexto_minimo": ["src/ebis_facturas_api/main.py", "src/ebis_facturas_api/models.py", "tests/test_api.py"],
+      "criterio_hecho": "uv run pytest -q"
+    },
+    {
+      "id": "S4",
+      "titulo": "Documentación del endpoint",
+      "modelo": "haiku",
+      "depende_de": [],
+      "objetivo": "En README.md añade a la tabla de rutas la fila GET /informes/proveedores (totales por proveedor; filtro opcional estado) y, al final, una sección breve 'Informe por proveedor' con un ejemplo de curl con la cabecera X-API-Key y un ejemplo de respuesta JSON de dos elementos (cif, proveedor, num_facturas, importe_total, homologado). No cambies nada más.",
+      "ficheros_permitidos": ["README.md"],
+      "contexto_minimo": ["README.md"],
+      "criterio_hecho": "grep -q '/informes/proveedores' README.md"
+    }
+  ]
+}

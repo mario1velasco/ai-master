@@ -1,0 +1,6 @@
+# Linter y formato estrictos: los usa scripts/gate.sh
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>EBIS Agents · Cuentas</title>
+<style>
+ body{margin:0;font-family:Roboto,"Segoe UI",Arial,sans-serif;background:#F4F7F8;color:#22313A}
+ header{background:#01415B;color:#fff;padding:0 28px;display:flex;align-items:center;gap:16px;height:58px}
+ header h1{font-size:20px;margin:0;font-weight:600} header a{color:#fff;opacity:.85;text-decoration:none;font-size:14px;margin-left:auto} header a:hover{opacity:1}
+ main{max-width:920px;margin:0 auto;padding:26px 28px 60px}
+ .intro h1{font-size:24px;color:#01415B;margin:0 0 6px} .intro p{font-size:15px;color:#40525C;margin:0 0 22px;line-height:1.5}
+ .paso{display:flex;gap:16px;margin-bottom:26px} .num{flex:none;width:34px;height:34px;border-radius:50%;background:#3298B3;color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:2px}
+ .paso:nth-of-type(2) .num{background:#2B7D99} .paso:nth-of-type(3) .num{background:#22627E} .paso:nth-of-type(4) .num{background:#01415B}
+ .cuerpo{flex:1;min-width:0} h2{font-size:17px;color:#01415B;margin:4px 0 6px} .cuerpo p{font-size:14px;color:#40525C;margin:0 0 10px;line-height:1.5}
+ code{font-family:Consolas,"JetBrains Mono",monospace;font-size:13px;background:#E8F4F8;color:#22627E;padding:1px 5px;border-radius:4px}
+ .win{background:#1E1E1E;border-radius:8px;overflow:hidden} .win .barra{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#252526}
+ .win .barra i{width:11px;height:11px;border-radius:50%;display:inline-block} .win .barra span{color:#8C9AA1;font-size:12px;margin-left:8px;font-family:Consolas,monospace}
+ pre{margin:0;font-variant-ligatures:none;padding:12px 16px;font-family:Consolas,"JetBrains Mono",monospace;font-size:13.5px;line-height:1.55;color:#D4D4D4;overflow-x:auto}
+ /* VS Code Dark+ */
+ .k,.kn,.kd,.kr,.ow{color:#C586C0} .kc,.bp{color:#569CD6} .s,.s1,.s2,.sa,.se,.si,.sh{color:#CE9178} .c,.c1,.ch,.cm{color:#6A9955}
+ .nf,.fm{color:#DCDCAA} .nc,.nn{color:#4EC9B0} .m,.mi,.mf{color:#B5CEA8} .nb{color:#DCDCAA} .n,.nv{color:#9CDCFE} .o,.p{color:#D4D4D4} .nt{color:#569CD6}
+ .nota{background:#FDF3E1;border-left:4px solid #D98E04;border-radius:6px;padding:14px 18px;font-size:14px;color:#40525C;line-height:1.55}
+ .nota b{color:#01415B} .nota ul{margin:6px 0 0;padding-left:18px}
+</style></head><body>
+<header><h1>EBIS Agents</h1><a href="/">← Volver al panel</a></header>
+<main>
+ <div class="intro"><h1>Cómo funcionan las cuentas</h1>
+ <p>Cada agente es un Claude Code independiente, y Claude Code usa la credencial que encuentra en su entorno. Si le damos a cada agente un entorno distinto, cada uno trabaja con una cuenta distinta.</p></div>
+ <section class="paso"><div class="num">1</div><div class="cuerpo"><h2>Una carpeta de configuración por cuenta</h2><p>Claude Code guarda el inicio de sesión en su carpeta de configuración. Si cambiamos la carpeta con <code>CLAUDE_CONFIG_DIR</code>, cada una tiene su propia cuenta. Se hace una sola vez.</p>
+<div class="win"><div class="barra"><i style="background:#E06C75"></i><i style="background:#E5C07B"></i><i style="background:#98C379"></i><span>terminal</span></div><pre><span class="c1"># La cuenta personal es la de siempre: el /login que ya hicimos en Claude Code</span>
+<span class="c1"># Para otra cuenta, una sola vez: Claude Code con otra carpeta y /login</span>
+<span class="nv">CLAUDE_CONFIG_DIR</span><span class="o">=</span>~/.claude-trabajo<span class="w"> </span>claude<span class="w">      </span><span class="c1"># /login con la cuenta del trabajo</span>
+
+<span class="c1"># La cuenta de API no necesita login: su clave va en el .env</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"EBIS_API_KEY=..."</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>.env
+</pre></div></div></section>
+<section class="paso"><div class="num">2</div><div class="cuerpo"><h2>Cada agente arranca con su cuenta</h2><p>El SDK lanza un Claude Code por agente. Con <code>env</code> le pasamos las variables de entorno de ese proceso, y con ellas, la cuenta.</p>
+<div class="win"><div class="barra"><i style="background:#E06C75"></i><i style="background:#E5C07B"></i><i style="background:#98C379"></i><span>ebis_agents.py</span></div><pre><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">claude_agent_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClaudeAgentOptions</span><span class="p">,</span> <span class="n">ClaudeSDKClient</span>
+
+<span class="n">CUENTAS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"personal"</span><span class="p">:</span> <span class="p">{},</span>                    <span class="c1"># sin cambios: la sesión de esta máquina</span>
+    <span class="s2">"trabajo"</span><span class="p">:</span>  <span class="p">{</span><span class="s2">"CLAUDE_CONFIG_DIR"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="o">.</span><span class="n">home</span><span class="p">()</span> <span class="o">/</span> <span class="s2">".claude-trabajo"</span><span class="p">)},</span>
+    <span class="s2">"api"</span><span class="p">:</span>      <span class="p">{</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"EBIS_API_KEY"</span><span class="p">]},</span>
+<span class="p">}</span>
+
+<span class="n">opciones</span> <span class="o">=</span> <span class="n">ClaudeAgentOptions</span><span class="p">(</span>
+    <span class="n">cwd</span><span class="o">=</span><span class="s2">"../ebis-repo"</span><span class="p">,</span>
+    <span class="n">env</span><span class="o">=</span><span class="n">CUENTAS</span><span class="p">[</span><span class="s2">"trabajo"</span><span class="p">],</span>            <span class="c1"># este agente usa la cuenta del trabajo</span>
+<span class="p">)</span>
+<span class="k">async</span> <span class="k">with</span> <span class="n">ClaudeSDKClient</span><span class="p">(</span><span class="n">options</span><span class="o">=</span><span class="n">opciones</span><span class="p">)</span> <span class="k">as</span> <span class="n">agente</span><span class="p">:</span>
+    <span class="k">await</span> <span class="n">agente</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Revisa la seguridad del repositorio"</span><span class="p">)</span>
+</pre></div></div></section>
+<section class="paso"><div class="num">3</div><div class="cuerpo"><h2>Saber cuánto lleva gastado cada cuenta</h2><p>Al conectar, <code>get_server_info()</code> dice con qué cuenta ha entrado Claude Code (por ejemplo, «Claude Max»). Mientras el agente trabaja, el SDK nos manda mensajes y dos nos interesan: <code>RateLimitEvent</code>, que llega con la primera respuesta de cada sesión (y cuando cambia el estado) con el uso de las ventanas de 5 horas y 7 días, y <code>ResultMessage</code>, que trae el coste al terminar.</p>
+<div class="win"><div class="barra"><i style="background:#E06C75"></i><i style="background:#E5C07B"></i><i style="background:#98C379"></i><span>ebis_agents.py</span></div><pre><span class="kn">from</span><span class="w"> </span><span class="nn">claude_agent_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">RateLimitEvent</span><span class="p">,</span> <span class="n">ResultMessage</span>
+
+<span class="n">info</span> <span class="o">=</span> <span class="k">await</span> <span class="n">agente</span><span class="o">.</span><span class="n">get_server_info</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"account"</span><span class="p">][</span><span class="s2">"subscriptionType"</span><span class="p">])</span>  <span class="c1"># «Claude Max», «Claude Pro»…</span>
+
+<span class="n">uso</span> <span class="o">=</span> <span class="p">{}</span>      <span class="c1"># cuenta → % de su ventana de 5 h (0 a 1)</span>
+<span class="n">coste</span> <span class="o">=</span> <span class="p">{}</span>    <span class="c1"># agente → dólares de su sesión</span>
+
+<span class="k">async</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">agente</span><span class="o">.</span><span class="n">receive_response</span><span class="p">():</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">RateLimitEvent</span><span class="p">):</span>
+        <span class="n">ventanas</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">rate_limit_info</span><span class="o">.</span><span class="n">raw</span><span class="p">[</span><span class="s2">"unifiedWindows"</span><span class="p">]</span>
+        <span class="n">cinco_h</span> <span class="o">=</span> <span class="n">ventanas</span><span class="p">[</span><span class="s2">"five_hour"</span><span class="p">]</span>    <span class="c1"># {"utilization": 0.17, "resetsAt": 1797196800, "status": "allowed"}</span>
+        <span class="n">uso</span><span class="p">[</span><span class="n">cuenta</span><span class="p">]</span> <span class="o">=</span> <span class="n">cinco_h</span><span class="p">[</span><span class="s2">"utilization"</span><span class="p">]</span>
+        <span class="n">semana</span> <span class="o">=</span> <span class="n">ventanas</span><span class="p">[</span><span class="s2">"seven_day"</span><span class="p">][</span><span class="s2">"utilization"</span><span class="p">]</span>   <span class="c1"># 0.03</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">ResultMessage</span><span class="p">):</span>
+        <span class="n">coste</span><span class="p">[</span><span class="n">agente_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">total_cost_usd</span>
+</pre></div></div></section>
+<section class="paso"><div class="num">4</div><div class="cuerpo"><h2>Rotar: el siguiente agente, con la siguiente cuenta</h2><p>Antes de lanzar un agente elegimos la primera cuenta que no esté cerca de su límite. Si una se agota a mitad de tarea, relanzamos esa tarea con la siguiente.</p>
+<div class="win"><div class="barra"><i style="background:#E06C75"></i><i style="background:#E5C07B"></i><i style="background:#98C379"></i><span>ebis_agents.py</span></div><pre><span class="n">LIMITE</span> <span class="o">=</span> <span class="mf">0.90</span>
+<span class="n">ORDEN</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"personal"</span><span class="p">,</span> <span class="s2">"trabajo"</span><span class="p">,</span> <span class="s2">"api"</span><span class="p">]</span>     <span class="c1"># la de API, la última: es la que se paga</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">elegir_cuenta</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">cuenta</span> <span class="ow">in</span> <span class="n">ORDEN</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">cuenta</span> <span class="o">==</span> <span class="s2">"api"</span> <span class="ow">or</span> <span class="n">uso</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cuenta</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">LIMITE</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">cuenta</span>
+
+<span class="n">opciones</span> <span class="o">=</span> <span class="n">ClaudeAgentOptions</span><span class="p">(</span><span class="n">cwd</span><span class="o">=</span><span class="s2">"../ebis-repo"</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">CUENTAS</span><span class="p">[</span><span class="n">elegir_cuenta</span><span class="p">()])</span>
+</pre></div></div></section>
+ <div class="nota"><b>Lo que da el SDK y lo que no</b><ul>
+  <li>Sí: elegir la cuenta de cada agente, saber el coste de cada sesión y el uso de la suscripción (5 horas y 7 días) con la hora a la que se reinicia.</li>
+  <li>El uso llega con la primera respuesta de cada sesión, no en cada mensaje: la barra enseña el último dato y se refresca cada vez que arranca un agente.</li>
+  <li>Una sesión no cambia de cuenta por el camino: es el siguiente agente el que arranca con otra.</li></ul></div>
+</main></body></html>
