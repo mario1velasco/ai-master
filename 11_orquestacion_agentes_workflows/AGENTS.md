@@ -8,6 +8,8 @@ El tema pasa de construir **un agente** a **coordinar varios servicios** para au
 
 Caso de la sesión 1: **EBIS Facturas**. Un departamento de contabilidad recibe facturas como texto libre; un workflow las recibe por webhook, extrae los datos con un LLM, las valida y clasifica con reglas (OK, revisar o rechazar), las registra en una API que hace de ERP y avisa por email.
 
+La sesión 2 pasa del lienzo al código con el mismo caso, ahora en **lote nocturno** (40 facturas cada noche): pipelines y DAG con **Prefect** (flows, tasks, `.submit()`, `.map()`, reintentos, caché, artifacts, deployments y automations) y colas de tareas con **Celery** sobre **Redis** (workers, Flower, ack temprano y tardío, idempotencia, `rate_limit`, chord). Idea de la sesión: «Prefect cuando importa el proceso; Celery cuando importa el caudal».
+
 ## Estructura de la carpeta
 
 - `clase_01_workflow_n8n/`: sesión 1 — workflows multiservicio con n8n: de un script a un workflow, los cinco disparadores (manual, programado, webhook, sondeo y otro workflow), qué es orquestar y qué es una iPaaS (Zapier, Make, n8n), los niveles de autonomía del 0 (reglas) al 4 (agente orquestador), n8n con Docker Compose, nodos, items, expresiones, credenciales y ejecuciones, el workflow de facturas con IA nodo a nodo, robustez (reintentos, Error Workflow, sub-workflows, informe diario), nodos de IA y AI Agent, y los límites de n8n. Tiene:
@@ -19,7 +21,12 @@ Caso de la sesión 1: **EBIS Facturas**. Un departamento de contabilidad recibe 
   - `explicacion-11.md`: explicación didáctica de la sesión (automatizar procesos, niveles de autonomía, n8n por dentro, el tutorial de facturas, robustez y límites, y los dos ejercicios).
   - Cada PDF tiene al lado su `.md` con el mismo nombre, pasado con la skill any-to-any (mismo texto; en las diapositivas se quitaron los pies `www.ebiseducation.com` y el texto de las capturas y diagramas no está: van como comentario `<!-- imagen: … -->`).
 
-Las siguientes sesiones irán en carpetas `clase_NN_…/` cuando se den.
+- `clase_02_pipelines_colas_prefect_celery/`: sesión 2 — pipelines de datos (ETL/ELT, batch y streaming), grafos y DAG (orden topológico, niveles, ruta crítica, DAG estático y dinámico), Prefect (flows, tasks, estados, futures, `.map()`, arquitectura servidor/código), el tutorial del lote de facturas (reintentos con espera exponencial, caché `INPUTS + TASK_SOURCE`, artifacts, deployments con `serve` o work pool + worker, eventos y automations), Celery (productor/cola/consumidor, broker, result backend, concurrencia `-c`, Flower, routing por colas, beat, patrón API + cola) y robustez (ack temprano y tardío, garantías de entrega, idempotencia, reintentos, `rate_limit`, canvas chain/group/chord, cómo combinar Prefect y Celery, límites en producción). Tiene:
+  - `Tema11_S2_Pipelines_Prefect_Celery.pdf` (81 diapositivas) y su `.md`, pasado con la skill any-to-any (mismo criterio que la sesión 1: sin los pies `www.ebiseducation.com`; las capturas y diagramas van como comentario `<!-- imagen: … -->` y sus rótulos como texto).
+  - `practicas/`: los enunciados `2_pipeline_prefect.pdf` (Ejercicio 2: desplegar Prefect y completar `mi_lote.py` y `mi_deployment.py`) y `3_colas_celery.pdf` (Ejercicio 3: escalar workers, matar uno con ack temprano y tardío, y un chord; no se escribe código), y el entorno `ebis-pipelines/` + `ebis-facturas/` (ver «El entorno de código (sesión 2)»). Los enunciados no tienen `.md`.
+  - `explicacion.md`: explicación didáctica de la sesión y de los ejercicios 2 y 3.
+  - `comandos-ejercicio-2.md`: chuleta con todos los comandos del Ejercicio 2, en orden. Incluye cómo arrancar Docker Desktop en la máquina de Mario (solo hay Docker Desktop, sin servicio `docker` del sistema) y el arreglo si no arranca por falta de *watches* de inotify (VS Code los agota).
+- `clase_03_orquestar_agentes_claude_agent_sdk/`: material de la sesión 3 (PDF de teoría, `Practica_4/` y `Practica_5/`), aún sin documentar aquí.
 
 ## El entorno de código (sesión 1)
 
@@ -48,7 +55,41 @@ La API: `GET /health` (sin clave); `POST /facturas` (registra o actualiza por n�
 - Las diapositivas citan una carpeta `workflows/` en `ebis-n8n/` que no existe en el material.
 - El tutorial de las diapositivas guarda la factura con un nodo **Postgres**; el ejercicio 1 la **registra en la API** (`POST /facturas`) y antes consulta el proveedor.
 
-## Cómo ejecutar el entorno
+## El entorno de código (sesión 2)
+
+Está en `clase_02_pipelines_colas_prefect_celery/practicas/`. Dos carpetas hermanas que **deben quedarse al mismo nivel** (en los enunciados aparecen dentro de `ebis-sesion-2/`): el servicio `api` se construye con `build: ../ebis-facturas`.
+
+| Carpeta | Qué es |
+|---|---|
+| `ebis-pipelines/` | Un único Docker Compose (proyecto `ebis-s2`) con siete servicios; `lab/` (código montado en los contenedores), `scripts/` (atajos de shell) y `.env.example` |
+| `ebis-facturas/` | La EBIS Facturas API, **idéntica** a la copia de la sesión 1 |
+
+| Servicio | Puerto | Qué es |
+|---|---|---|
+| `prefect-server` | 4200 | API e interfaz de Prefect 3.9.6 (SQLite en el volumen `prefect_data`) |
+| `api` | 8000 | EBIS Facturas API |
+| `lab` | — | Imagen `ebis-s2-lab` (Prefect 3.9.6 + Celery 5.7 + Flower 2.2 + OpenAI); `sleep infinity`, se usa con `./scripts/lab.sh …`. La caché de Prefect vive en el volumen `lab_home` |
+| `redis` | 6379 | Broker (db 0) y result backend (db 1) de Celery; estado del tablero (db 2); contadores y fallos inyectados del LLM (db 3) |
+| `worker` | — | Workers de Celery (`celery -A tareas worker -c ${WORKER_C} -E`, `ACKS_LATE` por variable) |
+| `flower` | 5555 | Monitor de Celery |
+| `tablero` | 8090 | Tablero web de la cola (una casilla por tarea) |
+
+Dentro de la red de Docker se usan los nombres de servicio (`prefect-server`, `api`, `redis`), nunca `localhost`. `PREFECT_API_URL=http://prefect-server:4200/api` en `lab` es lo que hace que los runs salgan en la interfaz; los enlaces de los logs llevan `prefect-server` y en el navegador hay que cambiarlo por `localhost`.
+
+Ficheros de `lab/`:
+- `llm.py`: extracción con OpenAI y salida estructurada (`Factura`, pydantic), `max_retries=0` (los reintentos los deciden Prefect o Celery), contadores de peticiones y coste en Redis y **fallos inyectados antes de llamar a OpenAI** (no gastan tokens): `caos.sh on [tasa]` (503) y `limite.sh N` (429 por encima de N pet/s).
+- `comun.py`: URLs y `generar_lote(n, cambiar)`, lote determinista (semilla 2026): cada 9.ª factura sin CIF y cada 13.ª con el total descuadrado (se rechazan); las de 1.000 € o más, a revisar.
+- `flows/`: `e1_ventas.py` (Ejemplo 1), `lote_facturas.py` y `e4_evento.py` (demos de clase); `mi_lote.py` y `mi_deployment.py` (**Ejercicio 2, para completar**); `solucion/` tiene la solución de esos dos.
+- `cola/tareas.py`: la app Celery (`procesar`, `informe` para el chord, `extraer` con `self.retry`); `scripts/`: `lanzar.py` (productor), `panel.py` (panel del LLM), `emitir_evento.py`, `ritmo.py`; `tablero/`.
+
+Scripts (desde `ebis-pipelines/`): `lab.sh` (ejecuta en `lab`), `workers.sh N [procesos] [late]`, `caos.sh on|off`, `limite.sh N`, `reset.sh [todo]` (borra facturas, caché de Prefect y Redis; con `todo`, también los volúmenes).
+
+**Diferencias entre las diapositivas y el código** (manda el código; los enunciados coinciden con el código):
+- Las diapositivas usan lotes de 40 facturas y demos de 60 tareas; el Ejercicio 2 usa `n=10` (deployment con `n=5`) y el Ejercicio 3, 30 tareas.
+- La diapositiva de puesta en marcha arranca solo `redis worker flower tablero`; los ejercicios levantan todo con `docker compose up -d --build`.
+- Los proveedores de `comun.py` no coinciden con el maestro de la API: `B99887766` es aquí «Transportes del Ebro SL» y `B55667788` y `B44556677` no están dados de alta. No afecta: el pipeline no consulta `/proveedores`.
+
+## Cómo ejecutar el entorno (sesión 1)
 
 Requisitos: Docker con Compose v2 y los puertos 5678, 8025, 1025, 5432 y 8000 libres. En Windows, desde WSL. El ejercicio 1 necesita además una clave de OpenAI (o de un proveedor compatible, como OpenRouter) guardada **como credencial dentro de n8n**, no en ficheros.
 
@@ -68,10 +109,27 @@ docker compose down -v                                    # borrar también los 
 
 Los tests de la API, en su carpeta y con `uv` (el grupo `dev` se instala por defecto): `uv run pytest`.
 
+## Cómo ejecutar el entorno (sesión 2)
+
+Requisitos: Docker con Compose v2, los puertos 4200, 5555, 6379, 8000 y 8090 libres (el entorno de la sesión 1 usa el 8000: pararlo antes) y una clave de OpenAI u OpenRouter en `ebis-pipelines/.env` (copiado de `.env.example`; con OpenRouter, `OPENAI_BASE_URL` y `OPENAI_MODEL=openai/gpt-5.4-mini`).
+
+```bash
+cd clase_02_pipelines_colas_prefect_celery/practicas/ebis-pipelines
+cp .env.example .env                                   # y poner la clave
+docker compose up -d --build                           # siete servicios en «Up»
+./scripts/lab.sh python flows/e1_ventas.py --paralelo  # Ejemplo 1
+./scripts/lab.sh python flows/mi_lote.py [--reintentos 4] [--cache] [--cambiar 1]   # Ejercicio 2
+./scripts/lab.sh python flows/mi_deployment.py         # se queda sirviendo el deployment (Ctrl+C)
+./scripts/workers.sh 3 2 late && ./scripts/lab.sh python scripts/lanzar.py 30 --segundos 3   # Ejercicio 3
+./scripts/reset.sh                                     # contadores, caché, cola, tablero y facturas a cero
+docker compose down [-v]                               # parar (con -v borra el historial de Prefect)
+```
+
 ## Reglas al trabajar en esta carpeta
 
 - Los workflows de n8n viven en el volumen `n8n_data` de Docker, no en ficheros del repo. Si el usuario quiere guardar uno, se exporta a JSON desde el editor; las credenciales no viajan en ese JSON (el nodo solo guarda una referencia), y no deben añadirse a mano.
-- No hace falta modificar el código de la API ni el `docker-compose.yml` para los ejercicios. Si se cambia la API, hay que repetir el `docker build`.
+- No hace falta modificar el código de la API ni el `docker-compose.yml` para los ejercicios. Si se cambia la API, hay que repetir el `docker build` (en la sesión 2, `docker compose up -d --build`).
+- Sesión 2: en el Ejercicio 2 solo se editan `lab/flows/mi_lote.py` y `lab/flows/mi_deployment.py`; `lab/` está montada en los contenedores, así que los cambios se aplican en la siguiente ejecución sin reconstruir. La clave del LLM va solo en `ebis-pipelines/.env` (está en `.gitignore`): no se muestra ni se copia a otro sitio.
 - La clave de la API (`ebis-demo-2026`) y la de Postgres (`ebis`) son de demostración y vienen en el material; la clave del LLM es del usuario: no se escribe en ningún fichero ni se muestra.
 - Si el usuario pide ayuda con un ejercicio, guíale; no lo resuelvas entero salvo que lo pida explícitamente.
 - Código Python de la API: carga antes la skill `python-developer` (regla de la raíz de `ebis`), respetando lo que ya hace la carpeta (`uv`, layout `src/`).
@@ -79,8 +137,8 @@ Los tests de la API, en su carpeta y con `uv` (el grupo `dev` se instala por def
 ## Documentación de cada sesión
 
 - **Lee siempre el `.md` en lugar del PDF.** Cada PDF tiene al lado un `.md` con el mismo nombre y el mismo texto: es más rápido de leer y de buscar. Abre el PDF solo si hace falta ver algo que el `.md` no tiene (una imagen, una captura o un esquema) o para comprobar una duda del `.md`.
-- **`explicacion-11.md`** (uno por sesión, en su carpeta): explicación didáctica de la sesión (PDFs de la carpeta + el código del entorno), en lenguaje sencillo, centrada en la idea principal y sin dar nada por sabido. Pensada para que la lea un humano (Mario). Todo lo que afirma debe venir de los PDF o del código real; los ejemplos propios se marcan como *ilustrativos* y los resultados de ejecutar algo se marcan «en mi máquina» con la fecha.
-- No adelantes en un `explicacion-11.md` contenido de sesiones que aún no se han dado en clase.
+- **`explicacion-11.md`** (sesión 1) y **`explicacion.md`** (sesión 2), uno por sesión y en su carpeta: explicación didáctica de la sesión (PDFs de la carpeta + el código del entorno), en lenguaje sencillo, centrada en la idea principal y sin dar nada por sabido. Pensada para que la lea un humano (Mario). Todo lo que afirma debe venir de los PDF o del código real; los ejemplos propios se marcan como *ilustrativos* y los resultados de ejecutar algo se marcan «en mi máquina» con la fecha.
+- No adelantes en una explicación contenido de sesiones que aún no se han dado en clase.
 
 ## Mantenimiento de la documentación
 
