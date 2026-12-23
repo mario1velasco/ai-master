@@ -10,6 +10,8 @@ Caso de la sesión 1: **EBIS Facturas**. Un departamento de contabilidad recibe 
 
 La sesión 2 pasa del lienzo al código con el mismo caso, ahora en **lote nocturno** (40 facturas cada noche): pipelines y DAG con **Prefect** (flows, tasks, `.submit()`, `.map()`, reintentos, caché, artifacts, deployments y automations) y colas de tareas con **Celery** sobre **Redis** (workers, Flower, ack temprano y tardío, idempotencia, `rate_limit`, chord). Idea de la sesión: «Prefect cuando importa el proceso; Celery cuando importa el caudal».
 
+La sesión 3 pasa de orquestar pasos a orquestar **agentes**: sistemas multiagente (contexto aislado, los cinco patrones de Anthropic, cuándo no usar varios agentes), caché de prompt, **Claude Code** como orquestador (subagentes, hooks, modo headless), Git para aislar agentes (worktrees, ramas, issues, pull requests, conflictos), el **Claude Agent SDK** (`query()`, `ClaudeAgentOptions`, `can_use_tool`, `ClaudeSDKClient`, `asyncio`, `AgentDefinition`, hooks como funciones) y el flujo **«planes + oleadas»** (Arquitecto Opus → plan semilla → Planificador Sonnet → contratos atómicos → workers Haiku → gate y un commit por tarea → merge o PR). Todo se ve en **EBIS Agents**, un panel web hecho con el SDK.
+
 ## Estructura de la carpeta
 
 - `clase_01_workflow_n8n/`: sesión 1 — workflows multiservicio con n8n: de un script a un workflow, los cinco disparadores (manual, programado, webhook, sondeo y otro workflow), qué es orquestar y qué es una iPaaS (Zapier, Make, n8n), los niveles de autonomía del 0 (reglas) al 4 (agente orquestador), n8n con Docker Compose, nodos, items, expresiones, credenciales y ejecuciones, el workflow de facturas con IA nodo a nodo, robustez (reintentos, Error Workflow, sub-workflows, informe diario), nodos de IA y AI Agent, y los límites de n8n. Tiene:
@@ -27,7 +29,11 @@ La sesión 2 pasa del lienzo al código con el mismo caso, ahora en **lote noctu
   - `explicacion.md`: explicación didáctica de la sesión y de los ejercicios 2 y 3.
   - `comandos-ejercicio-2.md`: chuleta con todos los comandos del Ejercicio 2, en orden, y en cada parte hecha el código escrito, qué hace y lo que salió «en mi máquina». Incluye cómo arrancar Docker Desktop en la máquina de Mario (solo hay Docker Desktop, sin servicio `docker` del sistema) y el arreglo si no arranca por falta de *watches* de inotify (VS Code los agota).
   - `comandos-ejercicio-3.md`: chuleta del Ejercicio 3 (Celery), con bloques listos para pegar (cada uno con su `cd`), y en cada parte hecha qué hace y lo que salió «en mi máquina» (escalar 1→3 workers, ack temprano/tardío, chord). Incluye un comando para medir el último lote con el resumen del tablero (`localhost:8090/estado`) y el aviso de que el tablero pinta en rojo «perdida» también las casillas que con ack tardío solo están esperando.
-- `clase_03_orquestar_agentes_claude_agent_sdk/`: material de la sesión 3 (PDF de teoría, `Practica_4/` y `Practica_5/`), aún sin documentar aquí.
+- `clase_03_orquestar_agentes_claude_agent_sdk/`: sesión 3 — de un agente a varios (ventana de contexto, sistema multiagente, contexto aislado), patrones de orquestación (por código o por LLM; encadenamiento, enrutamiento, paralelización y votación, orquestador-trabajadores, evaluador-optimizador; coste y cuándo no usar varios agentes), caché de prompt, Claude Code como orquestador (subagentes integrados y en `.claude/agents/`, la tool `Agent`, paralelo y segundo plano, `SendMessage`, hooks y `settings.json`, headless), Git (worktrees, ramas, issues, PR, conflictos), Claude Agent SDK y EBIS Agents, el flujo planes + oleadas (roles, plan semilla, contratos atómicos, contexto mínimo y el umbral de 100k de Haiku, `STATE.md`, gate, verificación, escalar con varias issues) y riesgos. Tiene:
+  - `Tema11_S3_Orquestar_Agentes.pdf` (88 diapositivas) y su `.md`, pasado con la skill any-to-any (mismo criterio que las sesiones 1 y 2; las 5 portadas de sección van en bloques `<!-- transcripcion -->` y dos textos que el PDF duplicaba letra a letra, «No hace» y la fila de Haiku por encima de 100k, se recuperaron del segundo lector).
+  - `Practica_4/`: el enunciado `4_repositorio_ebis_agents.pdf` (Ejercicio 4: crear `mi-proyecto` con `uv`, subirlo a GitHub con `git` y `gh`, y lanzar EBIS Agents sobre él) y el material `ebis-agents/` (ver «El material de código (sesión 3)»).
+  - `Practica_5/`: el enunciado `5_plan_issue_ebis_agents.pdf` (Ejercicio 5: diseñar con `/plan`, publicar el plan como issue, despacharla desde EBIS Agents y cerrar con un PR). Usa el mismo `ebis-agents/` de la práctica 4. Los enunciados no tienen `.md`.
+  - `explicacion.md`: explicación didáctica de la sesión y de los ejercicios 4 y 5.
 
 ## El entorno de código (sesión 1)
 
@@ -126,6 +132,23 @@ docker compose up -d --build                           # siete servicios en «Up
 docker compose down [-v]                               # parar (con -v borra el historial de Prefect)
 ```
 
+## El material de código (sesión 3)
+
+`clase_03_orquestar_agentes_claude_agent_sdk/Practica_4/ebis-agents/` es EBIS Agents: un panel web (FastAPI, http://localhost:8000) que lanza agentes del Claude Agent SDK sobre **otro** repositorio git. Los enunciados lo descomprimen en `~/ebis-agents` y el repositorio de prácticas es `~/mi-proyecto`, los dos **fuera de este repo**.
+
+| Ruta | Qué es |
+|---|---|
+| `sdk/ebis_agents.py` | El programa (~1.300 líneas): un `ClaudeSDKClient` por agente con `permission_mode="dontAsk"`, `max_turns=25` y `max_budget_usd=1.00`; hooks `PreToolUse` (bloquea `rm`, rutas fuera de la carpeta y ficheros fuera del contrato), `PostToolUse`, `SubagentStart` y `SubagentStop`; semáforo de 4 agentes; el despacho de issues (worktree `feat/issue-N`, Planificador con salida JSON, workers, gate, un commit por contrato, un reintento con más effort, merge `--no-ff` o PR con `Closes #N`) |
+| `sdk/ebis_agents.html`, `sdk/ebis_agents_ayuda.html` | Las páginas del panel |
+| `scripts/ebis_agents.sh` | `real` / `mock` / `limpiar` sobre la carpeta del repositorio; crea el worktree `.claude/worktrees/ebis-agents` (rama `worktree-ebis-agents`) desde el último commit de la rama actual |
+| `reglas/` | El quality gate que se copia a cada issue: `scripts/gate.sh` (ruff, basedpyright estricto y pytest; termina en `GATE: PASS`/`FAIL`), `ruff.strict.toml` y `pyrightconfig.strict.json` |
+| `para_tu_repo/` | Lo que se copia en `mi-proyecto`: `CLAUDE.md`, la skill `/plan` (el Arquitecto) y `plan/TODO.md` |
+| `mock/` | Lo que «escriben» los agentes en modo simulación |
+
+- Los agentes usan **la sesión de Claude Code del usuario** (su suscripción): `ANTHROPIC_API_KEY` tiene que estar vacía o se cobrarían por API. Con agentes reales solo se usa la cuenta «Personal»; «Trabajo» y «API EBIS» y la rotación de cuentas solo existen en `mock`.
+- `./scripts/ebis_agents.sh mock <repo>` lo arranca en simulación, sin modelo ni coste.
+- Hace falta `gh` con sesión (`gh auth login`) para la vista de issues y para abrir el PR.
+
 ## Reglas al trabajar en esta carpeta
 
 - Los workflows de n8n viven en el volumen `n8n_data` de Docker, no en ficheros del repo. Si el usuario quiere guardar uno, se exporta a JSON desde el editor; las credenciales no viajan en ese JSON (el nodo solo guarda una referencia), y no deben añadirse a mano.
@@ -138,7 +161,7 @@ docker compose down [-v]                               # parar (con -v borra el 
 ## Documentación de cada sesión
 
 - **Lee siempre el `.md` en lugar del PDF.** Cada PDF tiene al lado un `.md` con el mismo nombre y el mismo texto: es más rápido de leer y de buscar. Abre el PDF solo si hace falta ver algo que el `.md` no tiene (una imagen, una captura o un esquema) o para comprobar una duda del `.md`.
-- **`explicacion-11.md`** (sesión 1) y **`explicacion.md`** (sesión 2), uno por sesión y en su carpeta: explicación didáctica de la sesión (PDFs de la carpeta + el código del entorno), en lenguaje sencillo, centrada en la idea principal y sin dar nada por sabido. Pensada para que la lea un humano (Mario). Todo lo que afirma debe venir de los PDF o del código real; los ejemplos propios se marcan como *ilustrativos* y los resultados de ejecutar algo se marcan «en mi máquina» con la fecha.
+- **`explicacion-11.md`** (sesión 1) y **`explicacion.md`** (sesiones 2 y 3), uno por sesión y en su carpeta: explicación didáctica de la sesión (PDFs de la carpeta + el código del entorno), en lenguaje sencillo, centrada en la idea principal y sin dar nada por sabido. Pensada para que la lea un humano (Mario). Todo lo que afirma debe venir de los PDF o del código real; los ejemplos propios se marcan como *ilustrativos* y los resultados de ejecutar algo se marcan «en mi máquina» con la fecha.
 - No adelantes en una explicación contenido de sesiones que aún no se han dado en clase.
 
 ## Mantenimiento de la documentación

@@ -21,7 +21,7 @@ Cada carpeta es **independiente**: su propio entorno (`.venv`), sus dependencias
 | `08_ia_agentica_automatiz_agentes/` | IA agéntica: del bucle agéntico a sistemas multiagente (caso Lumen Shop) |
 | `09_evaluacion_fiabilidad_seguridad/` | Evaluación, fiabilidad y seguridad de agentes: métricas, guardarraíles y observabilidad (mismo caso Lumen Shop) |
 | `10_agentes_conversacionales/` | Agentes conversacionales de chat y voz: diseño de la conversación, grafo con LangGraph, Telegram, Pipecat y Twilio (caso Ondo, bicis eléctricas) |
-| `11_orquestacion_agentes_workflows/` | Orquestación de agentes y workflows: niveles de autonomía y workflows con n8n en Docker (caso EBIS Facturas: webhook, extracción con IA, reglas y una API que hace de ERP); pipelines y DAG con Prefect y colas de tareas con Celery y Redis (lote nocturno de facturas) |
+| `11_orquestacion_agentes_workflows/` | Orquestación de agentes y workflows: niveles de autonomía y workflows con n8n en Docker (caso EBIS Facturas: webhook, extracción con IA, reglas y una API que hace de ERP); pipelines y DAG con Prefect y colas de tareas con Celery y Redis (lote nocturno de facturas); orquestar varios agentes con Claude Code y el Claude Agent SDK (subagentes, hooks, worktrees, issues y el flujo planes + oleadas con el panel EBIS Agents) |
 
 (No hay tema 02 en el repo.)
 
